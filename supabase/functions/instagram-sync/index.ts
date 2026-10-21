@@ -10,6 +10,7 @@
 // harici bir cron (uptime robot vb.) bu uç noktayı periyodik tetikleyebilir.
 
 import { createClient as createSupabaseClient } from "npm:@supabase/supabase-js@2.57.4";
+import { requireAdminOrCron, withCors } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -39,6 +40,8 @@ Deno.serve(async (req: Request) => {
   if (req.method !== "POST") {
     return json({ error: "Yalnızca POST desteklenir." }, 405);
   }
+  const auth = await requireAdminOrCron(req);
+  if (!auth.ok) return withCors(auth.response, corsHeaders);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -283,7 +286,7 @@ function collectPostLinks(html: string, base: string, urls: Set<string>) {
 function collectLinksFromJson(html: string, urls: Set<string>) {
   // window._sharedData = {...} içindeki shortcode/permalink değerleri
   const sharedRe = /window\._sharedData\s*=\s*({[\s\S]*?});<\/script>/i;
-  let sm = html.match(sharedRe);
+  const sm = html.match(sharedRe);
   if (sm) {
     try {
       collectShortcodesFromJson(JSON.parse(sm[1]), urls);
@@ -367,7 +370,7 @@ async function importPostToListing(
   autoPublish: boolean,
 ): Promise<boolean> {
   // Strateji 1: HTML meta etiketleri
-  let html = await fetchHtml(postUrl);
+  const html = await fetchHtml(postUrl);
   let caption = html ? (metaContent(html, "og:description") ?? extractJsonLdDescription(html) ?? metaContent(html, "og:title")) : null;
   let coverImage = html ? metaContent(html, "og:image") : null;
   let videoUrl = html ? (metaContent(html, "og:video") || metaContent(html, "og:video:url") || metaContent(html, "og:video:secure_url") || metaContent(html, "twitter:player:stream")) : null;

@@ -3,7 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-Client-Info, Apikey, X-Admin-Bootstrap-Secret",
 };
 
 Deno.serve(async (req: Request) => {
@@ -12,6 +12,14 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
+    const configuredBootstrap = (Deno.env.get("ADMIN_BOOTSTRAP_SECRET") ?? "").trim();
+    const suppliedBootstrap = (req.headers.get("x-admin-bootstrap-secret") ?? "").trim();
+    if (!configuredBootstrap || !suppliedBootstrap || suppliedBootstrap !== configuredBootstrap) {
+      return new Response(JSON.stringify({ error: "Bootstrap yetkisi geçersiz." }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const adminEmail = Deno.env.get("ADMIN_EMAIL") ?? "";

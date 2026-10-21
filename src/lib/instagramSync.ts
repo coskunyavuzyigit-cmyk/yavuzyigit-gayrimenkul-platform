@@ -1,3 +1,4 @@
+import { supabase } from '@/lib/supabase';
 // Instagram otomatik senkronizasyon worker'ı için frontend istemcisi.
 // Admin panelindeki "Instagram Senkron" sekmesi tarafından çağrılır.
 
@@ -28,12 +29,14 @@ export interface IgSyncResult {
 }
 
 export async function runInstagramSync(force: boolean): Promise<IgSyncResult> {
+  const sessionToken = (await supabase.auth.getSession()).data.session?.access_token;
+  if (!sessionToken) throw new Error('Bu işlem için yönetici girişi gerekli.');
   const endpoint = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/instagram-sync`;
   const res = await fetch(endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${(import.meta.env.VITE_SUPABASE_ANON_KEY ?? '') as string}`,
+      Authorization: `Bearer ${sessionToken}`,
     },
     body: JSON.stringify({ force }),
   });

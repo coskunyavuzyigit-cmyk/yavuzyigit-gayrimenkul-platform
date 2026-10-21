@@ -1,3 +1,4 @@
+import { supabase } from '@/lib/supabase';
 // Instagram Reels/Gönderi URL'sinden tek ilan içe aktarma.
 // Admin panelindeki "Instagram'dan İlan Aktar" sekmesi tarafından çağrılır.
 // Sunucu tarafındaki import-instagram-url edge fonksiyonunu kullanır.
@@ -29,6 +30,8 @@ export async function importInstagramUrl(
   url: string,
   publish: boolean,
 ): Promise<IgUrlImportPreview> {
+  const sessionToken = (await supabase.auth.getSession()).data.session?.access_token;
+  if (!sessionToken) throw new Error('Bu işlem için yönetici girişi gerekli.');
   const endpoint = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/import-instagram-url`;
   const res = await fetch(endpoint, {
     method: 'POST',
