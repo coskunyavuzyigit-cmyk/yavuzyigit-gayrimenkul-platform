@@ -40,8 +40,8 @@ const FALLBACK: SiteSettings = {
   facebook_url: null,
   youtube_url: null,
   linkedin_url: null,
-  elevenlabs_api_key: import.meta.env.VITE_ELEVENLABS_API_KEY ?? null,
-  manus_api_key: import.meta.env.VITE_MANUS_API_KEY ?? null,
+  elevenlabs_api_key: null,
+  manus_api_key: null,
   google_oauth_client_id: null,
   google_drive_api_key: null,
   ig_sync_profile_url: null,
@@ -52,10 +52,17 @@ const FALLBACK: SiteSettings = {
 };
 
 let cachedSettings: SiteSettings | null = null;
+let cachedSettingsRole: 'public' | 'admin' | null = null;
+const PUBLIC_COLUMNS = [
+  'id', 'company_name', 'phone_display', 'phone_tel', 'whatsapp_phone',
+  'whatsapp_default_message', 'google_maps_api_key', 'company_logo_url',
+  'instagram_url', 'facebook_url', 'youtube_url', 'linkedin_url', 'updated_at',
+].join(',');
 const listeners = new Set<(s: SiteSettings) => void>();
 
-function emit(s: SiteSettings) {
+function emit(s: SiteSettings, role: 'public' | 'admin' = 'public') {
   cachedSettings = s;
+  cachedSettingsRole = role;
   for (const l of listeners) l(s);
 }
 
@@ -65,30 +72,31 @@ export function useSiteSettings(): { settings: SiteSettings; loading: boolean; e
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    listeners.add(setSettings);
-    if (cachedSettings) {
-      setSettings(cachedSettings);
-      setLoading(false);
-      return () => {
-        listeners.delete(setSettings);
-      };
-    }
     let active = true;
-    supabase
-      .from('site_settings')
-      .select('*')
-      .maybeSingle()
-      .then(({ data, error: err }) => {
-        if (!active) return;
-        if (err) {
-          setError(err.message);
+    listeners.add(setSettings);
+    void (async () => {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const isAdmin = sessionData.session?.user?.app_metadata?.role === 'admin';
+      const role: 'public' | 'admin' = isAdmin ? 'admin' : 'public';
+      if (cachedSettings && cachedSettingsRole === role) {
+        if (active) {
+          setSettings(cachedSettings);
           setLoading(false);
-          return;
         }
-        const merged = data ? { ...FALLBACK, ...(data as SiteSettings) } : FALLBACK;
-        emit(merged);
+        return;
+      }
+      const query = supabase.from('site_settings').select(isAdmin ? '*' : PUBLIC_COLUMNS).maybeSingle();
+      const { data, error: err } = await query;
+      if (!active) return;
+      if (err) {
+        setError(err.message);
         setLoading(false);
-      });
+        return;
+      }
+      const merged = data ? { ...FALLBACK, ...(data as unknown as SiteSettings) } : FALLBACK;
+      emit(merged, role);
+      setLoading(false);
+    })();
     return () => {
       active = false;
       listeners.delete(setSettings);
@@ -99,10 +107,13 @@ export function useSiteSettings(): { settings: SiteSettings; loading: boolean; e
 }
 
 export async function fetchSiteSettings(): Promise<SiteSettings> {
-  if (cachedSettings) return cachedSettings;
-  const { data } = await supabase.from('site_settings').select('*').maybeSingle();
-  const merged = data ? { ...FALLBACK, ...(data as SiteSettings) } : FALLBACK;
-  emit(merged);
+  const { data: sessionData } = await supabase.auth.getSession();
+  const isAdmin = sessionData.session?.user?.app_metadata?.role === 'admin';
+  const role: 'public' | 'admin' = isAdmin ? 'admin' : 'public';
+  if (cachedSettings && cachedSettingsRole === role) return cachedSettings;
+  const { data } = await supabase.from('site_settings').select(isAdmin ? '*' : PUBLIC_COLUMNS).maybeSingle();
+  const merged = data ? { ...FALLBACK, ...(data as unknown as SiteSettings) } : FALLBACK;
+  emit(merged, role);
   return merged;
 }
 

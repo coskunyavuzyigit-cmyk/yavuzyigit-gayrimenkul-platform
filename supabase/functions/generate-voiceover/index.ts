@@ -3,6 +3,7 @@
 // Returns { audioBase64, mimeType, formattedScript }
 
 import { createClient as createSupabaseClient } from "npm:@supabase/supabase-js@2.57.4";
+import { requireAdmin, withCors } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,6 +20,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
+  const auth = await requireAdmin(req);
+  if (!auth.ok) return withCors(auth.response, corsHeaders);
 
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -55,6 +58,13 @@ Deno.serve(async (req: Request) => {
       return new Response(
         JSON.stringify({ error: "Seslendirme metni boş olamaz." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
+    if (rawText.length > 5000) {
+      return new Response(
+        JSON.stringify({ error: "Seslendirme metni 5000 karakteri aşamaz." }),
+        { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
 

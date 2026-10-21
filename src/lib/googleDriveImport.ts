@@ -1,3 +1,4 @@
+import { supabase } from '@/lib/supabase';
 // Google Drive'dan dosya seçmek için Google Identity Services + Picker kullanır.
 // Yönetim panelinden çağrılır. OAuth istemci kimliği Sistem Ayarları'ndan alınır.
 
@@ -121,12 +122,14 @@ export async function importInstagramArchive(
   summary?: string;
   scanned?: number;
 }> {
+  const sessionToken = (await supabase.auth.getSession()).data.session?.access_token;
+  if (!sessionToken) throw new Error('Bu işlem için yönetici girişi gerekli.');
   const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/import-instagram-archive`;
   const res = await fetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${(import.meta.env.VITE_SUPABASE_ANON_KEY ?? "") as string}`,
+      Authorization: `Bearer ${sessionToken}`,
     },
     body: JSON.stringify({
       accessToken: picked.accessToken,

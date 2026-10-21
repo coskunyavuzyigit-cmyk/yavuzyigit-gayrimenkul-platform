@@ -9,6 +9,7 @@
 // Eksik alanlar boş bırakılır; regex ile fiyat/m² çıkarılmaya çalışılır.
 
 import { createClient as createSupabaseClient } from "npm:@supabase/supabase-js@2.57.4";
+import { requireAdmin, withCors } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -43,6 +44,8 @@ Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
   }
+  const auth = await requireAdmin(req);
+  if (!auth.ok) return withCors(auth.response, corsHeaders);
   if (req.method !== "POST") {
     return json({ error: "Yalnızca POST desteklenir." }, 405);
   }
