@@ -1,0 +1,20 @@
+[functions.create-admin-user]
+verify_jwt = false
+
+[functions.generate-voiceover]
+verify_jwt = true
+
+[functions.manus-ai]
+verify_jwt = true
+
+[functions.import-instagram-archive]
+verify_jwt = true
+
+[functions.import-instagram-url]
+verify_jwt = true
+
+[functions.instagram-sync]
+verify_jwt = false
+
+[functions.listing-og]
+verify_jwt = false
