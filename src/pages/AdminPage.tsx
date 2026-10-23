@@ -59,6 +59,8 @@ import { Cloud, FolderDown, Send, Eye, Link2, Play, Image as ImageIcon, Rocket, 
 import { importInstagramUrl, isValidInstagramUrl, type IgUrlImportPreview } from '@/lib/instagramUrlImport';
 import { runInstagramSync, type IgSyncRun } from '@/lib/instagramSync';
 
+const CEMRE_PANEL_URL = 'https://cemre-kontro-znpvtq73.manus.space/';
+
 type AdminTab = 'diagnostic' | 'listings' | 'drafts' | 'import' | 'settings';
 
 export default function AdminPage() {
@@ -244,6 +246,9 @@ function AdminDashboard({ onSignOut }: { onSignOut: () => void }) {
             </p>
           </div>
           <div className="flex gap-2">
+            <a href={CEMRE_PANEL_URL} target="_blank" rel="noreferrer" className="btn-ghost">
+              <MessageCircle className="h-4 w-4" /> Cemre Operasyon <ExternalLink className="h-3.5 w-3.5" />
+            </a>
             <button onClick={startCreate} className="btn-primary">
               <Plus className="h-4 w-4" /> Yeni İlan
             </button>

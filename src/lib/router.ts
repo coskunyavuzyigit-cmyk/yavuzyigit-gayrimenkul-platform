@@ -4,6 +4,7 @@ import { supabase, type Listing } from '@/lib/supabase';
 export type Route =
   | { name: 'home' }
   | { name: 'listing'; id: string }
+  | { name: 'campaign'; slug: 'kocaali-arsa' | 'arsa-anahtar-teslim-ev' | 'karasu-villa' }
   | { name: 'admin' };
 
 export function parseHash(): Route {
@@ -11,6 +12,8 @@ export function parseHash(): Route {
   if (!h || h === '/' || h === '/home') return { name: 'home' };
   const listingMatch = h.match(/^\/ilan\/([0-9a-f-]{36})$/i);
   if (listingMatch) return { name: 'listing', id: listingMatch[1] };
+  const campaignMatch = h.match(/^\/kampanya\/(kocaali-arsa|arsa-anahtar-teslim-ev|karasu-villa)$/i);
+  if (campaignMatch) return { name: 'campaign', slug: campaignMatch[1] as 'kocaali-arsa' | 'arsa-anahtar-teslim-ev' | 'karasu-villa' };
   if (h === '/admin' || h.startsWith('/admin')) return { name: 'admin' };
   return { name: 'home' };
 }
@@ -18,6 +21,7 @@ export function parseHash(): Route {
 export function navigate(route: Route): void {
   let path = '/';
   if (route.name === 'listing') path = `/ilan/${route.id}`;
+  else if (route.name === 'campaign') path = `/kampanya/${route.slug}`;
   else if (route.name === 'admin') path = '/admin';
   window.location.hash = path;
   window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
