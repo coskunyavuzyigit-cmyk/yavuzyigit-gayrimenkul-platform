@@ -139,22 +139,23 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
   if (!Cesium || !v) return noop;
 
   const verified = !!listing.parcel_geometry && !!listing.parcel_geometry_verified;
-  const ring = extractOuterRing(listing.parcel_geometry);
   // Only draw the boundary when real verified geometry is available.
   // Do NOT fabricate corners from ada/parsel + area — that creates a
   // fake parcel boundary that misrepresents the actual cadastral shape.
+  if (!verified) return noop;
+  const ring = extractOuterRing(listing.parcel_geometry);
   if (ring.length < 3) return noop;
   const corners: Array<[number, number]> = ring;
   const positions = corners.map(([lon, lat]) => Cesium.Cartesian3.fromDegrees(lon, lat));
   const center = polygonCenter(corners);
 
-  // Verified boundary: bright gold with strong outline + glow.
-  const fillAlpha = 0.18;
+  // Verified boundary: red polygon over satellite imagery, per spec.
+  const fillAlpha = 0.20;
   const edgeAlpha = 0.95;
-  const glowAlpha = 0.40;
-  const goldFill = Cesium.Color.fromCssColorString('#f59e0b').withAlpha(fillAlpha);
-  const goldEdge = Cesium.Color.fromCssColorString('#fbbf24').withAlpha(edgeAlpha);
-  const goldGlow = Cesium.Color.fromCssColorString('#f59e0b').withAlpha(glowAlpha);
+  const glowAlpha = 0.45;
+  const redFill = Cesium.Color.fromCssColorString('#ef4444').withAlpha(fillAlpha);
+  const redEdge = Cesium.Color.fromCssColorString('#f87171').withAlpha(edgeAlpha);
+  const redGlow = Cesium.Color.fromCssColorString('#ef4444').withAlpha(glowAlpha);
 
   const entities: unknown[] = [];
   const infoHtml = buildParcelInfoHtml(listing, verified);
@@ -165,9 +166,9 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
     description: infoHtml,
     polygon: {
       hierarchy: new Cesium.PolygonHierarchy(positions),
-      material: goldFill,
+      material: redFill,
       outline: true,
-      outlineColor: goldEdge,
+      outlineColor: redEdge,
       classification: Cesium.ClassificationType.BOTH,
       shadows: Cesium.ShadowMode.DISABLED,
     },
@@ -179,11 +180,11 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
     v.entities.add({
       polyline: {
         positions: [...positions, positions[0]],
-        width: verified ? 6 : 4,
+        width: 6,
         material: new Cesium.PolylineGlowMaterialProperty({
           glowPower: 0.25,
           taperPower: 1,
-          color: goldGlow,
+          color: redGlow,
         }),
         clampToGround: true,
         classificationType: Cesium.ClassificationType.BOTH,
@@ -197,8 +198,8 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
       v.entities.add({
         position: Cesium.Cartesian3.fromDegrees(lon, lat),
         point: {
-          pixelSize: verified ? 10 : 7,
-          color: goldEdge,
+          pixelSize: 10,
+          color: redEdge,
           outlineColor: Cesium.Color.fromCssColorString('#0f172a'),
           outlineWidth: 2,
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
@@ -214,7 +215,7 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
       label: {
         text: `Ada ${listing.ada ?? '-'} / Parsel ${listing.parsel ?? '-'}`,
         font: '600 13px Inter, sans-serif',
-        fillColor: Cesium.Color.fromCssColorString('#fbbf24'),
+        fillColor: Cesium.Color.fromCssColorString('#fca5a5'),
         outlineColor: Cesium.Color.fromCssColorString('#0f172a'),
         outlineWidth: 3,
         style: Cesium.LabelStyle.FILL_AND_OUTLINE,
@@ -237,6 +238,52 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
     center,
     ring: corners,
   };
+}
+
+// Fits the Cesium camera to the parcel ring's bounding box with margin.
+// Used at initial load so the map opens directly on the parcel, not a
+// generic region view. Falls back to the listing centroid if no ring.
+export function fitCameraToParcel(
+  viewer: unknown,
+  ring: Array<[number, number]>,
+  fallbackLat: number,
+  fallbackLon: number,
+  duration = 0,
+): void {
+  const Cesium = window.Cesium;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const v = viewer as any;
+  if (!Cesium || !v) return;
+  if (ring.length < 3) {
+    v.scene.camera.flyTo({
+      destination: Cesium.Cartesian3.fromDegrees(fallbackLon, fallbackLat, 1800),
+      orientation: { heading: 0, pitch: Cesium.Math.toRadians(-45), roll: 0 },
+      duration,
+    });
+    return;
+  }
+  let minLon = Infinity, minLat = Infinity, maxLon = -Infinity, maxLat = -Infinity;
+  for (const [lon, lat] of ring) {
+    if (lon < minLon) minLon = lon;
+    if (lon > maxLon) maxLon = lon;
+    if (lat < minLat) minLat = lat;
+    if (lat > maxLat) maxLat = lat;
+  }
+  const cLon = (minLon + maxLon) / 2;
+  const cLat = (minLat + maxLat) / 2;
+  const latSpan = Math.max(maxLat - minLat, 0.0005);
+  const lonSpan = Math.max(maxLon - minLon, 0.0005);
+  const metersPerDegLat = 111320;
+  const metersPerDegLon = metersPerDegLat * Math.cos((cLat * Math.PI) / 180);
+  const widthM = lonSpan * metersPerDegLon;
+  const heightM = latSpan * metersPerDegLat;
+  const maxDim = Math.max(widthM, heightM);
+  const alt = Math.max(400, maxDim * 2.2);
+  v.scene.camera.flyTo({
+    destination: Cesium.Cartesian3.fromDegrees(cLon, cLat, alt),
+    orientation: { heading: 0, pitch: Cesium.Math.toRadians(-45), roll: 0 },
+    duration,
+  });
 }
 
 // Extracts the outer ring [lon,lat][] from a GeoJSON Polygon or MultiPolygon.

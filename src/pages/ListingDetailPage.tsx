@@ -258,7 +258,14 @@ export default function ListingDetailPage({ id }: { id: string }) {
       {/* FLY-TO */}
       <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
         {hasValidCoordinates(listing.latitude, listing.longitude) ? (
-          <FlyToViewer listing={listing} height="480px" apiKeyOverride={settings.google_maps_api_key ?? undefined} />
+          <>
+            <FlyToViewer listing={listing} height="480px" apiKeyOverride={settings.google_maps_api_key ?? undefined} />
+            {!listing.parcel_geometry_verified && (
+              <div className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                Parsel sınırı verisi eklenmedi. Haritada parsel sınırı gösterilmiyor. TKGM/Kadastro'dan alınan KML veya GeoJSON dosyası yönetim panelinden yüklendiğinde gerçek sınır kırmızı poligon olarak görünecektir.
+              </div>
+            )}
+          </>
         ) : (
           <div className="glass-card flex min-h-40 items-center justify-center p-6 text-center text-sm text-slate-400">Bu ilan için geçerli konum bilgisi girilmemiş; harita ve uçuş kullanılamıyor.</div>
         )}

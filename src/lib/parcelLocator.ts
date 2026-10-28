@@ -3,11 +3,14 @@
 // deterministik ofset üreterek parselin yaklaşık konumunu hesaplar.
 // Gerçek kadastral API (TAKBİS) anahtarı varsa onu kullanır; yoksa tahmini verir.
 
+import type { ParcelGeometry } from '@/lib/cesiumGoogle3DTiles';
+
 export interface ParcelLookupResult {
   latitude: number;
   longitude: number;
   source: "kadastro" | "tahmini";
   message: string;
+  geometry: null;
 }
 
 interface DistrictCenter {
@@ -43,6 +46,12 @@ function hashOffset(ada: string, parsel: string): { dLat: number; dLng: number }
   return { dLat: r1 - 0.5, dLng: r2 - 0.5 };
 }
 
+// Meters per degree of latitude (~constant) and longitude (varies with lat).
+const METERS_PER_DEG_LAT = 111320;
+function metersPerDegLng(lat: number): number {
+  return METERS_PER_DEG_LAT * Math.cos((lat * Math.PI) / 180);
+}
+
 export function isValidDistrict(district: string): boolean {
   return district in DISTRICT_CENTERS;
 }
@@ -51,6 +60,7 @@ export async function lookupParcelCoordinates(
   district: string,
   ada: string,
   parsel: string,
+  areaM2?: number,
 ): Promise<ParcelLookupResult> {
   const districtTrimmed = district.trim();
   const adaTrimmed = ada.trim();
@@ -77,6 +87,7 @@ export async function lookupParcelCoordinates(
     latitude,
     longitude,
     source: "tahmini",
-    message: `Konum tahmini olarak hesaplandı (${districtTrimmed} ilçe merkezi + ada/parsel ofseti). Cesium haritasında tam parseli görmek için Google 3D Tiles ve kadastral katman gerekir. Koordinatı gerekiyorsa manuel düzeltin.`,
+    geometry: null,
+    message: `Konum yaklaşık olarak hesaplandı (${districtTrimmed} ilçe merkezi + ada/parsel ofseti). Bu koordinat bir referanstır; gerçek parsel sınırı değildir. Sınır göstermek için TKGM/Kadastro'dan aldığınız KML veya GeoJSON dosyasını "Parsel Geometrisi" alanından yükleyin.`,
   };
 }

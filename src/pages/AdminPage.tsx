@@ -37,19 +37,14 @@ import {
 import { computeListingHealth, healthColor } from '@/lib/healthCheck';
 import { navigate } from '@/lib/router';
 import { formatTRY, formatM2, DISTRICTS, ZONING_TYPES, hasValidCoordinates } from '@/lib/format';
-import { generateTtsNarration } from '@/lib/audioTour';
 import {
-  generateAndUploadVoiceover,
-  generateManusVoiceoverScript,
   enrichDescriptionWithManus,
-  VOICE_PROFILES,
-  type VoiceProfileKey,
   type ManusListingPayload,
 } from '@/lib/voiceover';
 import { parseDescription, INFRA_OPTIONS, INFRA_LABELS, type InfraKey, type InfraFlags } from '@/lib/descriptionParser';
 import { lookupParcelCoordinates } from '@/lib/parcelLocator';
-import { parseParcelGeometry } from '@/lib/parcelGeoJsonImport';
-import { MapPin, Search, Upload, Hexagon } from 'lucide-react';
+import { validateParcelGeometry } from '@/lib/parcelGeoJsonImport';
+import { MapPin, Search, Upload, FileText as FileTextIcon } from 'lucide-react';
 import MediaUploader from '@/components/MediaUploader';
 import { pathFromUrl } from '@/lib/mediaUpload';
 import { coverDataFromListing } from '@/lib/videoCover';
@@ -1520,17 +1515,17 @@ function EditingDrawer({ value, onChange, onClose, onSave, saving, isEdit, listi
     else delete next[k];
     onChange({ ...value, infrastructure: next });
   };
-  const [voiceProfile, setVoiceProfile] = useState<VoiceProfileKey>('corporate_male');
-  const [voiceScript, setVoiceScript] = useState('');
-  const [generatingVoice, setGeneratingVoice] = useState(false);
-  const [voiceError, setVoiceError] = useState<string | null>(null);
-  const [generatingScript, setGeneratingScript] = useState(false);
   const [enrichingDescription, setEnrichingDescription] = useState(false);
   const [enrichError, setEnrichError] = useState<string | null>(null);
   const [parseStatus, setParseStatus] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [locationStatus, setLocationStatus] = useState<string | null>(null);
   const [locationError, setLocationError] = useState<string | null>(null);
+  const [parcelParseStatus, setParcelParseStatus] = useState<string | null>(null);
+  const [parcelParseError, setParcelParseError] = useState<string | null>(null);
+  const [parcelWarnings, setParcelWarnings] = useState<string[]>([]);
+  const [parcelInfo, setParcelInfo] = useState<{ areaM2: number; coordCount: number; centerLat: number; centerLon: number } | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const manusPayload = (): ManusListingPayload => ({
     title: value.title,
@@ -1545,19 +1540,6 @@ function EditingDrawer({ value, onChange, onClose, onSave, saving, isEdit, listi
     infrastructure: value.infrastructure ?? null,
     estimated_roi_percentage: value.estimated_roi_percentage ?? null,
   });
-
-  const handleManusScript = async () => {
-    setGeneratingScript(true);
-    setVoiceError(null);
-    try {
-      const script = await generateManusVoiceoverScript(manusPayload());
-      setVoiceScript(script);
-    } catch (e) {
-      setVoiceError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setGeneratingScript(false);
-    }
-  };
 
   const handleEnrichDescription = async () => {
     setEnrichingDescription(true);
@@ -1574,13 +1556,81 @@ function EditingDrawer({ value, onChange, onClose, onSave, saving, isEdit, listi
     }
   };
 
+  const handleParcelFile = (file: File) => {
+    setParcelParseError(null);
+    setParcelParseStatus(null);
+    setParcelWarnings([]);
+    setParcelInfo(null);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result ?? '');
+      applyParcelText(text, file.name);
+    };
+    reader.onerror = () => setParcelParseError('Dosya okunamadı.');
+    reader.readAsText(file);
+  };
+
+  const applyParcelText = (text: string, sourceLabel: string) => {
+    const validation = validateParcelGeometry(text, value.area_m2 > 0 ? value.area_m2 : undefined);
+    if (validation.error || !validation.geometry) {
+      setParcelParseError(validation.error ?? 'Geometri çözümlenemedi.');
+      return;
+    }
+    onChange({
+      ...value,
+      parcel_geometry: validation.geometry,
+      parcel_geometry_source: validation.source,
+      parcel_geometry_verified: true,
+    });
+    setParcelWarnings(validation.warnings);
+    if (validation.info) {
+      setParcelInfo({
+        areaM2: validation.info.areaM2,
+        coordCount: validation.info.coordCount,
+        centerLat: validation.info.centerLat,
+        centerLon: validation.info.centerLon,
+      });
+    }
+    setParcelParseStatus(`Parsel geometrisi yüklendi (${sourceLabel}). Sınır haritada kırmızı poligon olarak gösterilecek.`);
+  };
+
+  const handleParcelPaste = (text: string) => {
+    setParcelParseError(null);
+    setParcelParseStatus(null);
+    setParcelWarnings([]);
+    setParcelInfo(null);
+    applyParcelText(text, 'yapıştırılan metin');
+  };
+
+  const handleRemoveParcel = () => {
+    onChange({
+      ...value,
+      parcel_geometry: null,
+      parcel_geometry_source: null,
+      parcel_geometry_verified: false,
+    });
+    setParcelParseStatus(null);
+    setParcelParseError(null);
+    setParcelWarnings([]);
+    setParcelInfo(null);
+  };
+
   const handleAutoLocate = async () => {
     setLocationError(null);
     setLocationStatus(null);
     setLocating(true);
     try {
-      const result = await lookupParcelCoordinates(value.district, value.ada ?? '', value.parsel ?? '');
-      onChange({ ...value, latitude: result.latitude, longitude: result.longitude });
+      const result = await lookupParcelCoordinates(
+        value.district,
+        value.ada ?? '',
+        value.parsel ?? '',
+        value.area_m2,
+      );
+      onChange({
+        ...value,
+        latitude: result.latitude,
+        longitude: result.longitude,
+      });
       setLocationStatus(result.message);
     } catch (e) {
       setLocationError(e instanceof Error ? e.message : String(e));
@@ -1622,22 +1672,6 @@ function EditingDrawer({ value, onChange, onClose, onSave, saving, isEdit, listi
     setTimeout(() => setParseStatus(null), 4000);
   };
 
-  const handleGenerateVoice = async () => {
-    if (!listingId) {
-      setVoiceError('Seslendirme oluşturmak için önce ilanı kaydedin.');
-      return;
-    }
-    setGeneratingVoice(true);
-    setVoiceError(null);
-    try {
-      const { audioUrl } = await generateAndUploadVoiceover(voiceScript, voiceProfile, listingId);
-      onChange({ ...value, audio_narration_url: audioUrl });
-    } catch (e) {
-      setVoiceError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setGeneratingVoice(false);
-    }
-  };
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/70 backdrop-blur-sm" onClick={onClose}>
       <form onSubmit={onSave} onClick={(e) => e.stopPropagation()} className="scrollbar-thin h-full w-full max-w-xl overflow-y-auto border-l border-slate-800 bg-slate-950 p-6">
@@ -1693,16 +1727,85 @@ function EditingDrawer({ value, onChange, onClose, onSave, saving, isEdit, listi
               <div className="mt-2 rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-300">{locationError}</div>
             )}
             <p className="mt-1.5 text-[11px] text-slate-500">
-              “Konumu Otomatik Bul” ilçe, ada ve parsel bilgisinden parselin yaklaşık konumunu hesaplar. Tam parseli görmek için koordinatı manuel düzeltebilirsiniz.
+              “Konumu Otomatik Bul” ilçe, ada ve parsel bilgisinden parselin yaklaşık konumunu hesaplar. Gerçek parsel sınırı için aşağıdan KML/GeoJSON yükleyin.
             </p>
           </div>
-          {/* Parsel sınırı (KML/GeoJSON import) */}
+          {/* PARCEL GEOMETRY UPLOAD */}
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-              <Hexagon className="h-3.5 w-3.5 text-amber-500" />
-              Parsel Sınırı (Kadastro Geometrisi)
+              <FileTextIcon className="h-3.5 w-3.5 text-amber-500" />
+              Parsel Geometrisi (KML / GeoJSON)
             </div>
-            <ParcelGeometrySection value={value} set={set} />
+            <p className="mb-3 text-[11px] text-slate-500">
+              TKGM/Kadastro'dan aldığınız KML veya GeoJSON dosyasını yükleyin. Koordinatlar WGS84 [lon, lat] sıralı olmalıdır. Ada/parsel numarası tek başına resmi sınırı otomatik bulmaz — sınır verisini dosya olarak yüklemeniz gerekir.
+            </p>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".kml,.geojson,.json,application/vnd.google-earth.kml+xml,application/geo+json,application/json"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleParcelFile(f);
+                e.target.value = '';
+              }}
+            />
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-amber-300 transition-colors hover:border-amber-500/70 hover:text-amber-200"
+              >
+                <Upload className="h-3.5 w-3.5" />
+                Dosya Yükle (.kml / .geojson)
+              </button>
+              {value.parcel_geometry && (
+                <button
+                  type="button"
+                  onClick={handleRemoveParcel}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-red-300 transition-colors hover:border-red-500/70 hover:text-red-200"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Sınırı Kaldır
+                </button>
+              )}
+            </div>
+            <details className="mt-2">
+              <summary className="cursor-pointer text-[11px] text-slate-400 hover:text-slate-200">Veya KML/GeoJSON yapıştır</summary>
+              <textarea
+                className="input-field mt-2 min-h-[80px] font-mono text-[11px]"
+                placeholder='{"type":"Polygon","coordinates":[[[30.69,41.09],...]]} veya <kml>…</kml>'
+                onBlur={(e) => {
+                  const t = e.target.value.trim();
+                  if (t) handleParcelPaste(t);
+                }}
+              />
+            </details>
+            {parcelParseStatus && (
+              <div className="mt-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 px-2.5 py-1.5 text-[11px] text-emerald-200">{parcelParseStatus}</div>
+            )}
+            {parcelParseError && (
+              <div className="mt-2 rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-300">{parcelParseError}</div>
+            )}
+            {parcelWarnings.length > 0 && (
+              <ul className="mt-2 space-y-1">
+                {parcelWarnings.map((w, i) => (
+                  <li key={i} className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+                    <AlertTriangle className="mr-1 inline h-3 w-3" />{w}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {value.parcel_geometry && parcelInfo && (
+              <div className="mt-2 rounded-lg border border-sky-500/30 bg-sky-500/5 px-2.5 py-1.5 text-[11px] text-sky-200">
+                Yüklü geometri: {parcelInfo.coordCount} köşe • ~{Math.round(parcelInfo.areaM2).toLocaleString('tr-TR')} m² • merkez {parcelInfo.centerLat.toFixed(5)}, {parcelInfo.centerLon.toFixed(5)} • Kaynak: {value.parcel_geometry_source ?? '-'}
+              </div>
+            )}
+            {!value.parcel_geometry && (
+              <div className="mt-2 rounded-lg border border-slate-700 bg-slate-800/40 px-2.5 py-1.5 text-[11px] text-slate-400">
+                Parsel sınırı verisi eklenmedi. Haritada sınır gösterilmeyecek.
+              </div>
+            )}
           </div>
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -1754,75 +1857,6 @@ function EditingDrawer({ value, onChange, onClose, onSave, saving, isEdit, listi
             )}
             {enrichError && <div className="mt-1.5 rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-[11px] text-red-300">{enrichError}</div>}
           </div>
-          <FieldNumber label="Tahmini ROI (%)" value={value.estimated_roi_percentage ?? 0} onChange={(v) => set('estimated_roi_percentage', v)} step={0.1} />
-          {/* Audio narration section */}
-          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
-              <Volume2 className="h-3.5 w-3.5 text-amber-500" />
-              Profesyonel Seslendirme (Manus AI)
-            </div>
-            <div className="space-y-3">
-              {(value.audio_narration_url ?? '').trim() !== '' && (
-                <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-2.5">
-                  <div className="mb-1.5 text-[10px] uppercase tracking-wide text-emerald-400">Mevcut seslendirme hazır</div>
-                  <audio controls src={value.audio_narration_url as string} className="w-full" style={{ height: 36 }} />
-                </div>
-              )}
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Ses Profili</label>
-                <select
-                  className="input-field mt-1"
-                  value={voiceProfile}
-                  onChange={(e) => setVoiceProfile(e.target.value as VoiceProfileKey)}
-                >
-                  {VOICE_PROFILES.map((p) => (
-                    <option key={p.key} value={p.key}>{p.label} — {p.description}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Seslendirme Metni</label>
-                <textarea
-                  className="input-field mt-1 min-h-[90px]"
-                  value={voiceScript}
-                  onChange={(e) => setVoiceScript(e.target.value)}
-                  placeholder="Seslendirilecek metni yazın veya otomatik oluşturun..."
-                />
-                <div className="mt-2 flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={generatingScript}
-                    onClick={handleManusScript}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 transition-colors hover:border-amber-500/70 hover:text-amber-200 disabled:opacity-50"
-                  >
-                    {generatingScript ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <SparklesIcon className="h-3.5 w-3.5" />}
-                    Manus AI ile Seslendir
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setVoiceScript(generateTtsNarration(value))}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/40 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
-                  >
-                    <SparklesIcon className="h-3.5 w-3.5" />
-                    Otomatik Metin
-                  </button>
-                  <button
-                    type="button"
-                    disabled={generatingVoice || !voiceScript.trim()}
-                    onClick={handleGenerateVoice}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 transition-colors hover:border-amber-500/70 hover:text-amber-200 disabled:opacity-50"
-                  >
-                    {generatingVoice ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Volume2 className="h-3.5 w-3.5" />}
-                    {(value.audio_narration_url ?? '').trim() !== '' ? 'Yeniden Üret' : 'Seslendirme Oluştur'}
-                  </button>
-                </div>
-                <p className="mt-1.5 text-[11px] text-slate-500">
-                  "Manus AI ile Seslendir" ilan verilerinden profesyonel tanıtım metni yazar; ardından "Seslendirme Oluştur" bu metni MP3'e dönüştürür. Fiyat ve sayılar otomatik olarak Türkçe okunuşa çevrilir.
-                </p>
-                {voiceError && <div className="mt-2 rounded-lg border border-red-500/40 bg-red-500/10 p-2 text-xs text-red-300">{voiceError}</div>}
-              </div>
-            </div>
-          </div>
           <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
             <label className="flex items-start gap-2 text-sm text-slate-200">
               <input type="checkbox" checked={!!value.is_verified} onChange={(e) => set('is_verified', e.target.checked)} className="mt-0.5 accent-amber-500" />
@@ -1870,101 +1904,6 @@ function EditingDrawer({ value, onChange, onClose, onSave, saving, isEdit, listi
           </div>
         </div>
       </form>
-    </div>
-  );
-}
-
-function ParcelGeometrySection({ value, set }: { value: ListingInput; set: <K extends keyof ListingInput>(k: K, v: ListingInput[K]) => void }) {
-  const [geoText, setGeoText] = useState('');
-  const [importMsg, setImportMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const hasGeometry = !!value.parcel_geometry && !!value.parcel_geometry_verified;
-  const fileRef = useRef<HTMLInputElement | null>(null);
-
-  const handleImport = () => {
-    if (!geoText.trim()) {
-      setImportMsg({ ok: false, text: 'Önce KML/GeoJSON içeriğini yapıştırın veya dosya yükleyin.' });
-      return;
-    }
-    const result = parseParcelGeometry(geoText);
-    if (result.geometry) {
-      set('parcel_geometry', result.geometry);
-      set('parcel_geometry_source', result.source);
-      set('parcel_geometry_verified', true);
-      setImportMsg({ ok: true, text: `Parsel sınırı yüklendi (${result.source}). Kaydedince 3D haritada görünecek.` });
-      setGeoText('');
-    } else {
-      setImportMsg({ ok: false, text: result.error ?? 'Ayrıştırma başarısız.' });
-    }
-  };
-
-  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const text = String(reader.result ?? '');
-      setGeoText(text);
-      const result = parseParcelGeometry(text);
-      if (result.geometry) {
-        set('parcel_geometry', result.geometry);
-        set('parcel_geometry_source', result.source);
-        set('parcel_geometry_verified', true);
-        setImportMsg({ ok: true, text: `${file.name} yüklendi (${result.source}). Kaydedince 3D haritada görünecek.` });
-      } else {
-        setImportMsg({ ok: false, text: result.error ?? 'Dosya ayrıştırılamadı.' });
-      }
-    };
-    reader.onerror = () => setImportMsg({ ok: false, text: 'Dosya okunamadı.' });
-    reader.readAsText(file);
-  };
-
-  const handleClear = () => {
-    set('parcel_geometry', null);
-    set('parcel_geometry_source', null);
-    set('parcel_geometry_verified', false);
-    setImportMsg({ ok: true, text: 'Parsel sınırı silindi. Kaydedince uygulanır.' });
-  };
-
-  return (
-    <div className="space-y-3">
-      {hasGeometry ? (
-        <div className="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="text-xs text-emerald-200">
-              <CheckCircle2 className="mr-1.5 inline h-3.5 w-3.5" />
-              Doğrulanmış parsel sınırı yüklü ({value.parcel_geometry_source ?? 'kml'})
-            </div>
-            <button type="button" onClick={handleClear} className="text-xs text-red-300 hover:text-red-200">Sil</button>
-          </div>
-        </div>
-      ) : (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-2.5 text-[11px] text-amber-200">
-          Parsel sınırı yüklenmedi. 3D haritada sadece nokta görünecek. TAKBİS/KML dosyası yüklemek için aşağıyı kullanın.
-        </div>
-      )}
-      <div>
-        <label className="text-xs font-semibold uppercase tracking-wide text-slate-400">KML / GeoJSON Dosyası</label>
-        <div className="mt-1 flex gap-2">
-          <input ref={fileRef} type="file" accept=".kml,.geojson,.json,.xml" onChange={handleFile} className="hidden" />
-          <button type="button" onClick={() => fileRef.current?.click()} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:border-amber-500/70">
-            <Upload className="h-3.5 w-3.5" /> Dosya Seç (.kml / .geojson)
-          </button>
-        </div>
-      </div>
-      <div>
-        <label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Veya KML/GeoJSON Yapıştır</label>
-        <textarea className="input-field mt-1 min-h-[80px] font-mono text-[11px]" value={geoText} onChange={(e) => setGeoText(e.target.value)} placeholder='<kml>...</kml> veya {"type":"Polygon",...}' />
-        <div className="mt-1.5 flex gap-2">
-          <button type="button" onClick={handleImport} className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:border-amber-500/70">
-            <Hexagon className="h-3.5 w-3.5" /> Parsel Sınırını Yükle
-          </button>
-        </div>
-      </div>
-      {importMsg && (
-        <div className={`rounded-lg border px-2.5 py-1.5 text-[11px] ${importMsg.ok ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-200' : 'border-red-500/40 bg-red-500/10 text-red-300'}`}>
-          {importMsg.text}
-        </div>
-      )}
     </div>
   );
 }

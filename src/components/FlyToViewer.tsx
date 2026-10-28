@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Plane, Loader2, MapPin, Navigation, X, AlertTriangle, Square, RotateCcw } from 'lucide-react';
 import { useCesiumAssets } from '@/lib/cesium';
-import { loadGooglePhotorealistic3DTiles, addParcelBoundary, type ParcelBoundaryResult } from '@/lib/cesiumGoogle3DTiles';
+import { loadGooglePhotorealistic3DTiles, addParcelBoundary, fitCameraToParcel, type ParcelBoundaryResult } from '@/lib/cesiumGoogle3DTiles';
 import { useSiteSettings } from '@/lib/siteSettings';
 import { use3DFeasibility, withTilesTimeout, makeCameraActions, type CameraActions } from '@/lib/cesiumFallback';
 import { MapCameraControls, MobileScrollLock, FallbackModeBanner } from '@/components/MapOverlays';
@@ -166,14 +166,29 @@ export default function FlyToViewer({ listing, pois = DEFAULT_POIS, className = 
         /* terrain optional */
       }
 
-      // Initial framing: region-level aerial view (~4km up) showing the
-      // district and surroundings. NOT a space view — the user immediately
-      // sees the neighborhood context.
-      viewer.scene.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(listing.longitude, listing.latitude, 4000),
-        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-40), roll: 0 },
-        duration: 0,
-      });
+      // Initial framing: fit to the parcel ring if a verified boundary is
+      // available; otherwise fall back to a region view at ~4km. The map
+      // opens on the parcel, not a generic starting point.
+      parcelHandleRef.current?.remove();
+      const parcelResult = addParcelBoundary(viewer, listing);
+      parcelHandleRef.current = parcelResult;
+      setParcelVerified(parcelResult.verified);
+
+      if (parcelResult.ring.length >= 3) {
+        fitCameraToParcel(
+          viewer,
+          parcelResult.ring,
+          listing.latitude,
+          listing.longitude,
+          0,
+        );
+      } else {
+        viewer.scene.camera.flyTo({
+          destination: Cesium.Cartesian3.fromDegrees(listing.longitude, listing.latitude, 4000),
+          orientation: { heading: 0, pitch: Cesium.Math.toRadians(-40), roll: 0 },
+          duration: 0,
+        });
+      }
       // Keep a ref to the active orbit tick so it can be cancelled.
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const orbitState: { active: boolean; tick: any; cleanup?: () => void } = { active: false, tick: null };
@@ -294,12 +309,6 @@ export default function FlyToViewer({ listing, pois = DEFAULT_POIS, className = 
           },
         });
       }
-
-      // Glowing gold parcel boundary — verified geometry when available.
-      parcelHandleRef.current?.remove();
-      const parcelResult = addParcelBoundary(viewer, listing);
-      parcelHandleRef.current = parcelResult;
-      setParcelVerified(parcelResult.verified);
 
       // Click-to-show parcel info balloon overlay.
       parcelHandlerRef.current?.destroy();
