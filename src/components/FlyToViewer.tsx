@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Plane, Loader2, MapPin, Navigation, X, AlertTriangle, Square, RotateCcw } from 'lucide-react';
 import { useCesiumAssets } from '@/lib/cesium';
-import { loadGooglePhotorealistic3DTiles, addParcelBoundary, fitCameraToParcel, type ParcelBoundaryResult } from '@/lib/cesiumGoogle3DTiles';
+import { lookAtCameraPosition, loadGooglePhotorealistic3DTiles, addParcelBoundary, fitCameraToParcel, type ParcelBoundaryResult } from '@/lib/cesiumGoogle3DTiles';
 import { useSiteSettings } from '@/lib/siteSettings';
 import { use3DFeasibility, withTilesTimeout, makeCameraActions, type CameraActions } from '@/lib/cesiumFallback';
 import { MapCameraControls, MobileScrollLock, FallbackModeBanner } from '@/components/MapOverlays';
@@ -183,8 +183,9 @@ export default function FlyToViewer({ listing, pois = DEFAULT_POIS, className = 
           0,
         );
       } else {
+        const start = lookAtCameraPosition(listing.latitude, listing.longitude, 2500, -40);
         viewer.scene.camera.flyTo({
-          destination: Cesium.Cartesian3.fromDegrees(listing.longitude, listing.latitude, 4000),
+          destination: Cesium.Cartesian3.fromDegrees(start.lon, start.lat, start.alt),
           orientation: { heading: 0, pitch: Cesium.Math.toRadians(-40), roll: 0 },
           duration: 0,
         });
@@ -197,8 +198,9 @@ export default function FlyToViewer({ listing, pois = DEFAULT_POIS, className = 
         flyTo: (lat, lon, alt, pitchDeg, duration, heading = 0, easing) => {
           // Cancel any in-progress orbit before a normal flyTo.
           if (orbitState.active) { orbitState.active = false; }
+          const cam = lookAtCameraPosition(lat, lon, alt, pitchDeg, heading);
           viewer.scene.camera.flyTo({
-            destination: Cesium.Cartesian3.fromDegrees(lon, lat, alt),
+            destination: Cesium.Cartesian3.fromDegrees(cam.lon, cam.lat, cam.alt),
             orientation: { heading: Cesium.Math.toRadians(heading), pitch: Cesium.Math.toRadians(pitchDeg), roll: 0 },
             duration,
             // Cubic ease-in-out for smooth cinematic trajectory — accelerates

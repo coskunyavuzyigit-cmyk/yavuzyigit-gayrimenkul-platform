@@ -1,12 +1,45 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plane, Loader2, Map as MapIcon } from 'lucide-react';
 import { useCesiumAssets } from '@/lib/cesium';
-import { loadGooglePhotorealistic3DTiles } from '@/lib/cesiumGoogle3DTiles';
+import { loadGooglePhotorealistic3DTiles, lookAtCameraPosition } from '@/lib/cesiumGoogle3DTiles';
 import { useSiteSettings } from '@/lib/siteSettings';
 import { use3DFeasibility, withTilesTimeout, type CameraActions } from '@/lib/cesiumFallback';
 import { MapCameraControls, MobileScrollLock, FallbackModeBanner } from '@/components/MapOverlays';
 import { isMobileViewport } from '@/lib/browserDetect';
 import type { Listing } from '@/lib/supabase';
+import { hasValidCoordinates } from '@/lib/format';
+
+// Default view when no listing has coordinates yet: Sakarya coast
+// (Karasu – Kocaali), where the portfolio is concentrated.
+const DEFAULT_CENTER = { lat: 41.07, lon: 30.55 };
+
+function mappableListings(listings: Listing[]): Listing[] {
+  return listings.filter((l) => hasValidCoordinates(l.latitude, l.longitude));
+}
+
+// Points the camera AT the portfolio. Placing the camera above a point and
+// tilting it (the old behaviour) actually shows an area far to the north —
+// for Sakarya that meant the Black Sea instead of the listings.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function frameListings(viewer: any, Cesium: any, listings: Listing[], duration: number) {
+  const pts = mappableListings(listings);
+  const pitch = Cesium.Math.toRadians(-50);
+  if (pts.length === 0) {
+    const sphere = new Cesium.BoundingSphere(
+      Cesium.Cartesian3.fromDegrees(DEFAULT_CENTER.lon, DEFAULT_CENTER.lat, 0), 15000);
+    viewer.scene.camera.flyToBoundingSphere(sphere, {
+      offset: new Cesium.HeadingPitchRange(0, pitch, 60000), duration,
+    });
+    return;
+  }
+  const sphere = Cesium.BoundingSphere.fromPoints(
+    pts.map((l) => Cesium.Cartesian3.fromDegrees(l.longitude, l.latitude, 0)));
+  // Keep a sensible zoom for a single listing / tightly grouped portfolio.
+  const range = Math.max(sphere.radius * 3.2, 6000);
+  viewer.scene.camera.flyToBoundingSphere(sphere, {
+    offset: new Cesium.HeadingPitchRange(0, pitch, range), duration,
+  });
+}
 
 interface GlobeMapProps {
   listings: Listing[];
@@ -33,6 +66,11 @@ export default function GlobeMap({
     destroy: () => void;
   } | null>(null);
   const cameraRef = useRef<CameraActions | null>(null);
+  // Latest listings for camera actions created once at viewer init.
+  const listingsRef = useRef<Listing[]>(listings);
+  listingsRef.current = listings;
+  // Whether the opening view has already been fitted to real listings.
+  const framedRef = useRef(false);
   const [activePreview, setActivePreview] = useState<Listing | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'fallback' | 'error'>('loading');
   const [errorMsg, setErrorMsg] = useState<string>('');
@@ -93,11 +131,8 @@ export default function GlobeMap({
       viewer.scene.globe.show = true;
       viewer.scene.backgroundColor = Cesium.Color.fromCssColorString('#07111f');
       viewer.scene.requestRenderMode = false;
-      viewer.scene.camera.flyTo({
-        destination: Cesium.Cartesian3.fromDegrees(30.4, 40.9, 320000),
-        orientation: { heading: 0, pitch: Cesium.Math.toRadians(-35), roll: 0 },
-        duration: 2,
-      });
+      frameListings(viewer, Cesium, listingsRef.current, 0);
+      framedRef.current = mappableListings(listingsRef.current).length > 0;
       viewer.resize();
       viewer.scene.requestRender();
       if (containerRef.current && typeof ResizeObserver !== 'undefined') {
@@ -118,8 +153,9 @@ export default function GlobeMap({
       viewerAnyRef.current = viewer;
       viewerRef.current = {
         flyTo: (lat: number, lon: number, alt = 2200) => {
+          const cam = lookAtCameraPosition(lat, lon, alt, -45);
           viewer.scene.camera.flyTo({
-            destination: Cesium.Cartesian3.fromDegrees(lon, lat, alt),
+            destination: Cesium.Cartesian3.fromDegrees(cam.lon, cam.lat, cam.alt),
             orientation: { heading: 0, pitch: Cesium.Math.toRadians(-45), roll: 0 },
             duration: 5,
           });
@@ -132,17 +168,8 @@ export default function GlobeMap({
       // Camera actions for the floating controls.
       cameraRef.current = {
         recenter: () => {
-          // Re-center on the whole portfolio bounds.
-          if (listings.length === 0) return;
-          const lats = listings.map((l) => l.latitude);
-          const lons = listings.map((l) => l.longitude);
-          const cLat = (Math.min(...lats) + Math.max(...lats)) / 2;
-          const cLon = (Math.min(...lons) + Math.max(...lons)) / 2;
-          viewer.scene.camera.flyTo({
-            destination: Cesium.Cartesian3.fromDegrees(cLon, cLat, 120000),
-            orientation: { heading: 0, pitch: Cesium.Math.toRadians(-35), roll: 0 },
-            duration: 1.5,
-          });
+          // Re-center on the whole portfolio (uses the latest list).
+          frameListings(viewer, Cesium, listingsRef.current, 1.5);
         },
         resetHeading: () => {
           try {
@@ -193,7 +220,11 @@ export default function GlobeMap({
     const Cesium = window.Cesium;
     const viewer = viewerAnyRef.current;
     viewer.entities.removeAll();
-    for (const l of listings) {
+    if (!framedRef.current && mappableListings(listings).length > 0) {
+      framedRef.current = true;
+      frameListings(viewer, Cesium, listings, 1.5);
+    }
+    for (const l of mappableListings(listings)) {
       const entity = viewer.entities.add({
         id: l.id,
         position: Cesium.Cartesian3.fromDegrees(l.longitude, l.latitude, 0),
@@ -380,7 +411,8 @@ function buildPinSvg(featured: boolean): string {
   return 'data:image/svg+xml,' + encodeURIComponent(svg);
 }
 
-function buildOsmEmbed(listings: Listing[]): string {
+function buildOsmEmbed(allListings: Listing[]): string {
+  const listings = mappableListings(allListings);
   if (listings.length === 0) {
     return 'https://www.openstreetmap.org/export/embed.html?bbox=29.5,40.6,31.0,41.2&layer=mapnik';
   }

@@ -149,13 +149,13 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
   const positions = corners.map(([lon, lat]) => Cesium.Cartesian3.fromDegrees(lon, lat));
   const center = polygonCenter(corners);
 
-  // Verified boundary: red polygon over satellite imagery, per spec.
-  const fillAlpha = 0.20;
-  const edgeAlpha = 0.95;
-  const glowAlpha = 0.45;
-  const redFill = Cesium.Color.fromCssColorString('#ef4444').withAlpha(fillAlpha);
-  const redEdge = Cesium.Color.fromCssColorString('#f87171').withAlpha(edgeAlpha);
-  const redGlow = Cesium.Color.fromCssColorString('#ef4444').withAlpha(glowAlpha);
+  // Verified boundary in the brand gold. A crisp line with a dark outline
+  // stays readable on any satellite imagery (green fields, sea, roofs),
+  // unlike the old blurry red glow.
+  const GOLD = '#fbbf24';
+  const parcelFill = Cesium.Color.fromCssColorString(GOLD).withAlpha(0.16);
+  const parcelEdge = Cesium.Color.fromCssColorString(GOLD);
+  const darkEdge = Cesium.Color.fromCssColorString('#0b1120').withAlpha(0.85);
 
   const entities: unknown[] = [];
   const infoHtml = buildParcelInfoHtml(listing, verified);
@@ -166,25 +166,23 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
     description: infoHtml,
     polygon: {
       hierarchy: new Cesium.PolygonHierarchy(positions),
-      material: redFill,
-      outline: true,
-      outlineColor: redEdge,
+      material: parcelFill,
       classification: Cesium.ClassificationType.BOTH,
       shadows: Cesium.ShadowMode.DISABLED,
     },
   });
   entities.push(parcelEntity);
 
-  // Bright outline polyline (glowing top edge) clamped to ground.
+  // Boundary line: solid gold with a thin dark edge, clamped to ground.
   entities.push(
     v.entities.add({
       polyline: {
         positions: [...positions, positions[0]],
-        width: 6,
-        material: new Cesium.PolylineGlowMaterialProperty({
-          glowPower: 0.25,
-          taperPower: 1,
-          color: redGlow,
+        width: 4,
+        material: new Cesium.PolylineOutlineMaterialProperty({
+          color: parcelEdge,
+          outlineColor: darkEdge,
+          outlineWidth: 1.5,
         }),
         clampToGround: true,
         classificationType: Cesium.ClassificationType.BOTH,
@@ -192,16 +190,16 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
     }),
   );
 
-  // Corner beacons — small glow points at each corner.
+  // Corner points — small white dots ringed in gold, like survey markers.
   for (const [lon, lat] of corners) {
     entities.push(
       v.entities.add({
         position: Cesium.Cartesian3.fromDegrees(lon, lat),
         point: {
-          pixelSize: 10,
-          color: redEdge,
-          outlineColor: Cesium.Color.fromCssColorString('#0f172a'),
-          outlineWidth: 2,
+          pixelSize: 7,
+          color: Cesium.Color.WHITE,
+          outlineColor: parcelEdge,
+          outlineWidth: 2.5,
           disableDepthTestDistance: Number.POSITIVE_INFINITY,
         },
       }),
@@ -215,7 +213,7 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
       label: {
         text: `Ada ${listing.ada ?? '-'} / Parsel ${listing.parsel ?? '-'}`,
         font: '600 13px Inter, sans-serif',
-        fillColor: Cesium.Color.fromCssColorString('#fca5a5'),
+        fillColor: Cesium.Color.fromCssColorString('#fde68a'),
         outlineColor: Cesium.Color.fromCssColorString('#0f172a'),
         outlineWidth: 3,
         style: Cesium.LabelStyle.FILL_AND_OUTLINE,
@@ -256,7 +254,10 @@ export function fitCameraToParcel(
   if (!Cesium || !v) return;
   if (ring.length < 3) {
     v.scene.camera.flyTo({
-      destination: Cesium.Cartesian3.fromDegrees(fallbackLon, fallbackLat, 1800),
+      destination: (() => {
+        const c = lookAtCameraPosition(fallbackLat, fallbackLon, 1800, -45);
+        return Cesium.Cartesian3.fromDegrees(c.lon, c.lat, c.alt);
+      })(),
       orientation: { heading: 0, pitch: Cesium.Math.toRadians(-45), roll: 0 },
       duration,
     });
@@ -280,7 +281,10 @@ export function fitCameraToParcel(
   const maxDim = Math.max(widthM, heightM);
   const alt = Math.max(400, maxDim * 2.2);
   v.scene.camera.flyTo({
-    destination: Cesium.Cartesian3.fromDegrees(cLon, cLat, alt),
+    destination: (() => {
+      const c = lookAtCameraPosition(cLat, cLon, alt, -45);
+      return Cesium.Cartesian3.fromDegrees(c.lon, c.lat, c.alt);
+    })(),
     orientation: { heading: 0, pitch: Cesium.Math.toRadians(-45), roll: 0 },
     duration,
   });
@@ -348,4 +352,27 @@ function buildParcelInfoHtml(l: ParcelListingInfo, verified: boolean): string {
     <div style="font-size:13px;font-weight:700;color:#fbbf24;margin-bottom:6px;border-bottom:1px solid #334155;padding-bottom:6px">${l.title ?? 'Parsel'}</div>
     <table style="font-size:12px;border-collapse:collapse">${rows.join('')}</table>
   </div>`;
+}
+
+// Where to put a tilted camera so it LOOKS AT (lat, lon) from `alt` metres.
+// A camera placed directly above a point and pitched down by, say, 40°
+// actually frames a spot several kilometres ahead of it, so the listing
+// ends up off-screen. We step the camera back along the viewing direction
+// by alt / tan(|pitch|) so the target sits in the middle of the view.
+export function lookAtCameraPosition(
+  lat: number,
+  lon: number,
+  alt: number,
+  pitchDeg: number,
+  headingDeg = 0,
+): { lat: number; lon: number; alt: number } {
+  const pitch = Math.abs(pitchDeg);
+  if (pitch >= 89 || pitch < 1) return { lat, lon, alt };
+  const back = alt / Math.tan((pitch * Math.PI) / 180); // metres
+  const h = (headingDeg * Math.PI) / 180;
+  const dNorth = -Math.cos(h) * back;
+  const dEast = -Math.sin(h) * back;
+  const dLat = dNorth / 111_320;
+  const dLon = dEast / (111_320 * Math.cos((lat * Math.PI) / 180));
+  return { lat: lat + dLat, lon: lon + dLon, alt };
 }

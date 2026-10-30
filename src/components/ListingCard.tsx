@@ -188,14 +188,14 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
       </div>
 
       {/* ── Body ──────────────────────────────────────────────── */}
-      <div className="flex flex-1 flex-col px-2.5 pb-2 pt-4">
+      <div className="flex flex-1 flex-col px-2.5 pb-1.5 pt-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-2xl font-extrabold leading-none tracking-tight text-white">
               {listing.price > 0 ? formatTRY(listing.price) : 'Fiyat Sorunuz'}
             </div>
             {ppm2 > 0 && (
-              <div className="mt-1.5 text-xs text-slate-400">
+              <div className="mt-1 text-xs leading-none text-slate-400">
                 m² başına <span className="font-semibold text-slate-300">{formatTRY(ppm2)}</span>
               </div>
             )}
@@ -207,49 +207,49 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
           )}
         </div>
 
-        <h3 className="mt-3 line-clamp-2 min-h-[2.5rem] text-sm font-medium leading-5 text-slate-300 transition-colors group-hover:text-white">
+        <h3 className="mt-2 line-clamp-2 min-h-[2.25rem] text-sm font-medium leading-[1.125rem] text-slate-300 transition-colors group-hover:text-white">
           {listing.title}
         </h3>
 
         {/* key facts */}
-        <dl className="mt-4 grid grid-cols-3 divide-x divide-white/[0.06] rounded-xl border border-white/[0.06] bg-white/[0.025]">
-          <div className="px-3 py-2.5">
+        <dl className="mt-2.5 grid grid-cols-3 divide-x divide-white/[0.06] rounded-xl border border-white/[0.06] bg-white/[0.025]">
+          <div className="px-2.5 py-1.5">
             <dt className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">
               <Ruler className="h-3 w-3" /> Alan
             </dt>
-            <dd className="mt-0.5 truncate text-sm font-bold text-white">
+            <dd className="truncate text-sm font-bold text-white">
               {listing.area_m2 > 0 ? `${formatNumber(listing.area_m2)} m²` : '–'}
             </dd>
           </div>
-          <div className="px-3 py-2.5">
+          <div className="px-2.5 py-1.5">
             <dt className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">
               <Landmark className="h-3 w-3" /> İmar
             </dt>
-            <dd className="mt-0.5 truncate text-sm font-bold text-white">{zoningLabel(listing)}</dd>
+            <dd className="truncate text-sm font-bold text-white">{zoningLabel(listing)}</dd>
           </div>
-          <div className="px-3 py-2.5">
+          <div className="px-2.5 py-1.5">
             <dt className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">
               <Hash className="h-3 w-3" /> Ada/Parsel
             </dt>
-            <dd className="mt-0.5 truncate text-sm font-bold text-white">{adaParsel}</dd>
+            <dd className="truncate text-sm font-bold text-white">{adaParsel}</dd>
           </div>
         </dl>
 
         {shownChips.length > 0 && (
-          <ul className="mt-3 flex flex-wrap gap-1.5">
+          <ul className="mt-2 flex flex-wrap gap-1">
             {shownChips.map((c) => (
-              <li key={c} className="inline-flex items-center gap-1 rounded-full bg-slate-800/70 px-2.5 py-1 text-[11px] font-medium text-slate-300">
+              <li key={c} className="inline-flex items-center gap-1 rounded-full bg-slate-800/70 px-2 py-0.5 text-[11px] font-medium text-slate-300">
                 <Check className="h-3 w-3 text-amber-400" /> {c}
               </li>
             ))}
             {extraChips > 0 && (
-              <li className="rounded-full bg-slate-800/70 px-2.5 py-1 text-[11px] font-medium text-slate-400">+{extraChips}</li>
+              <li className="rounded-full bg-slate-800/70 px-2 py-0.5 text-[11px] font-medium text-slate-400">+{extraChips}</li>
             )}
           </ul>
         )}
 
         {/* actions */}
-        <div className="mt-auto flex items-center gap-2 pt-4">
+        <div className="mt-auto flex items-center gap-2 pt-3">
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); openDetail(); }}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { detectWebGL, sampleFps } from '@/lib/browserDetect';
+import { lookAtCameraPosition } from '@/lib/cesiumGoogle3DTiles';
 
 export interface FallbackDecision {
   use3D: boolean;
@@ -67,7 +68,10 @@ export function makeCameraActions(viewer: any, listing: { latitude: number; long
     recenter: () => {
       try {
         viewer.scene.camera.flyTo({
-          destination: Cesium.Cartesian3.fromDegrees(listing.longitude, listing.latitude, altFromArea),
+          destination: (() => {
+            const c = lookAtCameraPosition(listing.latitude, listing.longitude, altFromArea, -45);
+            return Cesium.Cartesian3.fromDegrees(c.lon, c.lat, c.alt);
+          })(),
           orientation: { heading: 0, pitch: Cesium.Math.toRadians(-45), roll: 0 },
           duration: 1.5,
         });
