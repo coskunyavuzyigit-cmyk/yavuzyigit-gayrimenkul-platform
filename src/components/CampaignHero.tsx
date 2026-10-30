@@ -76,14 +76,14 @@ export default function CampaignHero({
         <p className="mt-1.5 max-w-xl text-[13px] leading-snug text-slate-200 sm:mt-3 sm:text-lg">
           {CAMPAIGN.place} · {CAMPAIGN.what} · <span className="font-bold text-white">{formatTRY(total)}</span>
           <span className="hidden text-slate-300 sm:block">
-            Ev her ay yapılan iş kadar ödenir; {CAMPAIGN.months} ayda anahtar teslim. {BRAND_NAME} güvencesiyle.
+            Ruhsat hazır. İnşaat 6 eşit aşama; her aşama bitince bir taksit. {CAMPAIGN.months} ayda anahtar teslim. {BRAND_NAME} güvencesiyle.
           </span>
         </p>
 
         {/* payment plan at a glance */}
         <dl className="mt-3 grid max-w-2xl grid-cols-3 gap-2 sm:gap-3">
           <Tile icon={Wallet} k="Peşin" v={formatTRY(CAMPAIGN.upfront)} />
-          <Tile icon={CalendarCheck} k={`${CAMPAIGN.installments} taksit`} v={`${formatTRY(monthly)}/ay`} />
+          <Tile icon={CalendarCheck} k="Hakediş" v={`6 × ${formatTRY(monthly)}`} />
           <Tile icon={KeyRound} k="Teslim" v={`${CAMPAIGN.months} ayda`} />
         </dl>
 

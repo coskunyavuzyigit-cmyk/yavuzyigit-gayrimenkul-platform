@@ -12,7 +12,7 @@ const STEPS = [
   { icon: MapPinned, title: 'Arsanızı seçin', text: 'Ruhsatı hazır, imarlı arsalar arasından size uygun olanı birlikte belirleyelim.' },
   { icon: PencilRuler, title: 'Ev modelini seçin', text: 'Hazır projelerimizden seçin ya da ihtiyacınıza göre birlikte çizelim.' },
   { icon: FileCheck2, title: 'Arsa peşin, sözleşme', text: 'Arsa bedeli peşin ödenir; ev için paket fiyat sözleşmede baştan net.' },
-  { icon: HardHat, title: 'Önce iş, sonra ödeme', text: 'Ev bedeli 6 taksit: her ay o ayın işi yapılır, ödemesi sonra alınır (hakediş usulü).' },
+  { icon: HardHat, title: 'Önce iş, sonra ödeme', text: 'İnşaat 6 eşit aşamaya bölünür; her aşama bitince bir taksit ödenir (hakediş usulü).' },
   { icon: KeyRound, title: '6 ayda anahtar teslim', text: 'Eviniz 6 ayda oturuma hazır şekilde teslim edilir.' },
 ];
 
@@ -60,7 +60,7 @@ export default function TurnkeySection({
             </h2>
             <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-300 sm:text-base">
               Ruhsatı hazır arsanızı seçin, evinizi {BRAND_NAME} yapsın. Arsa peşin, ev 6 taksit;
-              her ay yapılan iş kadar ödersiniz. 6 ayda anahtarınızı alın.
+              her iş aşaması bitince ödersiniz. 6 ayda anahtarınızı alın.
             </p>
 
             {/* the offer at a glance */}
