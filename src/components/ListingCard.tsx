@@ -149,6 +149,9 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
               <Sparkles className="h-3 w-3" /> Öne Çıkan
             </span>
           )}
+          {listing.offer_type === 'kiralik' && (
+            <span className="rounded-full bg-violet-400 px-2.5 py-1 text-[11px] font-bold text-slate-950">Kiralık</span>
+          )}
           {listing.reserved && (
             <span className="rounded-full bg-sky-400 px-2.5 py-1 text-[11px] font-bold text-slate-950">Rezerve</span>
           )}

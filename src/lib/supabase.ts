@@ -60,6 +60,7 @@ export interface Listing {
   sea_view?: boolean;
   reserved?: boolean;
   slug?: string | null;
+  offer_type?: string | null;
   sort_order?: number | null;
 }
 

@@ -44,8 +44,9 @@ function texts(row: Row) {
   const area = num(row.area_m2);
   const price = num(row.price);
   const place = [d, n].filter(Boolean).join(' ');
+  const offer = str(row.offer_type) === 'kiralik' ? 'Kiralık' : 'Satılık';
   const title = [
-    `${place ? place + ' ' : ''}Satılık ${type}`,
+    `${place ? place + ' ' : ''}${offer} ${type}`,
     area > 0 ? m2(area) : '',
     price > 0 ? tl(price) : '',
   ].filter(Boolean).join(' · ') + ` | ${BRAND}`;
@@ -53,7 +54,7 @@ function texts(row: Row) {
   const ada = str(row.ada);
   const parsel = str(row.parsel);
   const parts = [
-    `${place || 'Sakarya'} bölgesinde satılık ${area > 0 ? m2(area) + ' ' : ''}${type.toLocaleLowerCase('tr')}.`,
+    `${place || 'Sakarya'} bölgesinde ${offer.toLocaleLowerCase('tr')} ${area > 0 ? m2(area) + ' ' : ''}${type.toLocaleLowerCase('tr')}.`,
     imar && !/^yok$/i.test(imar) ? `İmar: ${titleCase(imar)}.` : '',
     ada && parsel ? `Ada ${ada}, parsel ${parsel}.` : '',
     price > 0 ? `Fiyat ${tl(price)}.` : 'Fiyat için arayın.',
@@ -101,7 +102,7 @@ export default async function handler(request: Request): Promise<Response> {
   let row: Row | null = null;
   if (key) {
     const q = new URL(`${MAIN_URL}/rest/v1/listings`);
-    q.searchParams.set('select', 'id,slug,title,category,status,region,neighborhood,area_m2,price,image,images,imar_status,ada,parsel,updated_at');
+    q.searchParams.set('select', 'id,slug,title,category,status,offer_type,region,neighborhood,area_m2,price,image,images,imar_status,ada,parsel,updated_at');
     q.searchParams.set('or', `(slug.eq.${key},id.eq.${key})`);
     q.searchParams.set('limit', '1');
     try {

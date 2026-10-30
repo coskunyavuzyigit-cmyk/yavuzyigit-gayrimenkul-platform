@@ -196,6 +196,7 @@ export function mapMainRow(row: MainRow): Listing {
     import_source: 'yavuzyigitgayrimenkul.com',
     import_raw_post_id: str(row.slug) || null,
     slug: str(row.slug) || null,
+    offer_type: str(row.offer_type) || null,
     created_at: str(row.created_at),
     category: str(row.category) || null,
     badges,
