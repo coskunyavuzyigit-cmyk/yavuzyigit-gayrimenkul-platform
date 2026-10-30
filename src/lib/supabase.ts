@@ -59,6 +59,7 @@ export interface Listing {
   sea_distance?: string | null;
   sea_view?: boolean;
   reserved?: boolean;
+  slug?: string | null;
   sort_order?: number | null;
 }
 

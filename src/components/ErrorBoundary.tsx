@@ -26,7 +26,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode; rese
           <h1 className="text-lg font-bold text-white">Bir sorun oluştu</h1>
           <p className="mt-2 text-sm text-slate-400">Sayfa yüklenirken beklenmedik bir hata oldu. Ana sayfaya dönüp tekrar deneyebilirsiniz.</p>
           <div className="mt-5 flex justify-center gap-2">
-            <button onClick={() => { window.location.hash = '/'; window.location.reload(); }} className="btn-primary !py-2 !text-sm">Ana sayfa</button>
+            <button onClick={() => { window.location.href = '/'; }} className="btn-primary !py-2 !text-sm">Ana sayfa</button>
             <button onClick={() => window.location.reload()} className="btn-ghost !py-2 !text-sm">Yenile</button>
           </div>
           <p className="mt-6 break-words text-[11px] text-slate-600">{String(this.state.error?.message ?? this.state.error).slice(0, 200)}</p>

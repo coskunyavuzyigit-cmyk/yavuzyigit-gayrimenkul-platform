@@ -9,7 +9,7 @@ import {
   whatsappUrl, listingWhatsAppMessage, DEFAULT_WHATSAPP_PHONE,
 } from '@/lib/format';
 import { INFRA_LABELS, type InfraKey } from '@/lib/descriptionParser';
-import { navigate } from '@/lib/router';
+import { navigate, listingKey } from '@/lib/router';
 import { shareListing } from '@/lib/ogShare';
 import { useShowcaseImage } from '@/lib/showcaseImage';
 import { CATEGORY_LABELS } from '@/lib/mainSource';
@@ -102,7 +102,7 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
   const location = [listing.district, listing.neighborhood].filter(Boolean).join(' · ');
   const adaParsel = listing.ada || listing.parsel ? `${listing.ada ?? '–'} / ${listing.parsel ?? '–'}` : '–';
 
-  const openDetail = () => navigate({ name: 'listing', id: listing.id });
+  const openDetail = () => navigate({ name: 'listing', id: listingKey(listing) });
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
   const handleShare = async (e: React.MouseEvent) => {

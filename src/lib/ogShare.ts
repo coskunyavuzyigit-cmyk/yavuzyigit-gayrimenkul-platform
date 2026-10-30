@@ -25,7 +25,8 @@ export function buildOgPreviewUrl(listing: Listing): string {
 export function buildListingAppUrl(listing: Listing): string {
   if (typeof window === 'undefined') return '';
   const origin = publicSiteOrigin();
-  return origin ? `${origin}/#/ilan/${encodeURIComponent(listing.id)}` : `#/ilan/${encodeURIComponent(listing.id)}`;
+  const key = encodeURIComponent(listing.slug || listing.id);
+  return origin ? `${origin}/ilan/${key}` : `/ilan/${key}`;
 }
 
 // Builds the share text used with the native Web Share API.

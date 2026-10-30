@@ -48,6 +48,7 @@ import type { Listing } from '@/lib/supabase';
 import ShareListingModal from '@/components/ShareListingModal';
 import { INFRA_OPTIONS, INFRA_LABELS, type InfraKey } from '@/lib/descriptionParser';
 import { usePageTitle } from '@/lib/brand';
+import { listingSeoTitle } from '@/lib/seoText';
 
 function ACTIVE_INFRA_BADGES(infra: Listing['infrastructure']): { key: InfraKey; label: string }[] {
   if (!infra) return [];
@@ -64,7 +65,7 @@ type Tab = 'imar' | 'altyapi' | 'swot' | 'konum';
 
 export default function ListingDetailPage({ id }: { id: string }) {
   const { listing, loading, error } = useListing(id);
-  usePageTitle(listing ? [listing.title, listing.district].filter(Boolean).join(' – ') : null);
+  usePageTitle(listing ? listingSeoTitle(listing) : null);
   const { settings } = useSiteSettings();
   const [tab, setTab] = useState<Tab>('imar');
   const [showAppt, setShowAppt] = useState(false);

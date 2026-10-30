@@ -195,6 +195,7 @@ export function mapMainRow(row: MainRow): Listing {
     parcel_geometry_verified: false,
     import_source: 'yavuzyigitgayrimenkul.com',
     import_raw_post_id: str(row.slug) || null,
+    slug: str(row.slug) || null,
     created_at: str(row.created_at),
     category: str(row.category) || null,
     badges,
@@ -232,6 +233,12 @@ export async function fetchListings(): Promise<Listing[]> {
     .map((r) => withParcel(mapMainRow(r), parcels.get(str(r.id))));
 }
 
+// Listing addresses are slugs ("kocaali-alandere-…") or ids; both are plain
+// [a-z0-9_-] text. Anything else is stripped so it can't alter the filter.
+function safeKey(v: string): string {
+  return v.replace(/[^A-Za-z0-9_\-çğıöşüÇĞİÖŞÜ]/g, '');
+}
+
 export async function fetchListing(id: string): Promise<Listing | null> {
   if (!USE_MAIN_SOURCE) {
     const { data, error } = await supabase
@@ -241,11 +248,12 @@ export async function fetchListing(id: string): Promise<Listing | null> {
     if (error) throw new Error(error.message);
     return (data as Listing) ?? null;
   }
-  const [res, parcels] = await Promise.all([
-    main.from('listings').select(MAIN_COLUMNS).eq('id', id).maybeSingle(),
-    fetchParcels([id]),
-  ]);
+  const key = safeKey(id);
+  if (!key) return null;
+  const res = await main.from('listings').select(MAIN_COLUMNS).or(`slug.eq.${key},id.eq.${key}`).limit(1).maybeSingle();
   if (res.error) throw new Error(res.error.message);
   const row = res.data as unknown as MainRow | null;
-  return row && isMirrorable(row) ? withParcel(mapMainRow(row), parcels.get(id)) : null;
+  if (!row || !isMirrorable(row)) return null;
+  const parcels = await fetchParcels([str(row.id)]);
+  return withParcel(mapMainRow(row), parcels.get(str(row.id)));
 }

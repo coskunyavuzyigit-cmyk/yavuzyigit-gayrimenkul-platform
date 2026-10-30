@@ -3,7 +3,7 @@ import { Sparkles, Search, X, ArrowRight, MapPin, Waves, Building2, Wallet, Load
 import type { Listing } from '@/lib/supabase';
 import { formatTRY, formatM2 } from '@/lib/format';
 import { parseQuery, scoreListings, explainQuery, type ParsedQuery, type ScoredListing } from '@/lib/smartSearch';
-import { navigate } from '@/lib/router';
+import { navigate, listingKey } from '@/lib/router';
 
 interface SmartSearchBarProps {
   listings: Listing[];
@@ -186,7 +186,7 @@ function ResultRow({ rank, scored }: { rank: number; scored: ScoredListing }) {
 
   return (
     <button
-      onClick={() => navigate({ name: 'listing', id: listing.id })}
+      onClick={() => navigate({ name: 'listing', id: listingKey(listing) })}
       className="group flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-800/40 p-3 text-left transition-all hover:border-amber-500/40 hover:bg-slate-800/70"
     >
       {/* Rank badge */}

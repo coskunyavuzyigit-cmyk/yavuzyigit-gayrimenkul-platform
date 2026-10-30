@@ -13,7 +13,7 @@ import GlobeMap from '@/components/GlobeMap';
 import ConstructionCostCalculator from '@/components/ConstructionCostCalculator';
 import SmartSearchBar from '@/components/SmartSearchBar';
 import { useSiteSettings } from '@/lib/siteSettings';
-import { useListings, navigate } from '@/lib/router';
+import { useListings, navigate, listingKey } from '@/lib/router';
 import type { Listing } from '@/lib/supabase';
 import { pricePerM2, whatsappUrl, hasValidCoordinates } from '@/lib/format';
 import type { ScoredListing } from '@/lib/smartSearch';
@@ -258,7 +258,7 @@ export default function HomePage() {
           {view === 'map' ? (
             <GlobeMap
               listings={results}
-              onSelect={(l) => navigate({ name: 'listing', id: l.id })}
+              onSelect={(l) => navigate({ name: 'listing', id: listingKey(l) })}
               focusListing={focusListing}
               height="min(72vh, 620px)"
             />
@@ -416,7 +416,7 @@ function HeroVisual({ listings, loading }: { listings: Listing[]; loading: boole
   }
   return (
     <button
-      onClick={() => navigate({ name: 'listing', id: pick.id })}
+      onClick={() => navigate({ name: 'listing', id: listingKey(pick) })}
       className="group relative block aspect-[4/5] w-full overflow-hidden rounded-3xl border border-white/[0.08] text-left shadow-2xl"
     >
       <img src={pick.cover_image} alt={pick.title} onError={() => setImgError(true)} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />

@@ -8,25 +8,54 @@ export type Route =
   | { name: 'campaign'; slug: 'kocaali-arsa' | 'arsa-anahtar-teslim-ev' | 'karasu-villa' }
   | { name: 'admin' };
 
-export function parseHash(): Route {
-  const h = window.location.hash.replace(/^#/, '') || window.location.pathname;
-  if (!h || h === '/' || h === '/home') return { name: 'home' };
-  // Accepts both id styles: UUIDs (this site's own DB) and the main site's
-  // ids such as "ilan_012" or "ig_18108368087625786".
-  const listingMatch = h.match(/^\/ilan\/([A-Za-z0-9_-]{1,80})\/?$/);
+const CAMPAIGNS = ['kocaali-arsa', 'arsa-anahtar-teslim-ev', 'karasu-villa'] as const;
+
+function parsePath(path: string): Route {
+  const h = path.replace(/\/+$/, '') || '/';
+  if (h === '/' || h === '/home' || h === '/index.html') return { name: 'home' };
+  // Listing pages: /ilan/<slug> (main site slugs) or /ilan/<id> (older links).
+  const listingMatch = h.match(/^\/ilan\/([^/?#]{1,200})$/);
   if (listingMatch) return { name: 'listing', id: decodeURIComponent(listingMatch[1]) };
-  const campaignMatch = h.match(/^\/kampanya\/(kocaali-arsa|arsa-anahtar-teslim-ev|karasu-villa)$/i);
-  if (campaignMatch) return { name: 'campaign', slug: campaignMatch[1] as 'kocaali-arsa' | 'arsa-anahtar-teslim-ev' | 'karasu-villa' };
-  if (h === '/admin' || h.startsWith('/admin')) return { name: 'admin' };
+  const campaignMatch = h.match(/^\/kampanya\/([a-z-]+)$/i);
+  if (campaignMatch && (CAMPAIGNS as readonly string[]).includes(campaignMatch[1].toLowerCase())) {
+    return { name: 'campaign', slug: campaignMatch[1].toLowerCase() as typeof CAMPAIGNS[number] };
+  }
+  if (h === '/admin' || h.startsWith('/admin/')) return { name: 'admin' };
   return { name: 'home' };
 }
 
+// Old links used "#/ilan/…" addresses. Move them to the clean path once, so
+// shared WhatsApp links and bookmarks keep working.
+function migrateHashUrl(): void {
+  const hash = window.location.hash;
+  if (hash.startsWith('#/') && hash.length > 2) {
+    window.history.replaceState(null, '', hash.slice(1));
+  }
+}
+
+export function parseHash(): Route {
+  migrateHashUrl();
+  return parsePath(window.location.pathname);
+}
+
+export function routePath(route: Route): string {
+  if (route.name === 'listing') return `/ilan/${encodeURIComponent(route.id)}`;
+  if (route.name === 'campaign') return `/kampanya/${route.slug}`;
+  if (route.name === 'admin') return '/admin';
+  return '/';
+}
+
+/** Address used for a listing: the readable slug when there is one. */
+export function listingKey(l: Pick<Listing, 'id' | 'slug'>): string {
+  return l.slug || l.id;
+}
+
+const ROUTE_EVENT = 'app:navigate';
+
 export function navigate(route: Route): void {
-  let path = '/';
-  if (route.name === 'listing') path = `/ilan/${encodeURIComponent(route.id)}`;
-  else if (route.name === 'campaign') path = `/kampanya/${route.slug}`;
-  else if (route.name === 'admin') path = '/admin';
-  window.location.hash = path;
+  const path = routePath(route);
+  if (path !== window.location.pathname) window.history.pushState(null, '', path);
+  window.dispatchEvent(new Event(ROUTE_EVENT));
   window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
 }
 
@@ -34,8 +63,14 @@ export function useRoute(): Route {
   const [route, setRoute] = useState<Route>(parseHash());
   useEffect(() => {
     const onChange = () => setRoute(parseHash());
+    window.addEventListener('popstate', onChange);
     window.addEventListener('hashchange', onChange);
-    return () => window.removeEventListener('hashchange', onChange);
+    window.addEventListener(ROUTE_EVENT, onChange);
+    return () => {
+      window.removeEventListener('popstate', onChange);
+      window.removeEventListener('hashchange', onChange);
+      window.removeEventListener(ROUTE_EVENT, onChange);
+    };
   }, []);
   return route;
 }
