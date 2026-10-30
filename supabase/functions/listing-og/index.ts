@@ -50,7 +50,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // ignored so the function cannot be abused as an open redirect / script
 // injection point via the `site` query parameter. Extra hosts can be added
 // with the ALLOWED_SITE_HOSTS secret (comma separated).
-const DEFAULT_SITE_HOSTS = ["yavuzyigitgayrimenkul.com", "www.yavuzyigitgayrimenkul.com"];
+const DEFAULT_SITE_HOSTS = ["karasukocaali.com", "www.karasukocaali.com", "yavuzyigitgayrimenkul.com", "www.yavuzyigitgayrimenkul.com"];
 
 function allowedSiteHosts(): string[] {
   const extra = (Deno.env.get("ALLOWED_SITE_HOSTS") ?? "")
