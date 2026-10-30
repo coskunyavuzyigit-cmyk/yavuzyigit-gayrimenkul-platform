@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
-import { Search, SlidersHorizontal, MapPin, Layers, Tag } from 'lucide-react';
-import { DISTRICTS } from '@/lib/format';
+import { Layers, Tag, Ruler } from 'lucide-react';
 import type { Listing } from '@/lib/supabase';
 
 export interface Filters {
@@ -8,6 +7,8 @@ export interface Filters {
   zoning: string;
   priceMin: number;
   priceMax: number;
+  areaMin: number;
+  areaMax: number;
 }
 
 export const defaultFilters: Filters = {
@@ -15,109 +16,116 @@ export const defaultFilters: Filters = {
   zoning: '',
   priceMin: 0,
   priceMax: 0,
+  areaMin: 0,
+  areaMax: 0,
 };
 
-interface FilterBarProps {
+// Bands sized for the actual portfolio (mostly 0.5M – 5M ₺ land plots).
+// max = 0 means "no upper limit".
+export const PRICE_BANDS = [
+  { label: 'Tüm fiyatlar', min: 0, max: 0 },
+  { label: '1 milyon ₺ altı', min: 0, max: 1_000_000 },
+  { label: '1 – 2 milyon ₺', min: 1_000_000, max: 2_000_000 },
+  { label: '2 – 5 milyon ₺', min: 2_000_000, max: 5_000_000 },
+  { label: '5 – 10 milyon ₺', min: 5_000_000, max: 10_000_000 },
+  { label: '10 milyon ₺ üzeri', min: 10_000_000, max: 0 },
+];
+
+export const AREA_BANDS = [
+  { label: 'Tüm büyüklükler', min: 0, max: 0 },
+  { label: '500 m² altı', min: 0, max: 500 },
+  { label: '500 – 1.000 m²', min: 500, max: 1_000 },
+  { label: '1.000 – 5.000 m²', min: 1_000, max: 5_000 },
+  { label: '5.000 m² üzeri', min: 5_000, max: 0 },
+];
+
+export function matchesFilters(l: Listing, f: Filters): boolean {
+  if (f.district && l.district !== f.district) return false;
+  if (f.zoning && (l.zoning_status ?? '').trim() !== f.zoning) return false;
+  if (f.priceMin && l.price < f.priceMin) return false;
+  if (f.priceMax && l.price >= f.priceMax) return false;
+  if (f.areaMin && l.area_m2 < f.areaMin) return false;
+  if (f.areaMax && l.area_m2 >= f.areaMax) return false;
+  return true;
+}
+
+/** Number of active filters besides district (district has its own chips). */
+export function extraFilterCount(f: Filters): number {
+  return (f.zoning ? 1 : 0) + (f.priceMin || f.priceMax ? 1 : 0) + (f.areaMin || f.areaMax ? 1 : 0);
+}
+
+export function bandLabel(bands: typeof PRICE_BANDS, min: number, max: number): string | null {
+  if (!min && !max) return null;
+  return bands.find((b) => b.min === min && b.max === max)?.label ?? null;
+}
+
+interface FilterFieldsProps {
   filters: Filters;
   onChange: (f: Filters) => void;
   listings: Listing[];
-  onReset?: () => void;
 }
 
-const PRICE_BANDS = [
-  { label: 'Tümü', min: 0, max: 0 },
-  { label: '< 10M ₺', min: 0, max: 10_000_000 },
-  { label: '10M – 25M ₺', min: 10_000_000, max: 25_000_000 },
-  { label: '25M – 50M ₺', min: 25_000_000, max: 50_000_000 },
-  { label: '50M ₺ ve üzeri', min: 50_000_000, max: 0 },
-];
-
-export default function FilterBar({ filters, onChange, listings, onReset }: FilterBarProps) {
+/** İmar / fiyat / alan selects. Laid out by the parent (panel or row). */
+export default function FilterFields({ filters, onChange, listings }: FilterFieldsProps) {
   const zoningOptions = useMemo(() => {
-    const fromListings = listings.map((l) => l.zoning_status?.trim()).filter((z): z is string => Boolean(z));
-    return Array.from(new Set(fromListings));
+    const counts = new Map<string, number>();
+    for (const l of listings) {
+      const z = l.zoning_status?.trim();
+      if (z) counts.set(z, (counts.get(z) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [listings]);
 
+  const priceValue = PRICE_BANDS.find((b) => b.min === filters.priceMin && b.max === filters.priceMax)?.label ?? PRICE_BANDS[0].label;
+  const areaValue = AREA_BANDS.find((b) => b.min === filters.areaMin && b.max === filters.areaMax)?.label ?? AREA_BANDS[0].label;
+
   return (
-    <div className="glass-card flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:gap-3">
-      <div className="flex items-center gap-2 text-sm font-semibold text-amber-400 sm:pr-2">
-        <SlidersHorizontal className="h-4 w-4" />
-        Filtrele
-      </div>
-
-      <Field label="İlçe" icon={<MapPin className="h-3.5 w-3.5" />}>
-        <select
-          className="input-field !py-2"
-          value={filters.district}
-          onChange={(e) => onChange({ ...filters, district: e.target.value })}
-        >
-          <option value="">Tüm İlçeler</option>
-          {DISTRICTS.map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-        </select>
-      </Field>
-
-      <Field label="İmar Durumu" icon={<Layers className="h-3.5 w-3.5" />}>
+    <>
+      <Field label="İmar" icon={<Layers className="h-3.5 w-3.5" />}>
         <select
           className="input-field !py-2"
           value={filters.zoning}
           onChange={(e) => onChange({ ...filters, zoning: e.target.value })}
         >
-          <option value="">Tüm İmar Tipleri</option>
-          {zoningOptions.map((z) => (
-            <option key={z} value={z}>
-              {z}
-            </option>
+          <option value="">Tüm imar tipleri</option>
+          {zoningOptions.map(([z, n]) => (
+            <option key={z} value={z}>{z} ({n})</option>
           ))}
         </select>
       </Field>
 
-      <Field label="Fiyat Aralığı" icon={<Tag className="h-3.5 w-3.5" />}>
+      <Field label="Fiyat" icon={<Tag className="h-3.5 w-3.5" />}>
         <select
           className="input-field !py-2"
-          value={
-            PRICE_BANDS.find(
-              (b) => b.min === filters.priceMin && b.max === filters.priceMax,
-            )?.label ?? 'Tümü'
-          }
+          value={priceValue}
           onChange={(e) => {
             const band = PRICE_BANDS.find((b) => b.label === e.target.value) ?? PRICE_BANDS[0];
             onChange({ ...filters, priceMin: band.min, priceMax: band.max });
           }}
         >
-          {PRICE_BANDS.map((b) => (
-            <option key={b.label} value={b.label}>
-              {b.label}
-            </option>
-          ))}
+          {PRICE_BANDS.map((b) => <option key={b.label} value={b.label}>{b.label}</option>)}
         </select>
       </Field>
 
-      <button
-        onClick={() => { onChange(defaultFilters); onReset?.(); }}
-        className="btn-ghost !py-2 sm:ml-auto"
-      >
-        <Search className="h-4 w-4" />
-        Sıfırla
-      </button>
-    </div>
+      <Field label="Büyüklük" icon={<Ruler className="h-3.5 w-3.5" />}>
+        <select
+          className="input-field !py-2"
+          value={areaValue}
+          onChange={(e) => {
+            const band = AREA_BANDS.find((b) => b.label === e.target.value) ?? AREA_BANDS[0];
+            onChange({ ...filters, areaMin: band.min, areaMax: band.max });
+          }}
+        >
+          {AREA_BANDS.map((b) => <option key={b.label} value={b.label}>{b.label}</option>)}
+        </select>
+      </Field>
+    </>
   );
 }
 
-function Field({
-  label,
-  icon,
-  children,
-}: {
-  label: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
+function Field({ label, icon, children }: { label: string; icon: React.ReactNode; children: React.ReactNode }) {
   return (
-    <label className="flex flex-1 flex-col gap-1">
+    <label className="flex min-w-0 flex-1 flex-col gap-1">
       <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
         <span className="text-amber-500">{icon}</span>
         {label}
