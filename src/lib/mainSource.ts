@@ -15,8 +15,21 @@ const MAIN_KEY =
 
 export const USE_MAIN_SOURCE = (import.meta.env.VITE_LISTING_SOURCE as string | undefined) !== 'local';
 
+// New-style keys (sb_publishable_…) are not JWTs: they must travel only in
+// the `apikey` header, never as `Authorization: Bearer`, or the API rejects them.
+function keyAwareFetch(key: string): typeof fetch {
+  const isNewKey = key.startsWith('sb_publishable_');
+  return (input, init) => {
+    const headers = new Headers(init?.headers);
+    if (isNewKey && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization');
+    headers.set('apikey', key);
+    return fetch(input, { ...init, headers });
+  };
+}
+
 const main = createClient(MAIN_URL, MAIN_KEY, {
   auth: { persistSession: false, autoRefreshToken: false, storageKey: 'main-source' },
+  global: { fetch: keyAwareFetch(MAIN_KEY) },
 });
 
 // Columns needed from the main site (keeps the payload small).
