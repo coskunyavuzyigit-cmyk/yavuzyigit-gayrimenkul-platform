@@ -173,17 +173,25 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
   });
   entities.push(parcelEntity);
 
-  // Boundary line: solid gold with a thin dark edge, clamped to ground.
+  // Boundary line: a wide dark line under a gold one, both clamped to the
+  // ground. (Solid colours are the safest material for ground-clamped lines.)
   entities.push(
     v.entities.add({
       polyline: {
         positions: [...positions, positions[0]],
-        width: 4,
-        material: new Cesium.PolylineOutlineMaterialProperty({
-          color: parcelEdge,
-          outlineColor: darkEdge,
-          outlineWidth: 1.5,
-        }),
+        width: 6,
+        material: darkEdge,
+        clampToGround: true,
+        classificationType: Cesium.ClassificationType.BOTH,
+      },
+    }),
+  );
+  entities.push(
+    v.entities.add({
+      polyline: {
+        positions: [...positions, positions[0]],
+        width: 3,
+        material: parcelEdge,
         clampToGround: true,
         classificationType: Cesium.ClassificationType.BOTH,
       },

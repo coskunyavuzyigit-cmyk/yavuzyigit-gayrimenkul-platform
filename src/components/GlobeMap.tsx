@@ -219,13 +219,17 @@ export default function GlobeMap({
     if (status !== 'ready' || !viewerAnyRef.current || !window.Cesium) return;
     const Cesium = window.Cesium;
     const viewer = viewerAnyRef.current;
-    viewer.entities.removeAll();
+    try { viewer.entities.removeAll(); } catch { /* viewer gone */ }
     if (!framedRef.current && mappableListings(listings).length > 0) {
       framedRef.current = true;
-      frameListings(viewer, Cesium, listings, 1.5);
+      try { frameListings(viewer, Cesium, listings, 1.5); } catch { /* keep default view */ }
     }
+    const seen = new Set<string>();
     for (const l of mappableListings(listings)) {
-      const entity = viewer.entities.add({
+      if (seen.has(l.id)) continue; // Cesium entity ids must be unique
+      seen.add(l.id);
+      let entity: unknown;
+      try { entity = viewer.entities.add({
         id: l.id,
         position: Cesium.Cartesian3.fromDegrees(l.longitude, l.latitude, 0),
         billboard: {
@@ -245,7 +249,7 @@ export default function GlobeMap({
           backgroundColor: Cesium.Color.fromCssColorString('#0f172a').withAlpha(0.85),
           backgroundPadding: new Cesium.Cartesian2(8, 6),
         },
-      });
+      }); } catch { /* skip a marker that cannot be drawn */ }
       void entity;
     }
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);

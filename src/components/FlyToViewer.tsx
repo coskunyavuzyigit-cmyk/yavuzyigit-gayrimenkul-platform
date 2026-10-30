@@ -170,7 +170,13 @@ export default function FlyToViewer({ listing, pois = DEFAULT_POIS, className = 
       // available; otherwise fall back to a region view at ~4km. The map
       // opens on the parcel, not a generic starting point.
       parcelHandleRef.current?.remove();
-      const parcelResult = addParcelBoundary(viewer, listing);
+      let parcelResult: ParcelBoundaryResult;
+      try {
+        parcelResult = addParcelBoundary(viewer, listing);
+      } catch {
+        // Never let a bad boundary break the page; fall back to the point view.
+        parcelResult = { remove: () => {}, verified: false, center: { lat: listing.latitude, lon: listing.longitude }, ring: [] };
+      }
       parcelHandleRef.current = parcelResult;
       setParcelVerified(parcelResult.verified);
 

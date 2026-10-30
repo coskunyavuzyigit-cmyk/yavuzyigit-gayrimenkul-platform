@@ -5,6 +5,7 @@ import AdminPage from '@/pages/AdminPage';
 import MainPanelNotice from '@/pages/MainPanelNotice';
 import { USE_MAIN_SOURCE } from '@/lib/mainSource';
 import { InAppBrowserPrompt } from '@/components/MapOverlays';
+import ErrorBoundary from '@/components/ErrorBoundary';
 
 export default function App() {
   const route = useRoute();
@@ -12,6 +13,7 @@ export default function App() {
   return (
     <>
       <InAppBrowserPrompt />
+      <ErrorBoundary resetKey={JSON.stringify(route)}>
       {route.name === 'listing' ? (
         <ListingDetailPage id={route.id} />
       ) : route.name === 'admin' ? (
@@ -19,6 +21,7 @@ export default function App() {
       ) : (
         <HomePage />
       )}
+      </ErrorBoundary>
     </>
   );
 }
