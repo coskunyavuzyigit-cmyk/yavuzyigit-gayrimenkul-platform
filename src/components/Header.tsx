@@ -1,4 +1,4 @@
-import { Phone, MessageCircle, Menu, X, MapPin } from 'lucide-react';
+import { Phone, MessageCircle, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 import { navigate, type Route } from '@/lib/router';
 import { useSiteSettings } from '@/lib/siteSettings';
@@ -31,15 +31,13 @@ export default function Header({ route }: HeaderProps) {
           className="flex items-center gap-3 text-left"
           aria-label="Anasayfa"
         >
-          <span className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-900 shadow-lg shadow-amber-500/20">
-            <MapPin className="h-6 w-6" strokeWidth={2.4} />
-          </span>
+          <img src="/favicon.svg" alt="" width={44} height={44} className="h-11 w-11 rounded-xl shadow-lg shadow-amber-500/20" />
           <span className="flex flex-col leading-tight">
-            <span className="text-base font-extrabold tracking-tight text-white sm:text-lg">
+            <span className="font-serif text-base font-bold tracking-wide text-white sm:text-lg">
               {BRAND_FIRST} <span className="text-gradient-gold">{BRAND_SECOND}</span>
             </span>
             <span className="text-[10px] uppercase tracking-[0.25em] text-slate-400 sm:text-[11px]">
-              Sakarya Arsa & Arazi
+              Arsa · Anahtar Teslim Ev
             </span>
           </span>
         </button>
