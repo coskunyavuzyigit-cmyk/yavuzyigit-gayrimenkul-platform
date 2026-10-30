@@ -31,8 +31,11 @@ function district(raw: unknown): string {
   const s = str(raw).toLocaleLowerCase('tr');
   return DISTRICTS.find((d) => s.includes(d.toLocaleLowerCase('tr'))) ?? (s && s !== 'sakarya' ? titleCase(s) : '');
 }
+// "KUZULUK MAHALLESİ" → "Kuzuluk". Lower-case with Turkish rules first: a
+// plain /i regex does not match the dotted capital İ.
 function neighborhood(raw: unknown): string {
-  return titleCase(str(raw).replace(/\b(mahallesi|mah\.?|köyü)\b/gi, '').trim());
+  const s = str(raw).toLocaleLowerCase('tr').replace(/(^|\s)(mahallesi|mahalle|mah\.?|köyü|köy)(?=\s|$)/g, ' ');
+  return titleCase(s.replace(/\s+/g, ' ').trim());
 }
 const tl = (n: number) => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(n) + ' TL';
 const m2 = (n: number) => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(n) + ' m²';

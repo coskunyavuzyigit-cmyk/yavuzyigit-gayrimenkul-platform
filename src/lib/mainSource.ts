@@ -165,7 +165,7 @@ export function mapMainRow(row: MainRow): Listing {
     id: str(row.id),
     title: str(row.title),
     district: normalizeDistrict(row.region),
-    neighborhood: titleCase(str(row.neighborhood)),
+    neighborhood: titleCase(str(row.neighborhood).toLocaleLowerCase('tr').replace(/(^|\s)(mahallesi|mahalle|mah\.?|köyü|köy)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim()),
     price: num(row.price),
     area_m2: num(row.area_m2),
     ada: str(row.ada) || null,
