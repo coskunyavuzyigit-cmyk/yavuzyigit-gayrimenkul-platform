@@ -13,6 +13,7 @@ import GlobeMap from '@/components/GlobeMap';
 import ConstructionCostCalculator from '@/components/ConstructionCostCalculator';
 import SmartSearchBar from '@/components/SmartSearchBar';
 import TurnkeySection from '@/components/TurnkeySection';
+import CampaignHero from '@/components/CampaignHero';
 import { useSiteSettings } from '@/lib/siteSettings';
 import { useListings, navigate, listingKey } from '@/lib/router';
 import type { Listing } from '@/lib/supabase';
@@ -133,6 +134,9 @@ export default function HomePage() {
     <div className="min-h-screen pb-20 md:pb-0">
       <Header route={{ name: 'home' }} />
 
+      {/* ── KAMPANYA: full screen, first thing visitors see ──────── */}
+      <CampaignHero listings={listings} whatsappPhone={settings.whatsapp_phone} onSeeListings={scrollToResults} />
+
       {/* ── HERO: one clear job — search ─────────────────────────── */}
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(800px_380px_at_75%_-10%,rgba(245,158,11,0.12),transparent),radial-gradient(500px_300px_at_0%_20%,rgba(16,185,129,0.07),transparent)]" />
@@ -142,9 +146,9 @@ export default function HomePage() {
               <span className="badge border-amber-500/40 bg-amber-500/10 text-amber-400">
                 <Sparkles className="h-3 w-3" /> Sakarya • Arsa & Arazi
               </span>
-              <h1 className="mt-3 text-[28px] font-extrabold leading-[1.1] tracking-tight text-white sm:text-4xl lg:text-5xl">
+              <h2 className="mt-3 text-[28px] font-extrabold leading-[1.1] tracking-tight text-white sm:text-4xl lg:text-5xl">
                 Sakarya'da <span className="text-gradient-gold">doğru arsayı</span> bulun.
-              </h1>
+              </h2>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base">
                 Karasu, Kocaali ve çevresinde doğrulanmış arsa ilanları; imar, ada/parsel ve konum bilgisiyle tek yerde.
               </p>
