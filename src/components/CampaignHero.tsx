@@ -61,46 +61,47 @@ export default function CampaignHero({
         preload="metadata"
         aria-hidden="true"
       />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-t from-slate-950 via-slate-950/70 to-slate-950/30" />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-slate-950/80 via-slate-950/30 to-transparent" />
+      {/* shade only the bottom where the text sits; the top stays clear for the video */}
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-[62%] bg-gradient-to-t from-slate-950 via-slate-950/85 to-transparent sm:h-[55%]" />
+      <div className="absolute inset-y-0 left-0 -z-10 hidden w-1/2 bg-gradient-to-r from-slate-950/60 to-transparent lg:block" />
 
-      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-4 pb-8 pt-16 sm:px-6 sm:pb-12 lg:px-8 lg:pb-16">
+      <div className="mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-4 pb-5 pt-16 sm:px-6 sm:pb-10 lg:px-8 lg:pb-14">
         <span className="inline-flex w-max items-center gap-1.5 rounded-full bg-amber-400 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-950">
           <KeyRound className="h-3.5 w-3.5" /> Kampanya · Anahtar teslim
         </span>
 
-        <h1 className="mt-3 max-w-3xl text-[34px] font-extrabold leading-[1.05] tracking-tight text-white sm:text-5xl lg:text-6xl">
+        <h1 className="mt-2 max-w-3xl text-[26px] font-extrabold leading-[1.05] tracking-tight text-white [text-shadow:0_2px_12px_rgba(0,0,0,.6)] sm:text-5xl lg:text-6xl">
           Önce iş, <span className="text-gradient-gold">sonra ödeme.</span>
         </h1>
-        <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-200 sm:text-lg">
-          {CAMPAIGN.place} · {CAMPAIGN.what}. <span className="font-bold text-white">{formatTRY(total)}</span>
-          <span className="block text-slate-300">
+        <p className="mt-1.5 max-w-xl text-[13px] leading-snug text-slate-200 sm:mt-3 sm:text-lg">
+          {CAMPAIGN.place} · {CAMPAIGN.what} · <span className="font-bold text-white">{formatTRY(total)}</span>
+          <span className="hidden text-slate-300 sm:block">
             Ev her ay yapılan iş kadar ödenir; {CAMPAIGN.months} ayda anahtar teslim. {BRAND_NAME} güvencesiyle.
           </span>
         </p>
 
         {/* payment plan at a glance */}
-        <dl className="mt-5 grid max-w-2xl grid-cols-3 gap-2 sm:gap-3">
+        <dl className="mt-3 grid max-w-2xl grid-cols-3 gap-2 sm:gap-3">
           <Tile icon={Wallet} k="Peşin" v={formatTRY(CAMPAIGN.upfront)} />
           <Tile icon={CalendarCheck} k={`${CAMPAIGN.installments} taksit`} v={`${formatTRY(monthly)}/ay`} />
           <Tile icon={KeyRound} k="Teslim" v={`${CAMPAIGN.months} ayda`} />
         </dl>
 
-        <div className="mt-6 flex flex-wrap gap-2">
-          <a href={waHref} target="_blank" rel="noreferrer" className="btn-primary !py-3 !text-sm sm:!text-base">
+        <div className="mt-3 flex flex-wrap gap-2 sm:mt-6">
+          <a href={waHref} target="_blank" rel="noreferrer" className="btn-primary !py-2.5 !text-sm sm:!text-base">
             Hemen bilgi al <ArrowRight className="h-4 w-4" />
           </a>
-          <button onClick={openListing} className="btn-ghost !border-white/20 !bg-slate-950/40 !py-3 !text-sm backdrop-blur sm:!text-base">
+          <button onClick={openListing} className="btn-ghost !border-white/20 !bg-slate-950/40 !text-sm backdrop-blur !py-2.5 sm:!text-base">
             <Play className="h-4 w-4" /> Evi incele
           </button>
         </div>
 
         <button
           onClick={onSeeListings}
-          className="mx-auto mt-8 inline-flex flex-col items-center text-xs font-semibold text-slate-300 hover:text-white"
+          className="mx-auto mt-3 inline-flex flex-col sm:mt-8 items-center text-xs font-semibold text-slate-300 hover:text-white"
         >
           Tüm ilanlar
-          <ChevronDown className="mt-1 h-5 w-5 animate-bounce" />
+          <ChevronDown className="h-5 w-5 animate-bounce" />
         </button>
       </div>
     </section>
@@ -109,11 +110,11 @@ export default function CampaignHero({
 
 function Tile({ icon: Icon, k, v }: { icon: typeof Wallet; k: string; v: string }) {
   return (
-    <div className="rounded-2xl border border-amber-400/30 bg-slate-950/60 px-2.5 py-3 text-center backdrop-blur sm:px-4">
+    <div className="rounded-xl border border-amber-400/30 bg-slate-950/60 px-2 py-2 sm:rounded-2xl sm:py-3 text-center backdrop-blur sm:px-4">
       <dt className="flex items-center justify-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-slate-300 sm:text-xs">
         <Icon className="hidden h-3.5 w-3.5 text-amber-300 sm:block" /> {k}
       </dt>
-      <dd className="mt-1 text-[13px] font-extrabold leading-tight text-amber-300 sm:text-xl">{v}</dd>
+      <dd className="mt-0.5 text-[13px] font-extrabold leading-tight text-amber-300 sm:text-xl">{v}</dd>
     </div>
   );
 }
