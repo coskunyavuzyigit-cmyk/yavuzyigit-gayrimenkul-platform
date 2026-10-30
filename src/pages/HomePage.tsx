@@ -12,6 +12,7 @@ import ListingCard from '@/components/ListingCard';
 import GlobeMap from '@/components/GlobeMap';
 import ConstructionCostCalculator from '@/components/ConstructionCostCalculator';
 import SmartSearchBar from '@/components/SmartSearchBar';
+import TurnkeySection from '@/components/TurnkeySection';
 import { useSiteSettings } from '@/lib/siteSettings';
 import { useListings, navigate, listingKey } from '@/lib/router';
 import type { Listing } from '@/lib/supabase';
@@ -174,6 +175,9 @@ export default function HomePage() {
                 <button onClick={scrollToResults} className="inline-flex items-center gap-1 font-semibold text-amber-400 hover:text-amber-300">
                   İlanları gör <ChevronDown className="h-4 w-4" />
                 </button>
+                <button onClick={() => document.getElementById('anahtar-teslim')?.scrollIntoView({ behavior: 'smooth', block: 'start' })} className="inline-flex items-center gap-1 font-semibold text-amber-400 hover:text-amber-300">
+                  Anahtar teslim ev <ChevronDown className="h-4 w-4" />
+                </button>
               </div>
             </div>
 
@@ -183,6 +187,13 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ── ANAHTAR TESLİM — Mertyapı's core offer ───────────────── */}
+      <TurnkeySection
+        listings={listings}
+        whatsappPhone={settings.whatsapp_phone}
+        onShowCalculator={() => document.getElementById('hesaplayici')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      />
 
       {/* ── RESULTS ──────────────────────────────────────────────── */}
       <section id="portfoy" className="mx-auto max-w-7xl scroll-mt-16 px-4 sm:px-6 lg:px-8" ref={resultsRef}>
@@ -327,7 +338,7 @@ export default function HomePage() {
       </section>
 
       {/* ── Calculator ───────────────────────────────────────────── */}
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <section id="hesaplayici" className="scroll-mt-16 mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="mb-6 max-w-2xl">
           <span className="section-eyebrow">YATIRIM ANALİZİ</span>
           <h2 className="heading-2 mt-2">İnşaat maliyetini hesaplayın</h2>
