@@ -11,7 +11,7 @@ import { hasValidCoordinates } from '@/lib/format';
 
 // Default view when no listing has coordinates yet: Sakarya coast
 // (Karasu – Kocaali), where the portfolio is concentrated.
-const DEFAULT_CENTER = { lat: 41.07, lon: 30.55 };
+const DEFAULT_CENTER = { lat: 41.08, lon: 30.62 }; // same default focus as the main site's map
 
 function mappableListings(listings: Listing[]): Listing[] {
   return listings.filter((l) => hasValidCoordinates(l.latitude, l.longitude));
@@ -234,8 +234,9 @@ export default function GlobeMap({
         position: Cesium.Cartesian3.fromDegrees(l.longitude, l.latitude, 0),
         billboard: {
           image: buildPinSvg(l.is_featured),
-          verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-          scale: 0.9,
+          verticalOrigin: Cesium.VerticalOrigin.CENTER,
+          scale: 1,
+          disableDepthTestDistance: Number.POSITIVE_INFINITY,
         },
         label: {
           text: l.district,
@@ -244,19 +245,36 @@ export default function GlobeMap({
           outlineColor: Cesium.Color.BLACK,
           outlineWidth: 2,
           style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-          pixelOffset: new Cesium.Cartesian2(0, -42),
+          pixelOffset: new Cesium.Cartesian2(0, -26),
           showBackground: true,
           backgroundColor: Cesium.Color.fromCssColorString('#0f172a').withAlpha(0.85),
           backgroundPadding: new Cesium.Cartesian2(8, 6),
         },
       }); } catch { /* skip a marker that cannot be drawn */ }
       void entity;
+      // Parcel boundary in gold, like the main site; only shown when zoomed in.
+      const ring = parcelRingPositions(l, Cesium);
+      if (ring) {
+        try {
+          viewer.entities.add({
+            id: `${l.id}__parcel`,
+            polyline: {
+              positions: [...ring, ring[0]],
+              width: 3,
+              material: Cesium.Color.fromCssColorString('#d4af5a'),
+              clampToGround: true,
+              distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 25000),
+            },
+          });
+        } catch { /* boundary optional */ }
+      }
     }
     const handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
     handler.setInputAction((evt: { position: unknown }) => {
       const picked = viewer.scene.pick(evt.position);
       if (Cesium.defined(picked) && picked.id && picked.id.id) {
-        const found = listings.find((l) => l.id === picked.id.id);
+        const pickedId = String(picked.id.id).replace(/__parcel$/, '');
+        const found = listings.find((l) => l.id === pickedId);
         if (found) {
           setActivePreview(found);
           viewerRef.current?.flyTo(found.latitude, found.longitude, 2600);
@@ -405,14 +423,27 @@ export default function GlobeMap({
   );
 }
 
+// Same marker as the main site's map: gold disc with a ₺ sign, dark ring.
+// Featured listings get a slightly larger disc.
 function buildPinSvg(featured: boolean): string {
-  const color = featured ? '#f59e0b' : '#10b981';
+  const size = featured ? 34 : 28;
+  const r = size / 2 - 2;
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="32" height="42" viewBox="0 0 32 42" xmlns="http://www.w3.org/2000/svg">
-  <path d="M16 0C7.16 0 0 7.16 0 16c0 11.5 16 26 16 26s16-14.5 16-26C32 7.16 24.84 0 16 0z" fill="${color}" stroke="#0f172a" stroke-width="2"/>
-  <circle cx="16" cy="16" r="6" fill="#0f172a"/>
+<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="#d4af5a" stroke="#14120d" stroke-width="2"/>
+  <text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" font-family="Inter, Arial, sans-serif" font-size="${featured ? 15 : 13}" font-weight="800" fill="#14120d">₺</text>
 </svg>`;
   return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+
+// Outer ring of a parcel polygon as Cesium positions (or null).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parcelRingPositions(l: Listing, Cesium: any): unknown[] | null {
+  const g = l.parcel_geometry;
+  if (!g) return null;
+  const ring = g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0]?.[0];
+  if (!ring || ring.length < 3) return null;
+  return ring.map(([lon, lat]) => Cesium.Cartesian3.fromDegrees(lon, lat));
 }
 
 function buildOsmEmbed(allListings: Listing[]): string {
