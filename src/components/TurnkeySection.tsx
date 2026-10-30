@@ -11,9 +11,9 @@ import { BRAND_NAME } from '@/lib/brand';
 const STEPS = [
   { icon: MapPinned, title: 'Arsanızı seçin', text: 'Ruhsatı hazır, imarlı arsalar arasından size uygun olanı birlikte belirleyelim.' },
   { icon: PencilRuler, title: 'Ev modelini seçin', text: 'Hazır projelerimizden seçin ya da ihtiyacınıza göre birlikte çizelim.' },
-  { icon: FileCheck2, title: 'Tek paket fiyat', text: 'Arsa ve ev tek fiyatta. Ne alacağınız sözleşmede baştan net.' },
-  { icon: HardHat, title: 'İnşaat', text: 'Proje ve ruhsata uygun yapım; her aşamada sizi bilgilendiriyoruz.' },
-  { icon: KeyRound, title: 'Anahtar teslim', text: 'Eviniz oturuma hazır şekilde teslim edilir.' },
+  { icon: FileCheck2, title: 'Arsa peşin, sözleşme', text: 'Arsa bedeli peşin ödenir; ev için paket fiyat sözleşmede baştan net.' },
+  { icon: HardHat, title: 'Önce iş, sonra ödeme', text: 'Ev bedeli 6 taksit: her ay o ayın işi yapılır, ödemesi sonra alınır (hakediş usulü).' },
+  { icon: KeyRound, title: '6 ayda anahtar teslim', text: 'Eviniz 6 ayda oturuma hazır şekilde teslim edilir.' },
 ];
 
 const text = (l: Listing) =>
@@ -40,7 +40,7 @@ export default function TurnkeySection({
     [ready],
   );
   const waHref = whatsappUrl(
-    'Merhaba, arsa + anahtar teslim ev paketi hakkında bilgi almak istiyorum. Düşündüğüm bölge ve bütçe:',
+    'Merhaba, "önce iş sonra ödeme" anahtar teslim ev kampanyası hakkında bilgi almak istiyorum (arsa peşin, ev 6 taksit). Düşündüğüm bölge ve bütçe:',
     whatsappPhone,
   );
 
@@ -56,12 +56,26 @@ export default function TurnkeySection({
               <Sparkles className="h-3.5 w-3.5" /> Anahtar Teslim
             </span>
             <h2 className="mt-3 text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">
-              Arsa + ev, <span className="text-gradient-gold">tek paket fiyat.</span>
+              Önce iş, <span className="text-gradient-gold">sonra ödeme.</span>
             </h2>
             <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-300 sm:text-base">
-              Ruhsatı hazır arsanızı seçin, evinizi {BRAND_NAME} yapsın. Proje, ruhsat, inşaat ve teslim tek elden;
-              siz sadece anahtarı alın.
+              Ruhsatı hazır arsanızı seçin, evinizi {BRAND_NAME} yapsın. Arsa peşin, ev 6 taksit;
+              her ay yapılan iş kadar ödersiniz. 6 ayda anahtarınızı alın.
             </p>
+
+            {/* the offer at a glance */}
+            <dl className="mt-4 grid max-w-lg grid-cols-3 gap-2">
+              {[
+                { k: 'Arsa', v: 'Peşin' },
+                { k: 'Ev', v: '6 taksit' },
+                { k: 'Teslim', v: '6 ayda' },
+              ].map((x) => (
+                <div key={x.k} className="rounded-2xl border border-amber-400/25 bg-slate-950/50 px-3 py-2.5 text-center">
+                  <dt className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{x.k}</dt>
+                  <dd className="mt-0.5 text-base font-extrabold text-amber-300 sm:text-lg">{x.v}</dd>
+                </div>
+              ))}
+            </dl>
 
             <div className="mt-5 flex flex-wrap gap-2">
               <a href={waHref} target="_blank" rel="noreferrer" className="btn-primary !py-2.5 !text-sm">
