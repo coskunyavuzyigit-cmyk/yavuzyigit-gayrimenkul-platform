@@ -55,6 +55,14 @@ function featureChips(l: Listing): string[] {
   (Object.keys(INFRA_SHORT) as InfraKey[]).forEach((k) => {
     if (infra[k]) chips.push(INFRA_SHORT[k] ?? INFRA_LABELS[k]);
   });
+  // Extra details from the main site's listings.
+  if (l.sea_view) chips.unshift('Deniz Manzaralı');
+  const sea = (l.sea_distance ?? '').trim();
+  if (sea && !/^(yok|-)$/i.test(sea)) chips.unshift(`Denize ${sea.replace(/\s+/g, ' ').replace(/kilometre/i, 'km').replace(/metre/i, 'm')}`);
+  for (const b of l.badges ?? []) {
+    const label = b.charAt(0).toLocaleUpperCase('tr') + b.slice(1);
+    if (!chips.some((c) => c.toLocaleLowerCase('tr') === label.toLocaleLowerCase('tr'))) chips.push(label);
+  }
   return chips;
 }
 

@@ -1,0 +1,171 @@
+// Listings come from the MAIN site's database (yavuzyigitgayrimenkul.com).
+// Whatever is published there shows up here automatically, under this
+// site's own brand. This site only READS, with the public (publishable) key,
+// so it can only see listings the main site already shows publicly.
+//
+// Switch back to this site's own database by setting
+// VITE_LISTING_SOURCE=local at build time.
+import { createClient } from '@supabase/supabase-js';
+import { supabase, type Listing } from '@/lib/supabase';
+
+const MAIN_URL =
+  (import.meta.env.VITE_MAIN_SUPABASE_URL as string | undefined) ?? 'https://qzfwecwavazcvoetwltb.supabase.co';
+const MAIN_KEY =
+  (import.meta.env.VITE_MAIN_SUPABASE_KEY as string | undefined) ?? 'sb_publishable_GGsRbFg_MUP6frmRvLr3Qw_JoK62kQ2';
+
+export const USE_MAIN_SOURCE = (import.meta.env.VITE_LISTING_SOURCE as string | undefined) !== 'local';
+
+const main = createClient(MAIN_URL, MAIN_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, storageKey: 'main-source' },
+});
+
+// Columns needed from the main site (keeps the payload small).
+const MAIN_COLUMNS = [
+  'id', 'slug', 'title', 'category', 'status', 'featured', 'region', 'neighborhood', 'area_m2', 'price',
+  'image', 'images', 'video_url', 'badges', 'summary', 'verified', 'is_real', 'imar_status', 'tapu_status',
+  'building_permission', 'sea_distance', 'sea_view', 'ada', 'parsel', 'lat', 'lng', 'offer_type', 'created_at',
+].join(',');
+
+type MainRow = Record<string, unknown>;
+
+const KNOWN_DISTRICTS = ['Karasu', 'Kocaali', 'Kaynarca', 'Ferizli', 'Sapanca', 'Serdivan', 'Adapazarı', 'Erenler', 'Akçakoca', 'Söğütlü'];
+
+const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : v == null ? '' : String(v).trim());
+const num = (v: unknown): number => {
+  const n = Number(String(v ?? '').replace(/[^\d.,-]/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? n : 0;
+};
+
+// "KARASU " / "karasu" → "Karasu"; "Sakarya Söğütlü" → "Söğütlü"; plain "Sakarya" → "".
+function normalizeDistrict(raw: unknown): string {
+  const s = str(raw).toLocaleLowerCase('tr');
+  if (!s) return '';
+  const hit = KNOWN_DISTRICTS.find((d) => s.includes(d.toLocaleLowerCase('tr')));
+  if (hit) return hit;
+  if (s === 'sakarya') return '';
+  return titleCase(s);
+}
+
+function titleCase(s: string): string {
+  return s
+    .toLocaleLowerCase('tr')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1))
+    .join(' ');
+}
+
+function imageList(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .map((x) => (typeof x === 'string' ? x : x && typeof x === 'object' ? str((x as Record<string, unknown>).url ?? (x as Record<string, unknown>).src) : ''))
+    .filter((u) => /^https?:\/\//.test(u));
+}
+
+function zoningFor(row: MainRow): string | null {
+  const cat = str(row.category);
+  if (cat === 'ev') return 'Konut (Ev / Villa)';
+  const imar = str(row.imar_status);
+  if (!imar || /^yok$/i.test(imar)) return cat === 'arsa-ev' ? 'Arsa + Ev' : null;
+  return titleCase(imar);
+}
+
+function emsalFor(v: unknown): number | null {
+  const s = str(v);
+  if (!/^\d+([.,]\d+)?$/.test(s)) return null; // "iki kat", "kat mülkiyeti" etc. are not coefficients
+  const n = num(s);
+  return n > 0 ? n : null;
+}
+
+function gabariFor(v: unknown): string | null {
+  const s = str(v);
+  if (!s || /^\d+([.,]\d+)?$/.test(s) || /^yok$/i.test(s)) return null;
+  const words: Record<string, string> = { bir: '1', iki: '2', üç: '3', dört: '4', beş: '5' };
+  const m = s.toLocaleLowerCase('tr').match(/(bir|iki|üç|dört|beş|\d+)\s*kat/);
+  return m ? `${words[m[1]] ?? m[1]} kat` : null;
+}
+
+export function mapMainRow(row: MainRow): Listing {
+  const gallery = imageList(row.images);
+  const cover = str(row.image) || gallery[0] || null;
+  const video = str(row.video_url);
+  const badges = Array.isArray(row.badges) ? (row.badges as unknown[]).map(str).filter(Boolean) : [];
+  const lat = Number(row.lat);
+  const lng = Number(row.lng);
+  return {
+    id: str(row.id),
+    title: str(row.title),
+    district: normalizeDistrict(row.region),
+    neighborhood: titleCase(str(row.neighborhood)),
+    price: num(row.price),
+    area_m2: num(row.area_m2),
+    ada: str(row.ada) || null,
+    parsel: str(row.parsel) || null,
+    zoning_status: zoningFor(row),
+    kaks_emsal: emsalFor(row.building_permission),
+    taks: null,
+    gabari: gabariFor(row.building_permission),
+    latitude: Number.isFinite(lat) ? lat : 0,
+    longitude: Number.isFinite(lng) ? lng : 0,
+    cover_image: cover,
+    gallery_images: gallery.filter((u) => u !== cover),
+    gallery_videos: video ? [video] : [],
+    is_featured: row.featured === true,
+    description: str(row.summary) || null,
+    estimated_roi_percentage: null,
+    health_score: null,
+    audio_narration_url: null,
+    tts_narration_text: null,
+    infrastructure: null,
+    status: 'published',
+    is_verified: row.verified === true,
+    parcel_geometry: null,
+    parcel_geometry_source: null,
+    parcel_geometry_verified: false,
+    import_source: 'yavuzyigitgayrimenkul.com',
+    import_raw_post_id: str(row.slug) || null,
+    created_at: str(row.created_at),
+    category: str(row.category) || null,
+    badges,
+    sea_distance: str(row.sea_distance) || null,
+    sea_view: row.sea_view === true,
+  };
+}
+
+// Only real, verified, publicly visible listings for sale are mirrored.
+function isMirrorable(row: MainRow): boolean {
+  return row.verified === true && row.is_real !== false && str(row.status) === 'published';
+}
+
+export async function fetchListings(): Promise<Listing[]> {
+  if (!USE_MAIN_SOURCE) {
+    const { data, error } = await supabase
+      .from('listings').select('*')
+      .eq('status', 'published').eq('is_verified', true)
+      .order('created_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data as Listing[]) ?? [];
+  }
+  const { data, error } = await main
+    .from('listings')
+    .select(MAIN_COLUMNS)
+    .eq('status', 'published')
+    .order('created_at', { ascending: false });
+  if (error) throw new Error(error.message);
+  return ((data as unknown as MainRow[]) ?? []).filter(isMirrorable).map(mapMainRow);
+}
+
+export async function fetchListing(id: string): Promise<Listing | null> {
+  if (!USE_MAIN_SOURCE) {
+    const { data, error } = await supabase
+      .from('listings').select('*')
+      .eq('id', id).eq('status', 'published').eq('is_verified', true)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return (data as Listing) ?? null;
+  }
+  const { data, error } = await main.from('listings').select(MAIN_COLUMNS).eq('id', id).maybeSingle();
+  if (error) throw new Error(error.message);
+  const row = data as unknown as MainRow | null;
+  return row && isMirrorable(row) ? mapMainRow(row) : null;
+}

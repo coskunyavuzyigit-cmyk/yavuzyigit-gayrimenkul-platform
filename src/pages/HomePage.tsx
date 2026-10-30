@@ -15,7 +15,7 @@ import SmartSearchBar from '@/components/SmartSearchBar';
 import { useSiteSettings } from '@/lib/siteSettings';
 import { useListings, navigate } from '@/lib/router';
 import type { Listing } from '@/lib/supabase';
-import { pricePerM2, whatsappUrl } from '@/lib/format';
+import { pricePerM2, whatsappUrl, hasValidCoordinates } from '@/lib/format';
 import type { ScoredListing } from '@/lib/smartSearch';
 import { usePageTitle } from '@/lib/brand';
 
@@ -84,6 +84,10 @@ export default function HomePage() {
 
   // Start from the first page whenever the result set changes.
   useEffect(() => { setVisible(PAGE_SIZE); }, [filters, searchResults, sort]);
+
+  // Map view only makes sense when at least one listing has coordinates.
+  const hasMappable = useMemo(() => listings.some((l) => hasValidCoordinates(l.latitude, l.longitude)), [listings]);
+  useEffect(() => { if (!hasMappable && view === 'map') setView('list'); }, [hasMappable, view]);
 
   const extraCount = extraFilterCount(filters);
   const hasAnyFilter = !!filters.district || extraCount > 0 || searchResults !== null;
@@ -212,10 +216,10 @@ export default function HomePage() {
               </select>
             </label>
 
-            <div className="inline-flex h-9 rounded-xl border border-slate-700 bg-slate-800/60 p-0.5" role="tablist" aria-label="Görünüm">
+            {hasMappable && <div className="inline-flex h-9 rounded-xl border border-slate-700 bg-slate-800/60 p-0.5" role="tablist" aria-label="Görünüm">
               <ViewBtn active={view === 'list'} onClick={() => setView('list')} label="Liste"><LayoutGrid className="h-4 w-4" /></ViewBtn>
               <ViewBtn active={view === 'map'} onClick={() => setView('map')} label="Harita"><MapIcon className="h-4 w-4" /></ViewBtn>
-            </div>
+            </div>}
           </div>
 
           {showFilters && (

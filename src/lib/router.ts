@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { supabase, type Listing } from '@/lib/supabase';
+import type { Listing } from '@/lib/supabase';
+import { fetchListings, fetchListing } from '@/lib/mainSource';
 
 export type Route =
   | { name: 'home' }
@@ -45,23 +46,18 @@ export function useListings(): { listings: Listing[]; loading: boolean; error: s
   useEffect(() => {
     let active = true;
     setLoading(true);
-    supabase
-      .from('listings')
-      .select('*')
-      .eq('status', 'published')
-      .eq('is_verified', true)
-      .order('created_at', { ascending: false })
-      .then(({ data, error: err }) => {
+    fetchListings()
+      .then((rows) => {
         if (!active) return;
-        if (err) {
-          setError(err.message);
-          setListings([]);
-        } else {
-          setError(null);
-          setListings((data as Listing[]) ?? []);
-        }
-        setLoading(false);
-      });
+        setError(null);
+        setListings(rows);
+      })
+      .catch((err: Error) => {
+        if (!active) return;
+        setError(err.message);
+        setListings([]);
+      })
+      .finally(() => { if (active) setLoading(false); });
     return () => {
       active = false;
     };
@@ -83,24 +79,18 @@ export function useListing(id: string | null): { listing: Listing | null; loadin
     }
     let active = true;
     setLoading(true);
-    supabase
-      .from('listings')
-      .select('*')
-      .eq('id', id)
-      .eq('status', 'published')
-      .eq('is_verified', true)
-      .maybeSingle()
-      .then(({ data, error: err }) => {
+    fetchListing(id)
+      .then((row) => {
         if (!active) return;
-        if (err) {
-          setError(err.message);
-          setListing(null);
-        } else {
-          setError(null);
-          setListing((data as Listing) ?? null);
-        }
-        setLoading(false);
-      });
+        setError(null);
+        setListing(row);
+      })
+      .catch((err: Error) => {
+        if (!active) return;
+        setError(err.message);
+        setListing(null);
+      })
+      .finally(() => { if (active) setLoading(false); });
     return () => {
       active = false;
     };

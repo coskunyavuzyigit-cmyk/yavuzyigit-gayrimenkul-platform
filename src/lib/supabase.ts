@@ -53,6 +53,11 @@ export interface Listing {
   import_source: string | null;
   import_raw_post_id: string | null;
   created_at: string;
+  // Extra fields available when listings come from the main site.
+  category?: string | null;
+  badges?: string[];
+  sea_distance?: string | null;
+  sea_view?: boolean;
 }
 
 export type ListingInput = Omit<Listing, 'id' | 'created_at'>;
