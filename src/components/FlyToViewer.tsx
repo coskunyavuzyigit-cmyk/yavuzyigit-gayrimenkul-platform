@@ -124,8 +124,14 @@ export default function FlyToViewer({ listing, pois = DEFAULT_POIS, className = 
     let viewer: any;
     try {
       viewer = new Cesium.Viewer(containerRef.current, {
+        // Satellite imagery (same source as the main site's parcel map) —
+        // land is far easier to read on a photo than on a street map.
         baseLayer: new Cesium.ImageryLayer(
-          new Cesium.OpenStreetMapImageryProvider({ url: 'https://tile.openstreetmap.org/' }),
+          new Cesium.UrlTemplateImageryProvider({
+            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            maximumLevel: 19,
+            credit: 'Esri, Maxar, Earthstar Geographics',
+          }),
         ),
         baseLayerPicker: false,
         geocoder: false,
@@ -274,27 +280,19 @@ export default function FlyToViewer({ listing, pois = DEFAULT_POIS, className = 
       // Camera actions — re-center on the parcel, reset heading to north.
       cameraRef.current = makeCameraActions(viewer, listing, Cesium);
 
-      // Plot listing + POIs
-      viewer.entities.add({
-        position: Cesium.Cartesian3.fromDegrees(listing.longitude, listing.latitude, 0),
-        billboard: {
-          image: featuredPin(),
-          verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
-          scale: 1,
-        },
-        label: {
-          text: listing.title,
-          font: '12px Inter, sans-serif',
-          fillColor: Cesium.Color.WHITE,
-          outlineColor: Cesium.Color.BLACK,
-          outlineWidth: 2,
-          style: Cesium.LabelStyle.FILL_AND_OUTLINE,
-          pixelOffset: new Cesium.Cartesian2(0, -48),
-          showBackground: true,
-          backgroundColor: Cesium.Color.fromCssColorString('#0f172a').withAlpha(0.85),
-          backgroundPadding: new Cesium.Cartesian2(8, 6),
-        },
-      });
+      // Plot listing + POIs. When a verified parcel boundary is drawn, the
+      // boundary itself marks the spot — no extra pin or long title on top.
+      if (!parcelResult.verified) {
+        viewer.entities.add({
+          position: Cesium.Cartesian3.fromDegrees(listing.longitude, listing.latitude, 0),
+          billboard: {
+            image: featuredPin(),
+            verticalOrigin: Cesium.VerticalOrigin.BOTTOM,
+            scale: 1,
+            disableDepthTestDistance: Number.POSITIVE_INFINITY,
+          },
+        });
+      }
       for (const p of pois) {
         viewer.entities.add({
           position: Cesium.Cartesian3.fromDegrees(p.lon, p.lat, 0),

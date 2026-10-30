@@ -153,9 +153,9 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
   // stays readable on any satellite imagery (green fields, sea, roofs),
   // unlike the old blurry red glow.
   const GOLD = '#fbbf24';
-  const parcelFill = Cesium.Color.fromCssColorString(GOLD).withAlpha(0.16);
+  const parcelFill = Cesium.Color.fromCssColorString(GOLD).withAlpha(0.2);
   const parcelEdge = Cesium.Color.fromCssColorString(GOLD);
-  const darkEdge = Cesium.Color.fromCssColorString('#0b1120').withAlpha(0.85);
+  const darkEdge = Cesium.Color.fromCssColorString('#0b1120').withAlpha(0.5);
 
   const entities: unknown[] = [];
   const infoHtml = buildParcelInfoHtml(listing, verified);
@@ -179,7 +179,7 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
     v.entities.add({
       polyline: {
         positions: [...positions, positions[0]],
-        width: 6,
+        width: 5,
         material: darkEdge,
         clampToGround: true,
         classificationType: Cesium.ClassificationType.BOTH,
@@ -198,37 +198,21 @@ export function addParcelBoundary(viewer: unknown, listing: ParcelListingInfo): 
     }),
   );
 
-  // Corner points — small white dots ringed in gold, like survey markers.
-  for (const [lon, lat] of corners) {
-    entities.push(
-      v.entities.add({
-        position: Cesium.Cartesian3.fromDegrees(lon, lat),
-        point: {
-          pixelSize: 7,
-          color: Cesium.Color.WHITE,
-          outlineColor: parcelEdge,
-          outlineWidth: 2.5,
-          disableDepthTestDistance: Number.POSITIVE_INFINITY,
-        },
-      }),
-    );
-  }
-
   // Ada/Parsel label at the parcel center — visible in close-up and orbit.
   entities.push(
     v.entities.add({
       position: Cesium.Cartesian3.fromDegrees(center.lon, center.lat),
       label: {
-        text: `Ada ${listing.ada ?? '-'} / Parsel ${listing.parsel ?? '-'}`,
-        font: '600 13px Inter, sans-serif',
+        text: `Ada ${listing.ada ?? '-'} · Parsel ${listing.parsel ?? '-'}`,
+        font: '600 12px Inter, sans-serif',
         fillColor: Cesium.Color.fromCssColorString('#fde68a'),
         outlineColor: Cesium.Color.fromCssColorString('#0f172a'),
         outlineWidth: 3,
         style: Cesium.LabelStyle.FILL_AND_OUTLINE,
         showBackground: true,
         backgroundColor: Cesium.Color.fromCssColorString('#0f172a').withAlpha(0.85),
-        backgroundPadding: new Cesium.Cartesian2(10, 7),
-        pixelOffset: new Cesium.Cartesian2(0, -14),
+        backgroundPadding: new Cesium.Cartesian2(8, 5),
+        pixelOffset: new Cesium.Cartesian2(0, 0),
         disableDepthTestDistance: Number.POSITIVE_INFINITY,
       },
     }),
