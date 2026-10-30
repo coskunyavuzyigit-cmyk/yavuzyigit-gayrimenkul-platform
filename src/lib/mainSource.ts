@@ -7,6 +7,7 @@
 // VITE_LISTING_SOURCE=local at build time.
 import { createClient } from '@supabase/supabase-js';
 import { supabase, type Listing } from '@/lib/supabase';
+import type { ParcelGeometry } from '@/lib/cesiumGoogle3DTiles';
 
 const MAIN_URL =
   (import.meta.env.VITE_MAIN_SUPABASE_URL as string | undefined) ?? 'https://qzfwecwavazcvoetwltb.supabase.co';
@@ -40,6 +41,49 @@ const MAIN_COLUMNS = [
 ].join(',');
 
 type MainRow = Record<string, unknown>;
+
+// Cadastral parcels (TKGM) the main site already fetched for its own map.
+// Shared here so both sites show the same locations and boundaries.
+interface Parcel { geometry: ParcelGeometry; lat: number; lng: number }
+
+function parseParcel(geojson: unknown): Parcel | null {
+  const g = (geojson && typeof geojson === 'object' && (geojson as { type?: string }).type === 'Feature')
+    ? (geojson as { geometry?: unknown }).geometry
+    : geojson;
+  const geom = g as ParcelGeometry | null;
+  if (!geom || (geom.type !== 'Polygon' && geom.type !== 'MultiPolygon')) return null;
+  const ring = geom.type === 'Polygon' ? geom.coordinates[0] : geom.coordinates[0]?.[0];
+  if (!ring || ring.length < 3) return null;
+  let lat = 0, lng = 0;
+  for (const [x, y] of ring) { lng += x; lat += y; }
+  return { geometry: geom, lat: lat / ring.length, lng: lng / ring.length };
+}
+
+async function fetchParcels(ids?: string[]): Promise<Map<string, Parcel>> {
+  let q = main.from('listing_parcels').select('listing_id,geojson').eq('status', 'ok');
+  if (ids) q = q.in('listing_id', ids);
+  const { data, error } = await q;
+  const out = new Map<string, Parcel>();
+  if (error || !data) return out; // map is optional; listings still load
+  for (const r of data as { listing_id: string; geojson: unknown }[]) {
+    const p = parseParcel(r.geojson);
+    if (p) out.set(r.listing_id, p);
+  }
+  return out;
+}
+
+function withParcel(l: Listing, p: Parcel | undefined): Listing {
+  if (!p) return l;
+  const hasOwnCoords = l.latitude !== 0 && l.longitude !== 0;
+  return {
+    ...l,
+    latitude: hasOwnCoords ? l.latitude : p.lat,
+    longitude: hasOwnCoords ? l.longitude : p.lng,
+    parcel_geometry: p.geometry,
+    parcel_geometry_source: 'TKGM',
+    parcel_geometry_verified: true,
+  };
+}
 
 const KNOWN_DISTRICTS = ['Karasu', 'Kocaali', 'Kaynarca', 'Ferizli', 'Sapanca', 'Serdivan', 'Adapazarı', 'Erenler', 'Akçakoca', 'Söğütlü'];
 
@@ -75,13 +119,22 @@ function imageList(v: unknown): string[] {
     .filter((u) => /^https?:\/\//.test(u));
 }
 
+// The main site stores imar as free text ("İmarlı ", "yok", "isgan alınmış"…).
+// Collapse it to a few clear values so filters and cards stay consistent.
 function zoningFor(row: MainRow): string | null {
   const cat = str(row.category);
-  if (cat === 'ev') return 'Konut (Ev / Villa)';
-  const imar = str(row.imar_status);
-  if (!imar || /^yok$/i.test(imar)) return cat === 'arsa-ev' ? 'Arsa + Ev' : null;
+  const imar = str(row.imar_status).toLocaleLowerCase('tr');
+  if (cat === 'ev') return /iskan|isgan/.test(imar) ? 'İskanlı Konut' : 'Konut (Ev / Villa)';
+  if (!imar) return null;
+  if (/imarsız|^yok|tarla|tarım/.test(imar)) return 'İmarsız';
+  if (/iskan|isgan/.test(imar)) return 'İskanlı';
+  if (/turizm/.test(imar)) return 'Turizm İmarlı';
+  if (/ticari/.test(imar)) return 'Ticari İmarlı';
+  if (/imar/.test(imar)) return 'İmarlı';
   return titleCase(imar);
 }
+
+export const CATEGORY_LABELS: Record<string, string> = { arsa: 'Arsa', ev: 'Ev / Villa', 'arsa-ev': 'Arsa + Ev' };
 
 function emsalFor(v: unknown): number | null {
   const s = str(v);
@@ -159,13 +212,14 @@ export async function fetchListings(): Promise<Listing[]> {
     if (error) throw new Error(error.message);
     return (data as Listing[]) ?? [];
   }
-  const { data, error } = await main
-    .from('listings')
-    .select(MAIN_COLUMNS)
-    .eq('status', 'published')
-    .order('created_at', { ascending: false });
-  if (error) throw new Error(error.message);
-  return ((data as unknown as MainRow[]) ?? []).filter(isMirrorable).map(mapMainRow);
+  const [res, parcels] = await Promise.all([
+    main.from('listings').select(MAIN_COLUMNS).eq('status', 'published').order('created_at', { ascending: false }),
+    fetchParcels(),
+  ]);
+  if (res.error) throw new Error(res.error.message);
+  return ((res.data as unknown as MainRow[]) ?? [])
+    .filter(isMirrorable)
+    .map((r) => withParcel(mapMainRow(r), parcels.get(str(r.id))));
 }
 
 export async function fetchListing(id: string): Promise<Listing | null> {
@@ -177,8 +231,11 @@ export async function fetchListing(id: string): Promise<Listing | null> {
     if (error) throw new Error(error.message);
     return (data as Listing) ?? null;
   }
-  const { data, error } = await main.from('listings').select(MAIN_COLUMNS).eq('id', id).maybeSingle();
-  if (error) throw new Error(error.message);
-  const row = data as unknown as MainRow | null;
-  return row && isMirrorable(row) ? mapMainRow(row) : null;
+  const [res, parcels] = await Promise.all([
+    main.from('listings').select(MAIN_COLUMNS).eq('id', id).maybeSingle(),
+    fetchParcels([id]),
+  ]);
+  if (res.error) throw new Error(res.error.message);
+  const row = res.data as unknown as MainRow | null;
+  return row && isMirrorable(row) ? withParcel(mapMainRow(row), parcels.get(id)) : null;
 }

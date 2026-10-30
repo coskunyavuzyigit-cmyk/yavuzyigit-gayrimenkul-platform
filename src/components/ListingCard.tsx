@@ -12,6 +12,7 @@ import { INFRA_LABELS, type InfraKey } from '@/lib/descriptionParser';
 import { navigate } from '@/lib/router';
 import { shareListing } from '@/lib/ogShare';
 import { useShowcaseImage } from '@/lib/showcaseImage';
+import { CATEGORY_LABELS } from '@/lib/mainSource';
 
 interface ListingCardProps {
   listing: Listing;
@@ -146,6 +147,11 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
           {listing.is_featured && (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 shadow-lg shadow-amber-500/20">
               <Sparkles className="h-3 w-3" /> Öne Çıkan
+            </span>
+          )}
+          {listing.category && listing.category !== 'arsa' && (
+            <span className="rounded-full bg-slate-950/70 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur-md">
+              {CATEGORY_LABELS[listing.category] ?? listing.category}
             </span>
           )}
           {isNew(listing.created_at) && (

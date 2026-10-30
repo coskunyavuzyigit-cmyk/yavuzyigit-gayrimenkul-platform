@@ -12,6 +12,9 @@ function publicSiteOrigin(): string {
 // The `site` param tells the edge function where the actual SPA is hosted,
 // so it can redirect human visitors to the real listing page.
 export function buildOgPreviewUrl(listing: Listing): string {
+  // Listings mirrored from the main site have no preview function here;
+  // share the listing page itself.
+  if (listing.import_source === 'yavuzyigitgayrimenkul.com') return buildListingAppUrl(listing);
   const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
   const siteOrigin = publicSiteOrigin();
   return `${supabaseUrl}/functions/v1/listing-og?id=${encodeURIComponent(listing.id)}&site=${encodeURIComponent(siteOrigin)}`;

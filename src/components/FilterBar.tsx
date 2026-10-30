@@ -1,9 +1,11 @@
 import { useMemo } from 'react';
-import { Layers, Tag, Ruler } from 'lucide-react';
+import { Layers, Tag, Ruler, Home } from 'lucide-react';
+import { CATEGORY_LABELS } from '@/lib/mainSource';
 import type { Listing } from '@/lib/supabase';
 
 export interface Filters {
   district: string;
+  category: string;
   zoning: string;
   priceMin: number;
   priceMax: number;
@@ -13,6 +15,7 @@ export interface Filters {
 
 export const defaultFilters: Filters = {
   district: '',
+  category: '',
   zoning: '',
   priceMin: 0,
   priceMax: 0,
@@ -41,6 +44,7 @@ export const AREA_BANDS = [
 
 export function matchesFilters(l: Listing, f: Filters): boolean {
   if (f.district && l.district !== f.district) return false;
+  if (f.category && (l.category ?? 'arsa') !== f.category) return false;
   if (f.zoning && (l.zoning_status ?? '').trim() !== f.zoning) return false;
   if (f.priceMin && l.price < f.priceMin) return false;
   if (f.priceMax && l.price >= f.priceMax) return false;
@@ -51,7 +55,7 @@ export function matchesFilters(l: Listing, f: Filters): boolean {
 
 /** Number of active filters besides district (district has its own chips). */
 export function extraFilterCount(f: Filters): number {
-  return (f.zoning ? 1 : 0) + (f.priceMin || f.priceMax ? 1 : 0) + (f.areaMin || f.areaMax ? 1 : 0);
+  return (f.category ? 1 : 0) + (f.zoning ? 1 : 0) + (f.priceMin || f.priceMax ? 1 : 0) + (f.areaMin || f.areaMax ? 1 : 0);
 }
 
 export function bandLabel(bands: typeof PRICE_BANDS, min: number, max: number): string | null {
@@ -79,8 +83,28 @@ export default function FilterFields({ filters, onChange, listings }: FilterFiel
   const priceValue = PRICE_BANDS.find((b) => b.min === filters.priceMin && b.max === filters.priceMax)?.label ?? PRICE_BANDS[0].label;
   const areaValue = AREA_BANDS.find((b) => b.min === filters.areaMin && b.max === filters.areaMax)?.label ?? AREA_BANDS[0].label;
 
+  const categoryOptions = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const l of listings) if (l.category) counts.set(l.category, (counts.get(l.category) ?? 0) + 1);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+  }, [listings]);
+
   return (
     <>
+      {categoryOptions.length > 1 && (
+        <Field label="Tür" icon={<Home className="h-3.5 w-3.5" />}>
+          <select
+            className="input-field !py-2"
+            value={filters.category}
+            onChange={(e) => onChange({ ...filters, category: e.target.value })}
+          >
+            <option value="">Tüm türler</option>
+            {categoryOptions.map(([c, n]) => (
+              <option key={c} value={c}>{CATEGORY_LABELS[c] ?? c} ({n})</option>
+            ))}
+          </select>
+        </Field>
+      )}
       <Field label="İmar" icon={<Layers className="h-3.5 w-3.5" />}>
         <select
           className="input-field !py-2"

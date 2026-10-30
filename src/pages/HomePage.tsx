@@ -18,6 +18,7 @@ import type { Listing } from '@/lib/supabase';
 import { pricePerM2, whatsappUrl, hasValidCoordinates } from '@/lib/format';
 import type { ScoredListing } from '@/lib/smartSearch';
 import { usePageTitle } from '@/lib/brand';
+import { CATEGORY_LABELS } from '@/lib/mainSource';
 
 type SortKey = 'recommended' | 'newest' | 'price_asc' | 'price_desc' | 'ppm2_asc' | 'area_desc';
 type View = 'list' | 'map';
@@ -113,6 +114,7 @@ export default function HomePage() {
 
   const activePills: { key: string; label: string; clear: () => void }[] = [];
   if (filters.district) activePills.push({ key: 'd', label: filters.district, clear: () => setFilters((f) => ({ ...f, district: '' })) });
+  if (filters.category) activePills.push({ key: 'c', label: CATEGORY_LABELS[filters.category] ?? filters.category, clear: () => setFilters((f) => ({ ...f, category: '' })) });
   if (filters.zoning) activePills.push({ key: 'z', label: filters.zoning, clear: () => setFilters((f) => ({ ...f, zoning: '' })) });
   const priceLbl = bandLabel(PRICE_BANDS, filters.priceMin, filters.priceMax);
   if (priceLbl) activePills.push({ key: 'p', label: priceLbl, clear: () => setFilters((f) => ({ ...f, priceMin: 0, priceMax: 0 })) });
@@ -223,7 +225,7 @@ export default function HomePage() {
           </div>
 
           {showFilters && (
-            <div className="mt-2.5 grid grid-cols-1 gap-3 rounded-2xl border border-white/[0.06] bg-slate-900/80 p-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+            <div className="mt-2.5 grid grid-cols-1 gap-3 rounded-2xl border border-white/[0.06] bg-slate-900/80 p-3 sm:grid-cols-[repeat(4,minmax(0,1fr))_auto] sm:items-end">
               <FilterFields filters={filters} onChange={setFilters} listings={listings} />
               <button onClick={() => setShowFilters(false)} className="btn-primary !py-2 !text-xs">
                 {results.length} ilanı göster
