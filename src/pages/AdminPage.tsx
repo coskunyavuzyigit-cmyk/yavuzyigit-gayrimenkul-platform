@@ -117,7 +117,7 @@ export default function AdminPage() {
             <form onSubmit={signIn} className="space-y-3">
               <div>
                 <label className="text-xs font-semibold uppercase tracking-wide text-slate-400">E-posta</label>
-                <input type="email" required className="input-field mt-1" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ornek@yavuzyigit.com" />
+                <input type="email" required className="input-field mt-1" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="ornek@eposta.com" />
               </div>
               <div>
                 <label className="text-xs font-semibold uppercase tracking-wide text-slate-400">Şifre</label>

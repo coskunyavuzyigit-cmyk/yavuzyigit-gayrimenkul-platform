@@ -1,6 +1,7 @@
 import { Phone, MessageCircle, MapPin, Mail, ShieldCheck, Instagram, Facebook, Youtube, Linkedin, User } from 'lucide-react';
 import { navigate } from '@/lib/router';
 import { useSiteSettings } from '@/lib/siteSettings';
+import { BRAND_NAME, BRAND_UPPER } from '@/lib/brand';
 
 export default function Footer() {
   const { settings } = useSiteSettings();
@@ -20,7 +21,7 @@ export default function Footer() {
             </span>
             <div>
               <div className="text-lg font-extrabold tracking-tight text-white">
-                {settings.company_name?.toUpperCase?.() ?? 'YAVUZYİĞİT GAYRİMENKUL'}
+                {BRAND_UPPER}
               </div>
               <div className="text-[11px] uppercase tracking-[0.25em] text-slate-400">
                 Sakarya Arsa & Arazi
@@ -105,7 +106,7 @@ export default function Footer() {
 
       <div className="border-t border-slate-800/80">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
-          <span>© {new Date().getFullYear()} {settings.company_name}. Tüm hakları saklıdır.</span>
+          <span>© {new Date().getFullYear()} {BRAND_NAME}. Tüm hakları saklıdır.</span>
           <span>Sakarya • Türkiye</span>
         </div>
       </div>

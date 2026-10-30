@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import type { Listing } from '@/lib/supabase';
+import { BRAND_NAME } from '@/lib/brand';
 
 export type VoiceProfileKey = 'corporate_male' | 'warm_female';
 
@@ -102,7 +103,7 @@ export function buildDefaultVoiceoverScript(l: Listing): string {
   if (l.price > 0) {
     parts.push(`Liste fiyatı ${new Intl.NumberFormat('tr-TR').format(l.price)} Türk Lirası.`);
   }
-  parts.push('Yavuzyiğit Gayrimenkul güvencesiyle detaylı bilgi ve yer görme randevusu için bizimle iletişime geçin.');
+  parts.push(`${BRAND_NAME} güvencesiyle detaylı bilgi ve yer görme randevusu için bizimle iletişime geçin.`);
   return parts.join(' ');
 }
 

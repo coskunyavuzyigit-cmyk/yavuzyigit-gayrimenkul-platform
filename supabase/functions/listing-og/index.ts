@@ -241,7 +241,7 @@ function buildOgImageSvg(l: Listing, baseUrl: string): string {
   const coverUrl = l.cover_image ?? "";
 
   // Brand text
-  const brand = "YAVUZYİĞİT GAYRİMENKUL";
+  const brand = "KARASU MERTYAPI";
   const brandSub = "Sakarya Arsa & Arazi Yatırım";
 
   // Badge positioning — bottom of image, horizontal row
@@ -353,7 +353,7 @@ function buildOgHtml(l: Listing, siteUrl: string, functionBase: string): string 
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta property="og:url" content="${escXml(listingUrl)}" />
-  <meta property="og:site_name" content="Yavuzyiğit Gayrimenkul" />
+  <meta property="og:site_name" content="Karasu Mertyapı" />
   <meta property="og:locale" content="tr_TR" />
 
   <!-- Twitter Card -->

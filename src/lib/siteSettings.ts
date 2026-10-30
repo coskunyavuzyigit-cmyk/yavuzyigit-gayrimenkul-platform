@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { BRAND_NAME } from '@/lib/brand';
 
 export interface SiteSettings {
   id: number;
@@ -29,7 +30,7 @@ export type SiteSettingsInput = Omit<SiteSettings, 'id' | 'updated_at'>;
 
 const FALLBACK: SiteSettings = {
   id: 1,
-  company_name: 'Yavuzyiğit Gayrimenkul',
+  company_name: BRAND_NAME,
   phone_display: '+90 532 627 61 94',
   phone_tel: '+905326276194',
   whatsapp_phone: '905326276194',

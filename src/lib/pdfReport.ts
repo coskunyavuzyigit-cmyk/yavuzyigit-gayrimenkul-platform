@@ -3,6 +3,7 @@ import type { Listing } from '@/lib/supabase';
 import { formatTRY, formatM2, pricePerM2, formatNumber } from '@/lib/format';
 import type { SiteSettings } from '@/lib/siteSettings';
 import { INFRA_OPTIONS, INFRA_LABELS } from '@/lib/descriptionParser';
+import { BRAND_NAME, BRAND_SLUG } from '@/lib/brand';
 
 const GOLD: [number, number, number] = [217, 119, 6];
 const DARK: [number, number, number] = [15, 23, 42];
@@ -21,7 +22,8 @@ export async function generateListingPdfReport(l: Listing, settings?: SiteSettin
   const contentW = pageW - margin * 2;
   const ppm2 = pricePerM2(l.price, l.area_m2);
   const infra = l.infrastructure ?? {};
-  const companyName = settings?.company_name ?? 'Yavuzyiğit Gayrimenkul';
+  // Brand is fixed in code; an old company name left in settings must not leak into reports.
+  const companyName = BRAND_NAME;
   const phone = settings?.phone_display ?? '+90 532 627 61 94';
   const whatsapp = settings?.whatsapp_phone ?? '905326276194';
 
@@ -164,7 +166,7 @@ export async function generateListingPdfReport(l: Listing, settings?: SiteSettin
   }
 
   const safeName = l.title.replace(/[^\p{L}\p{N}\s-]/gu, '').slice(0, 50).trim() || 'ilan';
-  doc.save(`yavuzyigit-${safeName}.pdf`);
+  doc.save(`${BRAND_SLUG}-${safeName}.pdf`);
 }
 
 function sectionTitle(doc: JsPDFTypes, label: string, x: number, y: number): void {

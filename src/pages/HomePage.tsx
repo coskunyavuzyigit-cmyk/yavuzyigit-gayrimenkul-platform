@@ -17,6 +17,7 @@ import { useListings, navigate } from '@/lib/router';
 import type { Listing } from '@/lib/supabase';
 import { pricePerM2, whatsappUrl } from '@/lib/format';
 import type { ScoredListing } from '@/lib/smartSearch';
+import { usePageTitle } from '@/lib/brand';
 
 type SortKey = 'recommended' | 'newest' | 'price_asc' | 'price_desc' | 'ppm2_asc' | 'area_desc';
 type View = 'list' | 'map';
@@ -54,6 +55,7 @@ function sortListings(list: Listing[], key: SortKey): Listing[] {
 export default function HomePage() {
   const { listings, loading, error } = useListings();
   const { settings } = useSiteSettings();
+  usePageTitle(null);
   const [filters, setFilters] = useState<Filters>(defaultFilters);
   const [searchResults, setSearchResults] = useState<ScoredListing[] | null>(null);
   const [searchResetKey, setSearchResetKey] = useState(0);

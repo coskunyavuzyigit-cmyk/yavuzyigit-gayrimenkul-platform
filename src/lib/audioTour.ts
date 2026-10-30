@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { BRAND_NAME } from '@/lib/brand';
 
 // Audio tour state surfaced to the UI.
 export type AudioTourState = 'idle' | 'playing' | 'paused' | 'speaking' | 'ended' | 'error';
@@ -294,7 +295,7 @@ export function generateTtsNarration(l: {
   }
 
   // Closing
-  parts.push('Yavuzyiğit Gayrimenkul güvencesiyle, Coşkun Yavuzyiğit ile detaylı bilgi ve randevu için iletişime geçebilirsiniz.');
+  parts.push(`${BRAND_NAME} güvencesiyle, Coşkun Yavuzyiğit ile detaylı bilgi ve randevu için iletişime geçebilirsiniz.`);
 
   return parts.join(' ');
 }

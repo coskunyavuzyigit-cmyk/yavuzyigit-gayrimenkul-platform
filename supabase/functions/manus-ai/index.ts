@@ -243,7 +243,7 @@ function buildPrompt(action: string, p: Record<string, unknown>): string {
       "- Sadece seslendirilecek metni yaz; başlık, liste veya açıklama ekleme.",
       "- Fiyat ve sayıları yazıyla değil, rakamla yaz (ör. '15.500.000 Türk Lirası').",
       "- 60-90 kelime arası, kısa ve etkili tut.",
-      "- Son cümle 'Yavuzyiğit Gayrimenkul güvencesiyle detaylı bilgi ve yer görme randevusu için bizimle iletişime geçin.' olsun.",
+      "- Son cümle 'Karasu Mertyapı güvencesiyle detaylı bilgi ve yer görme randevusu için bizimle iletişime geçin.' olsun.",
       "",
       "İlan verileri:",
       facts,

@@ -2,6 +2,7 @@ import { Phone, MessageCircle, Menu, X, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { navigate, type Route } from '@/lib/router';
 import { useSiteSettings } from '@/lib/siteSettings';
+import { BRAND_FIRST, BRAND_SECOND } from '@/lib/brand';
 
 interface HeaderProps {
   route: Route;
@@ -35,7 +36,7 @@ export default function Header({ route }: HeaderProps) {
           </span>
           <span className="flex flex-col leading-tight">
             <span className="text-base font-extrabold tracking-tight text-white sm:text-lg">
-              YAVUZYİĞİT <span className="text-gradient-gold">GAYRİMENKUL</span>
+              {BRAND_FIRST} <span className="text-gradient-gold">{BRAND_SECOND}</span>
             </span>
             <span className="text-[10px] uppercase tracking-[0.25em] text-slate-400 sm:text-[11px]">
               Sakarya Arsa & Arazi

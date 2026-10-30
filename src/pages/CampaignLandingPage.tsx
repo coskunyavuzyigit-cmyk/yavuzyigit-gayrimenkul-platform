@@ -1,6 +1,7 @@
 import { FormEvent, useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Home, MapPin, MessageCircle, ShieldCheck, Sparkles } from 'lucide-react';
 import { navigate } from '@/lib/router';
+import { BRAND_UPPER, usePageTitle } from '@/lib/brand';
 
 type CampaignSlug = 'kocaali-arsa' | 'arsa-anahtar-teslim-ev' | 'karasu-villa';
 
@@ -55,6 +56,7 @@ function campaignFromLocation(): Record<string, string> {
 
 export default function CampaignLandingPage({ slug }: { slug: CampaignSlug }) {
   const campaign = campaigns[slug];
+  usePageTitle(campaign.title);
   const query = useMemo(campaignFromLocation, []);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -82,8 +84,8 @@ export default function CampaignLandingPage({ slug }: { slug: CampaignSlug }) {
     <header className="border-b border-white/10 bg-slate-950/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
         <button onClick={() => navigate({ name: 'home' })} className="flex items-center gap-3 text-left">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-400 font-black text-slate-950">Y</span>
-          <span><strong className="block text-sm tracking-wide">YAVUZYİĞİT</strong><small className="text-[10px] uppercase tracking-[0.2em] text-slate-400">Gayrimenkul Arsa Ofisi</small></span>
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-400 font-black text-slate-950">M</span>
+          <span><strong className="block text-sm tracking-wide">{BRAND_UPPER}</strong><small className="text-[10px] uppercase tracking-[0.2em] text-slate-400">Arsa & Anahtar Teslim</small></span>
         </button>
         <a href="tel:+905326276194" className="hidden text-sm text-amber-300 sm:block">0532 627 61 94</a>
       </div>
