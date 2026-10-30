@@ -11,8 +11,10 @@ export type Route =
 export function parseHash(): Route {
   const h = window.location.hash.replace(/^#/, '') || window.location.pathname;
   if (!h || h === '/' || h === '/home') return { name: 'home' };
-  const listingMatch = h.match(/^\/ilan\/([0-9a-f-]{36})$/i);
-  if (listingMatch) return { name: 'listing', id: listingMatch[1] };
+  // Accepts both id styles: UUIDs (this site's own DB) and the main site's
+  // ids such as "ilan_012" or "ig_18108368087625786".
+  const listingMatch = h.match(/^\/ilan\/([A-Za-z0-9_-]{1,80})\/?$/);
+  if (listingMatch) return { name: 'listing', id: decodeURIComponent(listingMatch[1]) };
   const campaignMatch = h.match(/^\/kampanya\/(kocaali-arsa|arsa-anahtar-teslim-ev|karasu-villa)$/i);
   if (campaignMatch) return { name: 'campaign', slug: campaignMatch[1] as 'kocaali-arsa' | 'arsa-anahtar-teslim-ev' | 'karasu-villa' };
   if (h === '/admin' || h.startsWith('/admin')) return { name: 'admin' };
@@ -21,7 +23,7 @@ export function parseHash(): Route {
 
 export function navigate(route: Route): void {
   let path = '/';
-  if (route.name === 'listing') path = `/ilan/${route.id}`;
+  if (route.name === 'listing') path = `/ilan/${encodeURIComponent(route.id)}`;
   else if (route.name === 'campaign') path = `/kampanya/${route.slug}`;
   else if (route.name === 'admin') path = '/admin';
   window.location.hash = path;

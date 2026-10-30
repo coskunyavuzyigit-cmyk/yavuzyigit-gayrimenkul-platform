@@ -535,7 +535,14 @@ function KonumTab({ listing }: { listing: Listing }) {
   const toRad = (d: number) => (d * Math.PI) / 180;
   const R = 6371;
   if (!hasValidCoordinates(listing.latitude, listing.longitude)) {
-    return <div className="grid gap-4 sm:grid-cols-2"><InfoRow icon={<MapPin className="h-4 w-4" />} label="GPS Koordinatı" value="Belirtilmemiş" /><InfoRow icon={<MapPin className="h-4 w-4" />} label="Mesafeler" value="Belirtilmemiş" /></div>;
+    return (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <InfoRow icon={<MapPin className="h-4 w-4" />} label="İlçe" value={listing.district || '-'} />
+        <InfoRow icon={<MapPin className="h-4 w-4" />} label="Mahalle" value={listing.neighborhood || '-'} />
+        {listing.sea_distance && <InfoRow icon={<MapPin className="h-4 w-4" />} label="Denize uzaklık" value={listing.sea_distance} />}
+        <InfoRow icon={<MapPin className="h-4 w-4" />} label="GPS Koordinatı" value="Belirtilmemiş" />
+      </div>
+    );
   }
   const distances = pois.map((p) => {
     const dLat = toRad(p.lat - listing.latitude);
