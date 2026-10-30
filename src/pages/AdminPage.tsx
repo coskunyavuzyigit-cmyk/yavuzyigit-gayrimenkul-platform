@@ -66,8 +66,12 @@ export default function AdminPage() {
   const [authLoading, setAuthLoading] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(!!data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(!!s));
+    // Only accounts with the server-assigned admin role may open the panel.
+    // The database enforces the same rule; this keeps non-admins out of the UI.
+    const isAdminSession = (s: { user?: { app_metadata?: { role?: unknown } } } | null) =>
+      !!s && s.user?.app_metadata?.role === 'admin';
+    supabase.auth.getSession().then(({ data }) => setSession(isAdminSession(data.session)));
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(isAdminSession(s)));
     return () => sub.subscription.unsubscribe();
   }, []);
 
@@ -75,7 +79,13 @@ export default function AdminPage() {
     e.preventDefault();
     setAuthLoading(true);
     setAuthError(null);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (!error && data.user?.app_metadata?.role !== 'admin') {
+      await supabase.auth.signOut();
+      setAuthLoading(false);
+      setAuthError('Bu hesaba yönetim yetkisi verilmemiş.');
+      return;
+    }
     setAuthLoading(false);
     if (error) setAuthError('Giriş bilgileri geçersiz veya bu hesaba yönetim yetkisi verilmemiş.');
   };

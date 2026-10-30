@@ -44,6 +44,42 @@ interface Listing {
   status: string;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Hosts the share link is allowed to send visitors back to. Anything else is
+// ignored so the function cannot be abused as an open redirect / script
+// injection point via the `site` query parameter. Extra hosts can be added
+// with the ALLOWED_SITE_HOSTS secret (comma separated).
+const DEFAULT_SITE_HOSTS = ["yavuzyigitgayrimenkul.com", "www.yavuzyigitgayrimenkul.com"];
+
+function allowedSiteHosts(): string[] {
+  const extra = (Deno.env.get("ALLOWED_SITE_HOSTS") ?? "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  return [...DEFAULT_SITE_HOSTS, ...extra];
+}
+
+function isAllowedHost(host: string): boolean {
+  const h = host.toLowerCase();
+  if (allowedSiteHosts().includes(h)) return true;
+  // Vercel preview/production hosts of this project
+  return /^yavuzyigit-gayrimenkul-platform[a-z0-9-]*\.vercel\.app$/.test(h);
+}
+
+// Returns a safe "https://host/" origin or null.
+function safeSiteOrigin(raw: string): string | null {
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (!isAllowedHost(u.host)) return null;
+    return `https://${u.host}/`;
+  } catch {
+    return null;
+  }
+}
+
 function formatTRY(value: number): string {
   return new Intl.NumberFormat("tr-TR", {
     style: "currency",
@@ -347,8 +383,8 @@ Deno.serve(async (req: Request) => {
     const id = url.searchParams.get("id");
     const wantsImage = url.searchParams.get("image") === "1";
 
-    if (!id) {
-      return new Response(JSON.stringify({ error: "Missing id parameter" }), {
+    if (!id || !UUID_RE.test(id)) {
+      return new Response(JSON.stringify({ error: "Missing or invalid id parameter" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -372,10 +408,12 @@ Deno.serve(async (req: Request) => {
       .from("listings")
       .select("*")
       .eq("id", id)
+      .eq("status", "published")
+      .eq("is_verified", true)
       .maybeSingle();
 
     if (error) {
-      return new Response(JSON.stringify({ error: error.message }), {
+      return new Response(JSON.stringify({ error: "Listing lookup failed" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -402,22 +440,17 @@ Deno.serve(async (req: Request) => {
     // The caller passes the real SPA origin via the `site` query param.
     // Without it, the edge function would redirect to its own Supabase
     // host (where the SPA doesn't live) and the link would appear broken.
-    const siteParam = url.searchParams.get("site") ?? "";
-    const origin = url.origin;
-    const httpsOrigin = origin.replace(/^http:\/\//, "https://");
-
-    let siteUrl = siteParam
-      ? siteParam.replace(/^http:\/\//, "https://")
-      : httpsOrigin;
-    // Ensure siteUrl ends with a trailing path separator so that
-    // `${siteUrl}#/ilan/...` produces a valid hash route.
-    if (!siteUrl.endsWith("/")) siteUrl = `${siteUrl}/`;
+    // Only allow-listed hosts are accepted; anything else falls back to the
+    // main domain. This blocks open-redirects and script injection via `site`.
+    const fallbackSite = `https://${DEFAULT_SITE_HOSTS[0]}/`;
+    let siteUrl = safeSiteOrigin(url.searchParams.get("site") ?? "") ?? "";
 
     // If the request came through a custom domain, prefer that
     const host = req.headers.get("x-forwarded-host") ?? url.host;
-    if (host && !host.includes("supabase.co") && !siteParam) {
+    if (!siteUrl && host && isAllowedHost(host)) {
       siteUrl = `https://${host}/`;
     }
+    if (!siteUrl) siteUrl = fallbackSite;
 
     const functionBase = httpsOrigin;
     const listingUrl = `${siteUrl}#/ilan/${listing.id}`;

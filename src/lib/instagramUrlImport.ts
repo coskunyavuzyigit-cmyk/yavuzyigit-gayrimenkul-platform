@@ -37,7 +37,8 @@ export async function importInstagramUrl(
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Authorization: `Bearer ${(import.meta.env.VITE_SUPABASE_ANON_KEY ?? '') as string}`,
+      Authorization: `Bearer ${sessionToken}`,
+      Apikey: (import.meta.env.VITE_SUPABASE_ANON_KEY ?? '') as string,
     },
     body: JSON.stringify({ url, publish }),
   });

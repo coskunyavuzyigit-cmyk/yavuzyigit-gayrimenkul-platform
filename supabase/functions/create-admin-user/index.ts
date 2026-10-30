@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+import { safeEqual } from "../_shared/auth.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -14,7 +15,7 @@ Deno.serve(async (req: Request) => {
   try {
     const configuredBootstrap = (Deno.env.get("ADMIN_BOOTSTRAP_SECRET") ?? "").trim();
     const suppliedBootstrap = (req.headers.get("x-admin-bootstrap-secret") ?? "").trim();
-    if (!configuredBootstrap || !suppliedBootstrap || suppliedBootstrap !== configuredBootstrap) {
+    if (!configuredBootstrap || !suppliedBootstrap || !safeEqual(suppliedBootstrap, configuredBootstrap)) {
       return new Response(JSON.stringify({ error: "Bootstrap yetkisi geçersiz." }), {
         status: 403,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -63,7 +64,10 @@ Deno.serve(async (req: Request) => {
       email: adminEmail,
       password: adminPassword,
       email_confirm: true,
-      user_metadata: { role: "admin", name: "Coşkun Yavuzyiğit" },
+      // Admin rights are read from app_metadata (server-controlled). The
+      // user can edit their own user_metadata, so it must never grant roles.
+      app_metadata: { role: "admin" },
+      user_metadata: { name: "Coşkun Yavuzyiğit" },
     });
 
     if (createError) {
