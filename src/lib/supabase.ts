@@ -58,6 +58,8 @@ export interface Listing {
   badges?: string[];
   sea_distance?: string | null;
   sea_view?: boolean;
+  reserved?: boolean;
+  sort_order?: number | null;
 }
 
 export type ListingInput = Omit<Listing, 'id' | 'created_at'>;

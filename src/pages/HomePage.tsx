@@ -48,8 +48,11 @@ function sortListings(list: Listing[], key: SortKey): Listing[] {
       return arr.sort((a, b) => v(a) - v(b));
     }
     case 'area_desc': return arr.sort((a, b) => (b.area_m2 || 0) - (a.area_m2 || 0));
-    default:
-      return arr.sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || time(b) - time(a));
+    default: {
+      // Same as the main site: featured first, then the order set in the panel.
+      const ord = (l: Listing) => (l.sort_order ?? Number.POSITIVE_INFINITY);
+      return arr.sort((a, b) => Number(b.is_featured) - Number(a.is_featured) || ord(a) - ord(b) || time(b) - time(a));
+    }
   }
 }
 

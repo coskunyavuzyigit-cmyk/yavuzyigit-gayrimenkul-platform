@@ -37,7 +37,7 @@ const main = createClient(MAIN_URL, MAIN_KEY, {
 const MAIN_COLUMNS = [
   'id', 'slug', 'title', 'category', 'status', 'featured', 'region', 'neighborhood', 'area_m2', 'price',
   'image', 'images', 'video_url', 'badges', 'summary', 'verified', 'is_real', 'imar_status', 'tapu_status',
-  'building_permission', 'sea_distance', 'sea_view', 'ada', 'parsel', 'lat', 'lng', 'offer_type', 'created_at',
+  'building_permission', 'sea_distance', 'sea_view', 'ada', 'parsel', 'lat', 'lng', 'offer_type', 'created_at', 'sort_order',
 ].join(',');
 
 type MainRow = Record<string, unknown>;
@@ -184,6 +184,8 @@ export function mapMainRow(row: MainRow): Listing {
     tts_narration_text: null,
     infrastructure: null,
     status: 'published',
+    reserved: str(row.status) === 'reserved',
+    sort_order: Number.isFinite(Number(row.sort_order)) ? Number(row.sort_order) : null,
     is_verified: row.verified === true,
     parcel_geometry: null,
     parcel_geometry_source: null,
@@ -198,9 +200,11 @@ export function mapMainRow(row: MainRow): Listing {
   };
 }
 
-// Only real, verified, publicly visible listings for sale are mirrored.
+// Exactly the main site's rule (isPubliclyVisible): everything except
+// draft, passive and sold is shown — so "Rezerve" listings appear too.
+const HIDDEN_STATUSES = ['passive', 'sold', 'draft'];
 function isMirrorable(row: MainRow): boolean {
-  return row.verified === true && row.is_real !== false && str(row.status) === 'published';
+  return !HIDDEN_STATUSES.includes(str(row.status) || 'published');
 }
 
 export async function fetchListings(): Promise<Listing[]> {
@@ -213,7 +217,10 @@ export async function fetchListings(): Promise<Listing[]> {
     return (data as Listing[]) ?? [];
   }
   const [res, parcels] = await Promise.all([
-    main.from('listings').select(MAIN_COLUMNS).eq('status', 'published').order('created_at', { ascending: false }),
+    // Same order as the main site: featured first, then the panel's sort order.
+    main.from('listings').select(MAIN_COLUMNS)
+      .order('featured', { ascending: false })
+      .order('sort_order', { ascending: true }),
     fetchParcels(),
   ]);
   if (res.error) throw new Error(res.error.message);
