@@ -185,7 +185,7 @@ export default function HomePage() {
               <>
                 <p className="mb-4 text-sm text-slate-400">{displayedListings.length} ilan gösteriliyor.</p>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {displayedListings.map((l) => <ListingCard key={l.id} listing={l} onFlyTo={handleFlyFromCard} />)}
+                  {displayedListings.map((l) => <ListingCard key={l.id} listing={l} onFlyTo={handleFlyFromCard} whatsappPhone={settings.whatsapp_phone} />)}
                 </div>
               </>
             )}
@@ -205,12 +205,13 @@ export default function HomePage() {
             {loading ? (
               <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="glass-card overflow-hidden">
-                    <div className="skeleton h-52 w-full" />
-                    <div className="space-y-3 p-5">
+                  <div key={i} className="overflow-hidden rounded-[22px] border border-white/[0.07] bg-slate-900 p-2">
+                    <div className="skeleton aspect-[4/3] w-full rounded-2xl" />
+                    <div className="space-y-3 px-2.5 pb-2 pt-4">
+                      <div className="skeleton h-6 w-1/2 rounded" />
                       <div className="skeleton h-4 w-3/4 rounded" />
-                      <div className="skeleton h-3 w-1/2 rounded" />
-                      <div className="skeleton h-10 w-full rounded-lg" />
+                      <div className="skeleton h-14 w-full rounded-xl" />
+                      <div className="skeleton h-10 w-full rounded-xl" />
                     </div>
                   </div>
                 ))}
@@ -232,7 +233,7 @@ export default function HomePage() {
               <>
                 <p className="mb-4 text-sm text-slate-400">{filtered.length} ilan gösteriliyor.</p>
                 <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                  {filtered.map((l) => <ListingCard key={l.id} listing={l} onFlyTo={handleFlyFromCard} />)}
+                  {filtered.map((l) => <ListingCard key={l.id} listing={l} onFlyTo={handleFlyFromCard} whatsappPhone={settings.whatsapp_phone} />)}
                 </div>
               </>
             )}
