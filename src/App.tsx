@@ -1,11 +1,18 @@
+import { lazy, Suspense } from 'react';
 import { useRoute } from '@/lib/router';
 import HomePage from '@/pages/HomePage';
-import ListingDetailPage from '@/pages/ListingDetailPage';
-import AdminPage from '@/pages/AdminPage';
 import MainPanelNotice from '@/pages/MainPanelNotice';
 import { USE_MAIN_SOURCE } from '@/lib/mainSource';
 import { InAppBrowserPrompt } from '@/components/MapOverlays';
 import ErrorBoundary from '@/components/ErrorBoundary';
+
+// Heavy pages load only when opened, so the home page downloads less.
+const ListingDetailPage = lazy(() => import('@/pages/ListingDetailPage'));
+const AdminPage = lazy(() => import('@/pages/AdminPage'));
+
+const PageFallback = () => (
+  <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">Yükleniyor…</div>
+);
 
 export default function App() {
   const route = useRoute();
@@ -14,6 +21,7 @@ export default function App() {
     <>
       <InAppBrowserPrompt />
       <ErrorBoundary resetKey={JSON.stringify(route)}>
+      <Suspense fallback={<PageFallback />}>
       {route.name === 'listing' ? (
         <ListingDetailPage id={route.id} />
       ) : route.name === 'admin' ? (
@@ -21,6 +29,7 @@ export default function App() {
       ) : (
         <HomePage />
       )}
+      </Suspense>
       </ErrorBoundary>
     </>
   );

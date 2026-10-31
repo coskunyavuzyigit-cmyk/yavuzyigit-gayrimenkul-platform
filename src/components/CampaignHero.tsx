@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, ChevronDown, KeyRound, Wallet, CalendarCheck, Play } from 'lucide-react';
 import type { Listing } from '@/lib/supabase';
 import { formatTRY, whatsappUrl } from '@/lib/format';
@@ -37,6 +37,24 @@ export default function CampaignHero({
   );
   const poster = listing?.cover_image || CAMPAIGN.poster;
   const video = listing?.gallery_videos?.[0] || CAMPAIGN.video;
+  // The cover photo shows first; the video starts only after the page has
+  // finished loading, so it does not compete with the page itself. Skipped
+  // for visitors who asked to save data.
+  const [playVideo, setPlayVideo] = useState(false);
+  useEffect(() => {
+    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (conn?.saveData) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const start = () => {
+      timer = setTimeout(() => setPlayVideo(true), 1200);
+    };
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+    return () => {
+      window.removeEventListener('load', start);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
   const total = listing?.price && listing.price > 0 ? listing.price : CAMPAIGN.total;
   const rest = Math.max(total - CAMPAIGN.upfront, 0);
   const monthly = Math.round(rest / CAMPAIGN.installments);
@@ -50,17 +68,27 @@ export default function CampaignHero({
   return (
     <section className="relative isolate flex min-h-[calc(100svh-57px)] flex-col overflow-hidden">
       {/* background: the house itself */}
-      <video
-        className="absolute inset-0 -z-20 h-full w-full object-cover"
-        src={video}
-        poster={poster}
-        autoPlay
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        aria-hidden="true"
-      />
+      {playVideo ? (
+        <video
+          className="absolute inset-0 -z-20 h-full w-full object-cover"
+          src={video}
+          poster={poster}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="none"
+          aria-hidden="true"
+        />
+      ) : (
+        <img
+          className="absolute inset-0 -z-20 h-full w-full object-cover"
+          src={poster}
+          alt=""
+          aria-hidden="true"
+          loading="eager"
+        />
+      )}
       {/* shade only the bottom where the text sits; the top stays clear for the video */}
       <div className="absolute inset-x-0 bottom-0 -z-10 h-[62%] bg-gradient-to-t from-slate-950 via-slate-950/85 to-transparent sm:h-[55%]" />
       <div className="absolute inset-y-0 left-0 -z-10 hidden w-1/2 bg-gradient-to-r from-slate-950/60 to-transparent lg:block" />

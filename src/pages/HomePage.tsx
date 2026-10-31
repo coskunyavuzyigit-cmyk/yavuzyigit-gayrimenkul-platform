@@ -9,7 +9,7 @@ import FilterFields, {
   defaultFilters, matchesFilters, extraFilterCount, bandLabel, PRICE_BANDS, AREA_BANDS, type Filters,
 } from '@/components/FilterBar';
 import ListingCard from '@/components/ListingCard';
-import GlobeMap from '@/components/GlobeMap';
+import ListingsMap from '@/components/ListingsMap';
 import ConstructionCostCalculator from '@/components/ConstructionCostCalculator';
 import SmartSearchBar from '@/components/SmartSearchBar';
 import TurnkeySection from '@/components/TurnkeySection';
@@ -271,7 +271,7 @@ export default function HomePage() {
           )}
 
           {view === 'map' ? (
-            <GlobeMap
+            <ListingsMap
               listings={results}
               onSelect={(l) => navigate({ name: 'listing', id: listingKey(l) })}
               focusListing={focusListing}
