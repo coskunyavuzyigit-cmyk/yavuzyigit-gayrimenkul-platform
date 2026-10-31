@@ -1,60 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Map as MapIcon } from 'lucide-react';
 import type { Listing } from '@/lib/supabase';
+import { loadLeaflet, escapeHtml, type LeafletNS } from '@/lib/leaflet';
 import { formatTRY, formatM2, hasValidCoordinates } from '@/lib/format';
 
 // Same light 2D map as the main site (yavuzyigitgayrimenkul.com): Leaflet +
-// OpenStreetMap with gold ₺ markers. Replaces the heavy 3D Cesium globe, which
-// downloaded several MB and rendered continuously on page load.
+// OpenStreetMap with gold ₺ markers. Replaces the heavy 3D Cesium globe (several
+// MB, rendered continuously, showed black on some phones).
 
 /** Sakarya coast (Karasu – Kocaali – Kaynarca), the main site's default focus. */
 const DEFAULT_CENTER: [number, number] = [41.08, 30.62];
 const DEFAULT_ZOOM = 10;
-
-// Leaflet is loaded from a CDN on first use (no build dependency), like the
-// old Cesium loader did.
-const LEAFLET_VERSION = '1.9.4';
-const LEAFLET_JS = `https://unpkg.com/leaflet@${LEAFLET_VERSION}/dist/leaflet.js`;
-const LEAFLET_CSS = `https://unpkg.com/leaflet@${LEAFLET_VERSION}/dist/leaflet.css`;
-
-/* eslint-disable @typescript-eslint/no-explicit-any */
-type LeafletNS = any;
-type LeafletMap = any;
-type Marker = any;
-/* eslint-enable @typescript-eslint/no-explicit-any */
-
-declare global {
-  interface Window {
-    L?: LeafletNS;
-  }
-}
-
-let leafletPromise: Promise<LeafletNS> | null = null;
-function loadLeaflet(): Promise<LeafletNS> {
-  if (window.L) return Promise.resolve(window.L);
-  if (leafletPromise) return leafletPromise;
-  leafletPromise = new Promise((resolve, reject) => {
-    if (!document.querySelector(`link[href="${LEAFLET_CSS}"]`)) {
-      const css = document.createElement('link');
-      css.rel = 'stylesheet';
-      css.href = LEAFLET_CSS;
-      document.head.appendChild(css);
-    }
-    const s = document.createElement('script');
-    s.src = LEAFLET_JS;
-    s.async = true;
-    s.onload = () => (window.L ? resolve(window.L) : reject(new Error('Leaflet yüklenemedi')));
-    s.onerror = () => {
-      leafletPromise = null;
-      reject(new Error('Leaflet yüklenemedi'));
-    };
-    document.head.appendChild(s);
-  });
-  return leafletPromise;
-}
-
-const escapeHtml = (value: string) =>
-  value.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 
 interface ListingsMapProps {
   listings: Listing[];
@@ -66,8 +22,8 @@ interface ListingsMapProps {
 
 export default function ListingsMap({ listings, onSelect, focusListing, className = '', height = '520px' }: ListingsMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<LeafletMap | null>(null);
-  const markersRef = useRef<Marker[]>([]);
+  const mapRef = useRef<LeafletNS | null>(null);
+  const markersRef = useRef<LeafletNS[]>([]);
   const leafletRef = useRef<LeafletNS | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;

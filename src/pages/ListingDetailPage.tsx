@@ -27,7 +27,7 @@ import {
 } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
-import FlyToViewer from '@/components/FlyToViewer';
+import ParcelMap from '@/components/ParcelMap';
 import AudioOverviewPlayer from '@/components/AudioOverviewPlayer';
 import RoiCalculator from '@/components/RoiCalculator';
 import { useListing, navigate } from '@/lib/router';
@@ -262,7 +262,7 @@ export default function ListingDetailPage({ id }: { id: string }) {
       <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
         {hasValidCoordinates(listing.latitude, listing.longitude) ? (
           <>
-            <FlyToViewer listing={listing} height="480px" apiKeyOverride={settings.google_maps_api_key ?? undefined} />
+            <ParcelMap listing={listing} height="480px" />
             {!listing.parcel_geometry_verified && (
               <div className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
                 Parsel sınırı verisi eklenmedi. Haritada parsel sınırı gösterilmiyor. TKGM/Kadastro'dan alınan KML veya GeoJSON dosyası yönetim panelinden yüklendiğinde gerçek sınır kırmızı poligon olarak görünecektir.
