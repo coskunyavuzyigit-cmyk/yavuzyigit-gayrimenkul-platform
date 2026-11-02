@@ -319,7 +319,7 @@ export default function ListingDetailPage({ id }: { id: string }) {
           <span className="section-eyebrow">YATIRIM SİMÜLATÖRÜ</span>
           <h2 className="heading-2 mt-2">Canlı ROI & Yatırım Simülatörü</h2>
           <p className="mt-2 text-sm text-slate-400">
-            Bu ilana özel alış fiyatı, inşaat ve hedef satış değerlerini ayarlayarak net kâr ve ROI hesaplayın.
+            Bu ilana özel alış fiyatı, yapı alanı (en fazla 250 m²), birim maliyet ve hedef satış değerlerini ayarlayarak net kâr ve ROI hesaplayın.
           </p>
           <p className="mt-1 text-xs text-amber-300/70">
             Tahmini simülasyon: Hesap resmi ekspertiz veya garanti edilmiş yatırım getirisi değildir. Doğrulanmamış imar/maliyet değerleri kesin veri gibi kullanılmaz.
