@@ -89,7 +89,10 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
   const [shareState, setShareState] = useState<'idle' | 'copied' | 'shared' | 'failed'>('idle');
   const [imgError, setImgError] = useState(false);
 
-  const photo = listing.cover_image || listing.gallery_images?.[0] || null;
+  // Kapak: hazırlanmış fiyatlı kart varsa o (1200x630, yazısı kesilmesin diye kendi oranında), yoksa fotoğraf.
+  const priceCard = listing.price_card_image || null;
+  const photo = priceCard || listing.cover_image || listing.gallery_images?.[0] || null;
+  const showCard = !!priceCard && !imgError;
   const photoCount = new Set([listing.cover_image, ...(listing.gallery_images ?? [])].filter(Boolean)).size;
   const videoCount = listing.gallery_videos?.length ?? 0;
   const ppm2 = pricePerM2(listing.price, listing.area_m2);
@@ -125,7 +128,7 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
       className="group relative flex cursor-pointer flex-col overflow-hidden rounded-[22px] border border-white/[0.07] bg-gradient-to-b from-slate-900 to-slate-950 p-2 shadow-[0_24px_48px_-28px_rgba(0,0,0,0.9)] transition duration-300 hover:-translate-y-1 hover:border-amber-400/35 hover:shadow-[0_28px_56px_-28px_rgba(245,158,11,0.35)] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
     >
       {/* ── Photo ─────────────────────────────────────────────── */}
-      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-800">
+      <div className={`relative overflow-hidden rounded-2xl bg-slate-800 ${showCard ? 'aspect-[1200/630]' : 'aspect-[4/3]'}`}>
         <div className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.04]">
           {photo && !imgError ? (
             <img
@@ -140,7 +143,8 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
             <GeneratedCover listing={listing} />
           )}
         </div>
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/10 to-slate-950/30" />
+        {/* Fiyatlı kartın alt şeridindeki yazı kapanmasın: karartma ve alt etiketler yalnız düz fotoğrafta. */}
+        {!showCard && <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/10 to-slate-950/30" />}
 
         {/* badges */}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
@@ -185,7 +189,7 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
         </div>
 
         {/* location + media */}
-        <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
+        {!showCard && <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-2">
           {location && (
             <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-white/10 bg-slate-950/60 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-md">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-amber-400" />
@@ -204,7 +208,7 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
               </span>
             )}
           </div>
-        </div>
+        </div>}
       </div>
 
       {/* ── Body ──────────────────────────────────────────────── */}

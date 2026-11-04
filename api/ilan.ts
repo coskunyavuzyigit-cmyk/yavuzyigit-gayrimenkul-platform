@@ -69,6 +69,9 @@ function texts(row: Row) {
 }
 
 function firstImage(row: Row): string {
+  // Paylaşım önizlemesi: önce fiyatlı kapak kartı (zaten 1200x630).
+  const card = str(row.og_image);
+  if (/^https?:\/\//.test(card)) return card;
   const img = str(row.image);
   if (/^https?:\/\//.test(img)) return img;
   const imgs = Array.isArray(row.images) ? row.images : [];
@@ -105,7 +108,7 @@ export default async function handler(request: Request): Promise<Response> {
   let row: Row | null = null;
   if (key) {
     const q = new URL(`${MAIN_URL}/rest/v1/listings`);
-    q.searchParams.set('select', 'id,slug,title,category,status,offer_type,region,neighborhood,area_m2,price,image,images,imar_status,ada,parsel,updated_at');
+    q.searchParams.set('select', 'id,slug,title,category,status,offer_type,region,neighborhood,area_m2,price,image,images,og_image,imar_status,ada,parsel,updated_at');
     q.searchParams.set('or', `(slug.eq.${key},id.eq.${key})`);
     q.searchParams.set('limit', '1');
     try {

@@ -33,6 +33,8 @@ export interface Listing {
   latitude: number;
   longitude: number;
   cover_image: string | null;
+  /** Ana sitenin hazırladığı fiyat · m² · bölge yazılı kapak kartı (1200x630). */
+  price_card_image?: string | null;
   gallery_images: string[];
   gallery_videos: string[];
   is_featured: boolean;

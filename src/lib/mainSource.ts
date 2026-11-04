@@ -39,7 +39,7 @@ const main = createClient(MAIN_URL, MAIN_KEY, {
 // Columns needed from the main site (keeps the payload small).
 const MAIN_COLUMNS = [
   'id', 'slug', 'title', 'category', 'status', 'featured', 'region', 'neighborhood', 'area_m2', 'price',
-  'image', 'images', 'video_url', 'badges', 'summary', 'verified', 'is_real', 'imar_status', 'tapu_status',
+  'image', 'images', 'og_image', 'video_url', 'badges', 'summary', 'verified', 'is_real', 'imar_status', 'tapu_status',
   'building_permission', 'sea_distance', 'sea_view', 'ada', 'parsel', 'lat', 'lng', 'offer_type', 'created_at', 'sort_order',
 ].join(',');
 
@@ -177,6 +177,7 @@ export function mapMainRow(row: MainRow): Listing {
     latitude: Number.isFinite(lat) ? lat : 0,
     longitude: Number.isFinite(lng) ? lng : 0,
     cover_image: cover,
+    price_card_image: /^https?:\/\//.test(str(row.og_image)) ? str(row.og_image) : null,
     gallery_images: gallery.filter((u) => u !== cover),
     gallery_videos: video ? [video] : [],
     is_featured: row.featured === true,

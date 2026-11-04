@@ -121,7 +121,7 @@ export default function ListingDetailPage({ id }: { id: string }) {
   // Kapak fotoğrafı + diğer fotoğraflar (ana sitede kapak galeriden ayrı tutulur;
   // yalnız galeriyi göstermek tek fotoğraflı ilanları fotoğrafsız bırakıyordu).
   const gallery: string[] = [...new Set(
-    [listing.cover_image, ...(Array.isArray(listing.gallery_images) ? listing.gallery_images : [])]
+    [listing.price_card_image, listing.cover_image, ...(Array.isArray(listing.gallery_images) ? listing.gallery_images : [])]
       .filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim())),
   )];
   const videos: string[] = Array.isArray(listing.gallery_videos) ? listing.gallery_videos.filter((src) => /^https?:\/\//i.test(src.trim())) : [];
@@ -226,7 +226,7 @@ export default function ListingDetailPage({ id }: { id: string }) {
       {gallery.length > 0 && (
         <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
           <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-gradient-to-br from-slate-800 to-slate-900">
-            <img src={activeImage ?? gallery[0]} alt={`${listing.title} — ${galleryIndex + 1}. görsel`} className="h-64 w-full object-cover sm:h-[28rem]" onError={(e) => { e.currentTarget.style.opacity = '0'; }} />
+            <img src={activeImage ?? gallery[0]} alt={`${listing.title} — ${galleryIndex + 1}. görsel`} className={`h-64 w-full sm:h-[28rem] ${(activeImage ?? gallery[0]) === listing.price_card_image ? 'object-contain' : 'object-cover'}`} onError={(e) => { e.currentTarget.style.opacity = '0'; }} />
             {gallery.length > 1 && <>
               <button type="button" aria-label="Önceki görsel" onClick={() => setGalleryIndex((i) => (i - 1 + gallery.length) % gallery.length)} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-slate-950/75 text-white hover:bg-slate-950"><ChevronLeft className="h-5 w-5" /></button>
               <button type="button" aria-label="Sonraki görsel" onClick={() => setGalleryIndex((i) => (i + 1) % gallery.length)} className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-slate-950/75 text-white hover:bg-slate-950"><ChevronRight className="h-5 w-5" /></button>
