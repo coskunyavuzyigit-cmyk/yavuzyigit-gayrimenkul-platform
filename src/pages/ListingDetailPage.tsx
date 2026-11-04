@@ -118,11 +118,12 @@ export default function ListingDetailPage({ id }: { id: string }) {
   const distanceWarning = checkDistanceMismatch(listing);
   const hasRuhsatClaim = !!(listing.description ?? '').match(/ruhsat|proje\s+hazır|hemen\s+inşaata/i);
   const ruhsatStatus = hasRuhsatClaim ? 'Açıklamada belirtilmiş (doğrulanmamış)' : 'Belirtilmemiş';
-  const gallery: string[] = Array.isArray(listing.gallery_images)
-    ? listing.gallery_images
-    : listing.cover_image
-      ? [listing.cover_image]
-      : [];
+  // Kapak fotoğrafı + diğer fotoğraflar (ana sitede kapak galeriden ayrı tutulur;
+  // yalnız galeriyi göstermek tek fotoğraflı ilanları fotoğrafsız bırakıyordu).
+  const gallery: string[] = [...new Set(
+    [listing.cover_image, ...(Array.isArray(listing.gallery_images) ? listing.gallery_images : [])]
+      .filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim())),
+  )];
   const videos: string[] = Array.isArray(listing.gallery_videos) ? listing.gallery_videos.filter((src) => /^https?:\/\//i.test(src.trim())) : [];
   const activeImage = gallery[galleryIndex] ?? gallery[0] ?? null;
 
@@ -667,7 +668,43 @@ function AppointmentModal({ listing, onClose, whatsappPhone, phoneDisplay, phone
   );
 }
 
+// Instagram / YouTube / Vimeo bağlantıları düz <video> ile oynamaz; gömülü oynatıcıya çevrilir.
+function videoEmbed(src: string): string | null {
+  const ig = /instagram\.com\/(reels?|p)\/([A-Za-z0-9_-]{5,})/.exec(src);
+  if (ig) return `https://www.instagram.com/${ig[1] === 'p' ? 'p' : 'reel'}/${ig[2]}/embed`;
+  const yt = /(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/.exec(src);
+  if (yt) return `https://www.youtube.com/embed/${yt[1]}`;
+  const vm = /vimeo\.com\/(?:video\/)?(\d+)/.exec(src);
+  if (vm) return `https://player.vimeo.com/video/${vm[1]}`;
+  return null;
+}
+
 function VideoItem({ src, poster }: { src: string; poster?: string }) {
+  const embed = videoEmbed(src);
+  if (embed) {
+    const tall = embed.includes('instagram.com');
+    return (
+      <div className="overflow-hidden rounded-xl border border-slate-800 bg-white">
+        <iframe
+          src={embed}
+          title="İlan videosu"
+          loading="lazy"
+          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+          allowFullScreen
+          className={`w-full border-0 ${tall ? 'aspect-[9/16] max-h-[80vh]' : 'aspect-video'}`}
+        />
+        {tall && (
+          <a href={src} target="_blank" rel="noreferrer" className="block bg-slate-900 py-2 text-center text-xs text-amber-400 underline">
+            Videoyu Instagram'da aç
+          </a>
+        )}
+      </div>
+    );
+  }
+  return <FileVideoItem src={src} poster={poster} />;
+}
+
+function FileVideoItem({ src, poster }: { src: string; poster?: string }) {
   const [error, setError] = useState(false);
   const [bufferingTooLong, setBufferingTooLong] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
