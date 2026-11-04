@@ -8,8 +8,8 @@ export const config = { runtime: 'edge' };
 
 const SITE = 'https://karasukocaali.com';
 const BRAND = 'Karasu Mertyapı';
-const MAIN_URL = 'https://llistmubnxxuqwwormkn.supabase.co';
-const MAIN_KEY = 'sb_publishable_L4PjqHZq78Q2N9O63Ogchw_4kqzHY6g';
+const MAIN_URL = 'https://jtguowhsagoihxdqqshf.supabase.co';
+const MAIN_KEY = 'sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0';
 const HIDDEN = ['passive', 'sold', 'draft'];
 const DISTRICTS = ['Karasu', 'Kocaali', 'Kaynarca', 'Ferizli', 'Sapanca', 'Serdivan', 'Adapazarı', 'Erenler', 'Akçakoca', 'Söğütlü'];
 const TYPE: Record<string, string> = { arsa: 'Arsa', ev: 'Ev / Villa', 'arsa-ev': 'Arsa + Ev' };

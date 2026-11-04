@@ -3,8 +3,8 @@
 export const config = { runtime: 'edge' };
 
 const SITE = 'https://karasukocaali.com';
-const MAIN_URL = 'https://llistmubnxxuqwwormkn.supabase.co';
-const MAIN_KEY = 'sb_publishable_L4PjqHZq78Q2N9O63Ogchw_4kqzHY6g';
+const MAIN_URL = 'https://jtguowhsagoihxdqqshf.supabase.co';
+const MAIN_KEY = 'sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0';
 const HIDDEN = ['passive', 'sold', 'draft'];
 const STATIC_PAGES = ['/', '/kampanya/kocaali-arsa', '/kampanya/arsa-anahtar-teslim-ev', '/kampanya/karasu-villa'];
 

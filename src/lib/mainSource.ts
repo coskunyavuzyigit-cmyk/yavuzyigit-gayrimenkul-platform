@@ -9,13 +9,13 @@ import { createClient } from '@supabase/supabase-js';
 import { supabase, type Listing } from '@/lib/supabase';
 import type { ParcelGeometry } from '@/lib/cesiumGoogle3DTiles';
 
-// The LIVE database of yavuzyigitgayrimenkul.com (its own build config calls
-// this the canonical backend). Note: the Vercel env of the old prime-estate
-// project points to a different, stale copy (qzfwecwavazcvoetwltb) — not used.
+// The LIVE database of yavuzyigitgayrimenkul.com (same backend its vite.config
+// pins as CANONICAL_BACKEND: jtguowhsagoihxdqqshf). The older Lovable Cloud copy
+// (llistmubnxxuqwwormkn) is no longer updated by the panel and must not be used.
 const MAIN_URL =
-  (import.meta.env.VITE_MAIN_SUPABASE_URL as string | undefined) ?? 'https://llistmubnxxuqwwormkn.supabase.co';
+  (import.meta.env.VITE_MAIN_SUPABASE_URL as string | undefined) ?? 'https://jtguowhsagoihxdqqshf.supabase.co';
 const MAIN_KEY =
-  (import.meta.env.VITE_MAIN_SUPABASE_KEY as string | undefined) ?? 'sb_publishable_L4PjqHZq78Q2N9O63Ogchw_4kqzHY6g';
+  (import.meta.env.VITE_MAIN_SUPABASE_KEY as string | undefined) ?? 'sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0';
 
 export const USE_MAIN_SOURCE = (import.meta.env.VITE_LISTING_SOURCE as string | undefined) !== 'local';
 
