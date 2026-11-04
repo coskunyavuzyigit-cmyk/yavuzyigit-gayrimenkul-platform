@@ -66,7 +66,7 @@ export default function CampaignHero({
   const openListing = () => navigate({ name: 'listing', id: listing ? listingKey(listing) : CAMPAIGN.slug });
 
   return (
-    <section className="relative isolate flex min-h-[calc(100svh-57px)] flex-col overflow-hidden">
+    <section className="relative isolate flex min-h-[52svh] flex-col overflow-hidden sm:min-h-[60svh]">
       {/* background: the house itself */}
       {playVideo ? (
         <video

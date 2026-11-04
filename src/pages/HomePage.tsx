@@ -140,7 +140,7 @@ export default function HomePage() {
       {/* ── HERO: one clear job — search ─────────────────────────── */}
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(800px_380px_at_75%_-10%,rgba(245,158,11,0.12),transparent),radial-gradient(500px_300px_at_0%_20%,rgba(16,185,129,0.07),transparent)]" />
-        <div className="mx-auto max-w-7xl px-4 pb-6 pt-8 sm:px-6 sm:pt-12 lg:px-8 lg:pb-10 lg:pt-16">
+        <div className="mx-auto max-w-7xl px-4 pb-4 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pb-6 lg:pt-10">
           <div className="grid gap-8 lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:gap-12">
             <div className="animate-float-in">
               <span className="badge border-amber-500/40 bg-amber-500/10 text-amber-400">
@@ -191,13 +191,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* ── ANAHTAR TESLİM — Mertyapı's core offer ───────────────── */}
-      <TurnkeySection
-        listings={listings}
-        whatsappPhone={settings.whatsapp_phone}
-        onShowCalculator={() => document.getElementById('hesaplayici')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-      />
 
       {/* ── RESULTS ──────────────────────────────────────────────── */}
       <section id="portfoy" className="mx-auto max-w-7xl scroll-mt-16 px-4 sm:px-6 lg:px-8" ref={resultsRef}>
@@ -321,6 +314,13 @@ export default function HomePage() {
           )}
         </div>
       </section>
+
+      {/* ── ANAHTAR TESLİM — Mertyapı's core offer (ilanların altında: ziyaretçi önce ilanları görsün) */}
+      <TurnkeySection
+        listings={listings}
+        whatsappPhone={settings.whatsapp_phone}
+        onShowCalculator={() => document.getElementById('hesaplayici')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      />
 
       {/* ── "We'll find it for you" ──────────────────────────────── */}
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
