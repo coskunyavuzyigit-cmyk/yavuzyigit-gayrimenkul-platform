@@ -40,7 +40,7 @@ ${urls.map((u) => `  <url><loc>${esc(u.loc)}</loc><lastmod>${u.lastmod}</lastmod
   return new Response(body, {
     headers: {
       'content-type': 'application/xml; charset=utf-8',
-      'cache-control': 'public, max-age=0, s-maxage=900, stale-while-revalidate=86400',
+      'cache-control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=600',
     },
   });
 }

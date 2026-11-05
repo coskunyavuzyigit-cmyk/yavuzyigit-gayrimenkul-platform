@@ -129,6 +129,10 @@ export default async function handler(request: Request): Promise<Response> {
   const t = texts(row);
   const slug = str(row.slug) || str(row.id);
   const canonical = `${SITE}/ilan/${encodeURIComponent(slug)}`;
+  // Old address (id or previous slug) → permanent redirect to the current slug.
+  if (key && key !== slug.replace(/[^A-Za-z0-9_\-çğıöşüÇĞİÖŞÜ]/g, '').slice(0, 200)) {
+    return Response.redirect(canonical, 301);
+  }
   const image = firstImage(row);
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(t.title)}</title>`);

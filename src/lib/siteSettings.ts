@@ -54,6 +54,9 @@ const FALLBACK: SiteSettings = {
 
 let cachedSettings: SiteSettings | null = null;
 let cachedSettingsRole: 'public' | 'admin' | null = null;
+// One shared request: Header, Footer and the maps all ask at once on page load.
+let inflight: Promise<SiteSettings> | null = null;
+let inflightRole: 'public' | 'admin' | null = null;
 const PUBLIC_COLUMNS = [
   'id', 'company_name', 'phone_display', 'phone_tel', 'whatsapp_phone',
   'whatsapp_default_message', 'google_maps_api_key', 'company_logo_url',
@@ -65,6 +68,23 @@ function emit(s: SiteSettings, role: 'public' | 'admin' = 'public') {
   cachedSettings = s;
   cachedSettingsRole = role;
   for (const l of listeners) l(s);
+}
+
+function loadSettings(isAdmin: boolean): Promise<SiteSettings> {
+  const role: 'public' | 'admin' = isAdmin ? 'admin' : 'public';
+  if (inflight && inflightRole === role) return inflight;
+  inflightRole = role;
+  inflight = (async () => {
+    const { data, error } = await supabase.from('site_settings').select(isAdmin ? '*' : PUBLIC_COLUMNS).maybeSingle();
+    if (error) throw new Error(error.message);
+    const merged = data ? { ...FALLBACK, ...(data as unknown as SiteSettings) } : FALLBACK;
+    emit(merged, role);
+    return merged;
+  })();
+  const mine = inflight;
+  const clear = () => { if (inflight === mine) { inflight = null; inflightRole = null; } };
+  mine.then(clear, clear);
+  return mine;
 }
 
 export function useSiteSettings(): { settings: SiteSettings; loading: boolean; error: string | null } {
@@ -86,17 +106,15 @@ export function useSiteSettings(): { settings: SiteSettings; loading: boolean; e
         }
         return;
       }
-      const query = supabase.from('site_settings').select(isAdmin ? '*' : PUBLIC_COLUMNS).maybeSingle();
-      const { data, error: err } = await query;
-      if (!active) return;
-      if (err) {
-        setError(err.message);
+      try {
+        await loadSettings(isAdmin);
+        if (!active) return;
         setLoading(false);
-        return;
+      } catch (e) {
+        if (!active) return;
+        setError(e instanceof Error ? e.message : String(e));
+        setLoading(false);
       }
-      const merged = data ? { ...FALLBACK, ...(data as unknown as SiteSettings) } : FALLBACK;
-      emit(merged, role);
-      setLoading(false);
     })();
     return () => {
       active = false;
@@ -112,10 +130,11 @@ export async function fetchSiteSettings(): Promise<SiteSettings> {
   const isAdmin = sessionData.session?.user?.app_metadata?.role === 'admin';
   const role: 'public' | 'admin' = isAdmin ? 'admin' : 'public';
   if (cachedSettings && cachedSettingsRole === role) return cachedSettings;
-  const { data } = await supabase.from('site_settings').select(isAdmin ? '*' : PUBLIC_COLUMNS).maybeSingle();
-  const merged = data ? { ...FALLBACK, ...(data as unknown as SiteSettings) } : FALLBACK;
-  emit(merged, role);
-  return merged;
+  try {
+    return await loadSettings(isAdmin);
+  } catch {
+    return FALLBACK;
+  }
 }
 
 export async function updateSiteSettings(input: SiteSettingsInput): Promise<void> {

@@ -1,5 +1,9 @@
 {
   "cleanUrls": false,
+  "redirects": [
+    { "source": "/ilan/sosyal-medya-satis-odakli-ilan-metni-aydogan-mahallesi-nde-p-ilan_1789895235253", "destination": "/ilan/kocaali-aydogan-291-m-proje-ruhsatli-imarli-arsa-ilan_1789895235253", "permanent": true },
+    { "source": "/ilan/1-761-m-imarli-kose-arsa-mup051zp", "destination": "/ilan/kocaali-gumusoluk-1-761-m-imarli-kose-arsa-mup051zp", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/sitemap.xml", "destination": "/api/sitemap" },
     { "source": "/ilan/:slug", "destination": "/api/ilan?slug=:slug" },
