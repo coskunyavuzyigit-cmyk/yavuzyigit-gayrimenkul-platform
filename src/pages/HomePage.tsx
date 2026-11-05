@@ -1,3 +1,4 @@
+import { optimizedImage } from '@/lib/img';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Building2, Phone, Sparkles, LayoutGrid, Map as MapIcon, SlidersHorizontal, X,
@@ -434,7 +435,7 @@ function HeroVisual({ listings, loading }: { listings: Listing[]; loading: boole
       onClick={() => navigate({ name: 'listing', id: listingKey(pick) })}
       className="group relative block aspect-[4/5] w-full overflow-hidden rounded-3xl border border-white/[0.08] text-left shadow-2xl"
     >
-      <img src={pick.cover_image} alt={pick.title} onError={() => setImgError(true)} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
+      <img src={optimizedImage(pick.cover_image, 828)} alt={pick.title} onError={() => setImgError(true)} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
       <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/10 to-transparent" />
       <div className="absolute inset-x-5 bottom-5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950">

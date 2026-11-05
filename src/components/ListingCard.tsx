@@ -1,3 +1,4 @@
+import { optimizedImage, optimizedSrcSet } from '@/lib/img';
 import {
   MapPin, Plane, Share2, Check, TrendingUp, Images, PlayCircle,
   ArrowUpRight, Building2, Sparkles, Loader2, Ruler, Landmark, Hash,
@@ -132,7 +133,9 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
         <div className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.04]">
           {photo && !imgError ? (
             <img
-              src={photo}
+              src={optimizedImage(photo, 640)}
+              srcSet={optimizedSrcSet(photo)}
+              sizes="(min-width: 1024px) 380px, (min-width: 640px) 45vw, 92vw"
               alt={listing.title}
               loading="lazy"
               decoding="async"
