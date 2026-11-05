@@ -110,7 +110,7 @@ def build_scenes(row):
     scenes = []
     # 1 kanca (ilk 3 saniye): bölge + ana özellik
     hook_screen = [place.upper(), f"{area} m² {kind.upper()}"] if area else [place.upper(), kind.upper()]
-    scenes.append({"say": f"{say_title}. Satılık.", "cap": f"{title} · Satılık", "big": hook_screen, "small": "SATILIK", "photo": 0})
+    scenes.append({"say": f"{say_title}. Satılık.", "cap": f"{title} · Satılık", "big": hook_screen, "small": "SATILIK", "photo": 0, "theme": "hook"})
     # 2 özellikler
     feats, feats_say = [], []
     if imar and len(imar) <= 40 and not re.search(r"garanti|hakediş", imar, re.I):
@@ -125,13 +125,13 @@ def build_scenes(row):
     elif infra:
         feats.append("Altyapı: var"); feats_say.append("Altyapı mevcut")
     if feats:
-        scenes.append({"say": ". ".join(feats_say) + ".", "cap": " · ".join(feats[:3]), "big": feats[:3], "small": "ÖZELLİKLER", "photo": 1})
+        scenes.append({"say": ". ".join(feats_say) + ".", "cap": " · ".join(feats[:3]), "big": feats[:3], "small": "ÖZELLİKLER", "photo": 1, "theme": "feat"})
     # 3 fiyat
     if price > 0:
-        scenes.append({"say": f"Fiyatı {speak_numbers(str(price))} lira.", "cap": f"Fiyat: {money(price)}", "big": [money(price)], "small": "FİYAT", "photo": 2})
+        scenes.append({"say": f"Fiyatı {speak_numbers(str(price))} lira.", "cap": f"Fiyat: {money(price)}", "big": [money(price)], "small": "FİYAT", "photo": 2, "theme": "price"})
     # 4 kapanış
     scenes.append({"say": f"Yerinde görmek ve detaylı bilgi için arayın. Yavuzyiğit Gayrimenkul. {PHONE_SPOKEN}.",
-                   "cap": "", "big": ["Yerinde görelim", PHONE_SHOW], "small": "YAVUZYİĞİT GAYRİMENKUL", "photo": 3, "cta": True})
+                   "cap": "", "big": ["Yerinde görelim", PHONE_SHOW], "small": "HEMEN ARAYIN", "photo": 3, "cta": True, "theme": "cta"})
     return scenes
 
 # ---------- görsel ----------
@@ -149,39 +149,88 @@ def wrap(draw, text, font, maxw):
     if cur: lines.append(cur)
     return lines
 
+THEMES = {"hook": (255, 138, 0), "feat": (0, 190, 165), "price": (34, 197, 94), "cta": (37, 211, 102)}
+
+def pill(d, xy, fill, r=44):
+    d.rounded_rectangle(xy, r, fill=fill)
+
 def overlay_png(scene, path, brand):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
+    acc = THEMES.get(scene.get("theme"), (255, 138, 0))
     # üst-alt karartma
     for y in range(H):
-        a_top = max(0, int(190 * (1 - y / 520))) if y < 520 else 0
-        a_bot = max(0, int(245 * ((y - 880) / 1040))) if y > 880 else 0
+        a_top = max(0, int(170 * (1 - y / 460))) if y < 460 else 0
+        a_bot = max(0, int(240 * ((y - 820) / 1100))) if y > 820 else 0
         a = max(a_top, a_bot)
-        if a: d.line([(0, y), (W, y)], fill=(8, 12, 20, a))
-    # marka şeridi
+        if a: d.line([(0, y), (W, y)], fill=(6, 10, 22, a))
+    # marka etiketi
     f_s = ImageFont.truetype(FONT_B, 40)
-    d.rounded_rectangle([60, 70, 60 + d.textlength(brand, font=f_s) + 56, 150], 40, fill=(245, 166, 35, 255))
-    d.text((88, 88), brand, font=f_s, fill=(20, 20, 20, 255))
-    # küçük etiket
-    f_t = ImageFont.truetype(FONT_B, 46)
-    d.text((70, 1010), scene["small"], font=f_t, fill=(245, 166, 35, 255))
-    # ana metin
-    y = 1090
-    for i, line in enumerate(scene["big"]):
-        size = 92 if i == 0 else 78
-        f = ImageFont.truetype(FONT_B, size)
-        for sub in wrap(d, line, f, W - 140):
-            d.text((70 + 3, y + 3), sub, font=f, fill=(0, 0, 0, 200))
-            d.text((70, y), sub, font=f, fill=(255, 255, 255, 255))
-            y += size + 14
-        y += 8
-    # altyazı (söylenen cümle)
-    f_c = ImageFont.truetype(FONT_R, 40)
+    bw = d.textlength(brand, font=f_s) + 140
+    pill(d, [56, 64, 56 + bw, 144], (255, 255, 255, 245), 40)
+    d.ellipse([78, 88, 108, 118], fill=acc)
+    d.text((124, 84), brand, font=f_s, fill=(18, 24, 38, 255))
+    y = 1010
+    # etiket şeridi (kırmızı SATILIK / renkli)
+    tag = scene["small"]
+    f_t = ImageFont.truetype(FONT_B, 44)
+    tag_col = (225, 29, 72) if tag == "SATILIK" else acc
+    tw = d.textlength(tag, font=f_t) + 56
+    pill(d, [64, y, 64 + tw, y + 76], tag_col, 38)
+    d.text((92, y + 12), tag, font=f_t, fill=(255, 255, 255, 255))
+    y += 110
+    big = scene["big"]
+    th = scene.get("theme")
+    if th == "feat":
+        f = ImageFont.truetype(FONT_B, 62)
+        for line in big:
+            tw_ = d.textlength(line, font=f) + 150
+            pill(d, [64, y, 64 + tw_, y + 104], (acc[0], acc[1], acc[2], 235), 52)
+            cx, cy = 118, y + 52          # onay işareti
+            d.ellipse([cx - 28, cy - 28, cx + 28, cy + 28], fill=(255, 255, 255, 255))
+            d.line([(cx - 13, cy + 1), (cx - 3, cy + 12), (cx + 14, cy - 11)], fill=acc, width=9, joint="curve")
+            d.text((170, y + 16), line, font=f, fill=(255, 255, 255, 255))
+            y += 124
+    elif th == "price":
+        f = ImageFont.truetype(FONT_B, 124)
+        txt = big[0]
+        tw_ = d.textlength(txt, font=f) + 90
+        pill(d, [64, y, 64 + tw_, y + 190], (acc[0], acc[1], acc[2], 245), 60)
+        d.text((64 + 45, y + 24), txt, font=f, fill=(255, 255, 255, 255))
+        y += 230
+    elif th == "cta":
+        f1 = ImageFont.truetype(FONT_B, 84)
+        d.text((64 + 3, y + 3), big[0], font=f1, fill=(0, 0, 0, 200)); d.text((64, y), big[0], font=f1, fill=(255, 255, 255, 255))
+        y += 130
+        f2 = ImageFont.truetype(FONT_B, 80)
+        tw_ = d.textlength(big[1], font=f2) + 190
+        pill(d, [64, y, 64 + tw_, y + 160], (acc[0], acc[1], acc[2], 255), 80)
+        cx, cy = 150, y + 80                # telefon simgesi (yuvarlak + ahize)
+        d.ellipse([cx - 40, cy - 40, cx + 40, cy + 40], fill=(255, 255, 255, 255))
+        d.line([(cx - 16, cy - 16), (cx - 16, cy + 8), (cx + 6, cy + 16), (cx + 18, cy + 16)], fill=acc, width=12, joint="curve")
+        d.text((210, y + 34), big[1], font=f2, fill=(255, 255, 255, 255))
+        y += 190
+        f3 = ImageFont.truetype(FONT_B, 46)
+        d.text((68, y + 10), "Arayın ya da WhatsApp'tan yazın", font=f3, fill=(255, 226, 120, 255))
+    else:  # kanca: renkli ana başlık
+        for i, line in enumerate(big):
+            size = 104 if i == 0 else 84
+            f = ImageFont.truetype(FONT_B, size)
+            col = (255, 255, 255, 255) if i == 0 else (acc[0], acc[1], acc[2], 255)
+            for sub in wrap(d, line, f, W - 130):
+                d.text((64 + 4, y + 4), sub, font=f, fill=(0, 0, 0, 210))
+                d.text((64, y), sub, font=f, fill=col)
+                y += size + 12
+            y += 6
+        d.rounded_rectangle([64, y + 6, 64 + 220, y + 20], 7, fill=acc)
+    # altyazı
     cap = scene.get("cap", scene["say"]).rstrip(".")
-    if len(cap) > 120: cap = cap[:117].rsplit(" ", 1)[0] + "…"
-    ly = 1740
-    for sub in wrap(d, cap, f_c, W - 140)[:3]:
-        d.text((70, ly), sub, font=f_c, fill=(235, 235, 235, 255)); ly += 52
+    if cap:
+        f_c = ImageFont.truetype(FONT_R, 40)
+        if len(cap) > 120: cap = cap[:117].rsplit(" ", 1)[0] + "…"
+        ly = 1750
+        for sub in wrap(d, cap, f_c, W - 140)[:3]:
+            d.text((64, ly), sub, font=f_c, fill=(240, 240, 240, 255)); ly += 52
     im.save(path)
 
 def cta_background(img):
@@ -260,14 +309,16 @@ def main():
         n = int(d * FPS)
         clip = os.path.join(work, f"c{i}.mp4")
         if sc.get("cta"):
-            fil = "[0:v]scale=1080:1920,setsar=1[bg];[bg][1:v]overlay=0:0,format=yuv420p[v]"
-            cmd = ["ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS), "-t", f"{d:.2f}", "-i", bgp, "-i", ovp,
+            fil = ("[0:v]scale=1080:1920,setsar=1[bg];[1:v]format=rgba,fade=t=in:st=0.05:d=0.45:alpha=1[ov];"
+                   "[bg][ov]overlay=x=0:y='if(lt(t,0.5),(0.5-t)*120,0)':eof_action=repeat,format=yuv420p[v]")
+            cmd = ["ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS), "-t", f"{d:.2f}", "-i", bgp, "-loop", "1", "-framerate", str(FPS), "-i", ovp,
                    "-filter_complex", fil, "-map", "[v]", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", clip]
         else:
             zoom = "min(zoom+0.0007,1.18)" if i % 2 == 0 else "if(eq(on,1),1.18,max(zoom-0.0007,1.0))"
             fil = (f"[0:v]zoompan=z='{zoom}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={n}:s=1080x1920:fps={FPS}[bg];"
-                   "[bg][1:v]overlay=0:0,format=yuv420p[v]")
-            cmd = ["ffmpeg", "-y", "-i", bgp, "-i", ovp, "-filter_complex", fil, "-map", "[v]",
+                   "[1:v]format=rgba,fade=t=in:st=0.05:d=0.45:alpha=1[ov];"
+                   "[bg][ov]overlay=x=0:y='if(lt(t,0.5),(0.5-t)*120,0)':eof_action=repeat,format=yuv420p[v]")
+            cmd = ["ffmpeg", "-y", "-i", bgp, "-loop", "1", "-framerate", str(FPS), "-i", ovp, "-filter_complex", fil, "-map", "[v]",
                    "-t", f"{d:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", clip]
         run(cmd); clips.append(clip)
         # sese sessiz pay ekle
