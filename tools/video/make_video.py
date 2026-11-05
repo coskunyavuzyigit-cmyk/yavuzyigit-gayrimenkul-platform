@@ -112,8 +112,17 @@ def build_scenes(row):
     hook_screen = [place.upper(), f"{area} m² {kind.upper()}"] if area else [place.upper(), kind.upper()]
     say_place = speak_numbers(tr_lower(place))
     say_area = speak_numbers(area) if area else ""
-    hook_say = (f"Dikkat! {say_place} bölgesinde, {say_area} metrekare {kind} satılık! Böyle bir fırsatı kaçırmayın, sonuna kadar izleyin."
-                if area else f"Dikkat! {say_place} bölgesinde {kind} satılık! Böyle bir fırsatı kaçırmayın, sonuna kadar izleyin.")
+    say_price = speak_numbers(str(price)) if price else ""
+    size = f"{say_area} metrekare {kind}" if area else kind
+    HOOKS = [
+        f"Dikkat! {say_place} bölgesinde {size} arıyorsanız, bu videoyu sonuna kadar izleyin!",
+        f"{say_place} bölgesinde {size}, satılık! Böyle bir fırsat çok sık çıkmaz, kaçırmayın!",
+        f"Yatırım için yer mi arıyorsunuz? {say_place} bölgesinde {size} sizi bekliyor!",
+        f"Bir dakika, kaydırmayın! {say_place} bölgesinde {size} satılık!",
+        f"Doğru yeri mi arıyorsunuz? {say_place} bölgesindeki bu {size} tam size göre olabilir!",
+    ]
+    h = sum(ord(c) for c in str(row.get("id")))
+    hook_say = HOOKS[h % len(HOOKS)]
     scenes.append({"say": hook_say, "cap": f"{title} · Satılık", "big": hook_screen, "small": "SATILIK", "photo": 0, "theme": "hook"})
     # 2 özellikler
     feats, feats_say = [], []
@@ -121,7 +130,7 @@ def build_scenes(row):
         if tr_lower(imar) in ("imarlı", "imarli"):
             feats.append("İmarlı"); feats_say.append("İmarlı")
         else:
-            feats.append(f"İmar: {imar}"); feats_say.append(f"İmar durumu {speak_numbers(tr_lower(imar))}")
+            feats.append(f"İmar: {imar}"); feats_say.append("İmar durumu " + speak_numbers(tr_lower(imar).replace("%", "yüzde ")))
     if sea and not re.search(r"dakika", sea, re.I):
         feats.append(f"Denize: {tr_lower(sea)}"); feats_say.append("Denize " + speak_numbers(tr_lower(sea)).replace(" km", " kilometre").replace(" m", " metre") if False else "Denize " + re.sub(r"\bkm\b", "kilometre", speak_numbers(tr_lower(sea))))
     if infra and len(infra) <= 60 and infra.lower() not in ("var", "var bağlı"):
@@ -132,9 +141,9 @@ def build_scenes(row):
         scenes.append({"say": "Gelelim özelliklerine. " + ". ".join(feats_say) + ". Hem yaşamak hem değerlendirmek isteyenler için dikkat çekici bir seçenek.", "cap": " · ".join(feats[:3]), "big": feats[:3], "small": "ÖZELLİKLER", "photo": 1, "theme": "feat"})
     # 3 fiyat
     if price > 0:
-        scenes.append({"say": f"Peki fiyatı ne kadar? {speak_numbers(str(price))} lira.", "cap": f"Fiyat: {money(price)}", "big": [money(price)], "small": "FİYAT", "photo": 2, "theme": "price"})
+        scenes.append({"say": [f"Peki fiyatı ne kadar? Sadece {speak_numbers(str(price))} lira!", f"Fiyatı mı? {speak_numbers(str(price))} lira. Kaçırmayın!", f"Ve fiyat: {speak_numbers(str(price))} lira. Şimdi arayın, fırsat varken görün!"][h % 3], "cap": f"Fiyat: {money(price)}", "big": [money(price)], "small": "FİYAT", "photo": 2, "theme": "price"})
     # 4 kapanış
-    scenes.append({"say": f"Hemen arayın ya da WhatsApp'tan yazın, yerinde birlikte gezelim. Yavuzyiğit Gayrimenkul. {PHONE_SPOKEN}. Tekrar ediyorum, {PHONE_SPOKEN}.",
+    scenes.append({"say": f"Yerinde birlikte gezelim, sorularınızı cevaplayalım. Hemen arayın ya da WhatsApp'tan yazın. Yavuzyiğit Gayrimenkul. {PHONE_SPOKEN}. Tekrar ediyorum, {PHONE_SPOKEN}.",
                    "cap": "", "big": ["Yerinde görelim", PHONE_SHOW], "small": "HEMEN ARAYIN", "photo": 3, "cta": True, "theme": "cta"})
     return scenes
 
