@@ -123,7 +123,7 @@ def build_scenes(row):
         else:
             feats.append(f"İmar: {imar}"); feats_say.append(f"İmar durumu {speak_numbers(tr_lower(imar))}")
     if sea and not re.search(r"dakika", sea, re.I):
-        feats.append(f"Denize: {tr_lower(sea)}"); feats_say.append(f"Denize {speak_numbers(tr_lower(sea))}")
+        feats.append(f"Denize: {tr_lower(sea)}"); feats_say.append("Denize " + speak_numbers(tr_lower(sea)).replace(" km", " kilometre").replace(" m", " metre") if False else "Denize " + re.sub(r"\bkm\b", "kilometre", speak_numbers(tr_lower(sea))))
     if infra and len(infra) <= 60 and infra.lower() not in ("var", "var bağlı"):
         feats.append(infra); feats_say.append(speak_numbers(tr_lower(infra)))
     elif infra:
