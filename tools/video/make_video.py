@@ -110,7 +110,11 @@ def build_scenes(row):
     scenes = []
     # 1 kanca (ilk 3 saniye): bölge + ana özellik
     hook_screen = [place.upper(), f"{area} m² {kind.upper()}"] if area else [place.upper(), kind.upper()]
-    scenes.append({"say": f"{say_title}. Satılık.", "cap": f"{title} · Satılık", "big": hook_screen, "small": "SATILIK", "photo": 0, "theme": "hook"})
+    say_place = speak_numbers(tr_lower(place))
+    say_area = speak_numbers(area) if area else ""
+    hook_say = (f"Dikkat! {say_place} bölgesinde, {say_area} metrekare {kind} satılık! Böyle bir fırsatı kaçırmayın, sonuna kadar izleyin."
+                if area else f"Dikkat! {say_place} bölgesinde {kind} satılık! Böyle bir fırsatı kaçırmayın, sonuna kadar izleyin.")
+    scenes.append({"say": hook_say, "cap": f"{title} · Satılık", "big": hook_screen, "small": "SATILIK", "photo": 0, "theme": "hook"})
     # 2 özellikler
     feats, feats_say = [], []
     if imar and len(imar) <= 40 and not re.search(r"garanti|hakediş", imar, re.I):
@@ -125,12 +129,12 @@ def build_scenes(row):
     elif infra:
         feats.append("Altyapı: var"); feats_say.append("Altyapı mevcut")
     if feats:
-        scenes.append({"say": ". ".join(feats_say) + ".", "cap": " · ".join(feats[:3]), "big": feats[:3], "small": "ÖZELLİKLER", "photo": 1, "theme": "feat"})
+        scenes.append({"say": "Gelelim özelliklerine. " + ". ".join(feats_say) + ". Hem yaşamak hem değerlendirmek isteyenler için dikkat çekici bir seçenek.", "cap": " · ".join(feats[:3]), "big": feats[:3], "small": "ÖZELLİKLER", "photo": 1, "theme": "feat"})
     # 3 fiyat
     if price > 0:
-        scenes.append({"say": f"Fiyatı {speak_numbers(str(price))} lira.", "cap": f"Fiyat: {money(price)}", "big": [money(price)], "small": "FİYAT", "photo": 2, "theme": "price"})
+        scenes.append({"say": f"Peki fiyatı ne kadar? {speak_numbers(str(price))} lira.", "cap": f"Fiyat: {money(price)}", "big": [money(price)], "small": "FİYAT", "photo": 2, "theme": "price"})
     # 4 kapanış
-    scenes.append({"say": f"Yerinde görmek ve detaylı bilgi için arayın. Yavuzyiğit Gayrimenkul. {PHONE_SPOKEN}.",
+    scenes.append({"say": f"Hemen arayın ya da WhatsApp'tan yazın, yerinde birlikte gezelim. Yavuzyiğit Gayrimenkul. {PHONE_SPOKEN}. Tekrar ediyorum, {PHONE_SPOKEN}.",
                    "cap": "", "big": ["Yerinde görelim", PHONE_SHOW], "small": "HEMEN ARAYIN", "photo": 3, "cta": True, "theme": "cta"})
     return scenes
 
@@ -238,7 +242,25 @@ def cta_background(img):
     return Image.blend(bg, Image.new("RGB", (W, H), (8, 12, 20)), 0.55)
 
 # ---------- ses ----------
+TTS_URL = os.environ.get("TTS_URL", "https://yavuzyigit.app.n8n.cloud/webhook/ses-ornek-q7k3m9x2v4")
+
+def tts_openai(text, voice, path):
+    q = urllib.parse.urlencode({"voice": voice, "text": text})
+    last = None
+    for _ in range(3):
+        try:
+            req = urllib.request.Request(f"{TTS_URL}?{q}", headers=UA)
+            with urllib.request.urlopen(req, timeout=120) as r:
+                data = r.read()
+            if len(data) < 2000: raise RuntimeError("ses boş geldi")
+            open(path, "wb").write(data); return
+        except Exception as e:
+            last = e
+    sys.exit(f"OpenAI sesi alınamadı: {last}")
+
 async def tts(text, voice, path, rate):
+    if voice.startswith("openai-"):
+        return tts_openai(text, voice[7:], path)
     import edge_tts
     await edge_tts.Communicate(text, voice, rate=rate).save(path)
 

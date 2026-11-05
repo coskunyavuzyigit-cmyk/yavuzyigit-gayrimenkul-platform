@@ -5,13 +5,17 @@ on:
       listing_id:
         description: "İlan kimliği"
         required: true
+      voices:
+        description: "Sesler (JSON liste)"
+        required: false
+        default: '["tr-TR-AhmetNeural","tr-TR-EmelNeural"]'
 jobs:
   render:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        voice: [tr-TR-AhmetNeural, tr-TR-EmelNeural]
+        voice: ${{ fromJSON(inputs.voices) }}
     steps:
       - uses: actions/checkout@v4
       - name: Araçlar
