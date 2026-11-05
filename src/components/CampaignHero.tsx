@@ -38,21 +38,24 @@ export default function CampaignHero({
   );
   const poster = listing?.cover_image || CAMPAIGN.poster;
   const video = listing?.gallery_videos?.[0] || CAMPAIGN.video;
-  // The cover photo shows first; the video starts only after the page has
-  // finished loading, so it does not compete with the page itself. Skipped
-  // for visitors who asked to save data.
+  // The cover photo shows first; the video starts only after the visitor
+  // interacts with the page (touch, scroll, mouse, key), so it never competes
+  // with loading. Skipped for visitors who asked to save data. If the video
+  // file cannot be loaded, the photo simply stays.
   const [playVideo, setPlayVideo] = useState(false);
+  const [videoFailed, setVideoFailed] = useState(false);
   useEffect(() => {
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     if (conn?.saveData) return;
+    const events = ['pointerdown', 'touchstart', 'scroll', 'keydown', 'mousemove'] as const;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const start = () => {
-      timer = setTimeout(() => setPlayVideo(true), 1200);
+      events.forEach((e) => window.removeEventListener(e, start));
+      timer = setTimeout(() => setPlayVideo(true), 400);
     };
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start, { once: true });
+    events.forEach((e) => window.addEventListener(e, start, { once: true, passive: true }));
     return () => {
-      window.removeEventListener('load', start);
+      events.forEach((e) => window.removeEventListener(e, start));
       if (timer) clearTimeout(timer);
     };
   }, []);
@@ -69,7 +72,7 @@ export default function CampaignHero({
   return (
     <section className="relative isolate flex min-h-[52svh] flex-col overflow-hidden sm:min-h-[60svh]">
       {/* background: the house itself */}
-      {playVideo ? (
+      {playVideo && !videoFailed ? (
         <video
           className="absolute inset-0 -z-20 h-full w-full object-cover"
           src={video}
@@ -79,6 +82,7 @@ export default function CampaignHero({
           loop
           playsInline
           preload="none"
+          onError={() => setVideoFailed(true)}
           aria-hidden="true"
         />
       ) : (
