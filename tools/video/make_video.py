@@ -110,7 +110,7 @@ def build_scenes(row):
     scenes = []
     # 1 kanca (ilk 3 saniye): bölge + ana özellik
     hook_screen = [place.upper(), f"{area} m² {kind.upper()}"] if area else [place.upper(), kind.upper()]
-    scenes.append({"say": f"{say_title}. Satılık.", "big": hook_screen, "small": "SATILIK", "photo": 0})
+    scenes.append({"say": f"{say_title}. Satılık.", "cap": f"{title} · Satılık", "big": hook_screen, "small": "SATILIK", "photo": 0})
     # 2 özellikler
     feats, feats_say = [], []
     if imar and len(imar) <= 40 and not re.search(r"garanti|hakediş", imar, re.I):
@@ -125,13 +125,13 @@ def build_scenes(row):
     elif infra:
         feats.append("Altyapı: var"); feats_say.append("Altyapı mevcut")
     if feats:
-        scenes.append({"say": ". ".join(feats_say) + ".", "big": feats[:3], "small": "ÖZELLİKLER", "photo": 1})
+        scenes.append({"say": ". ".join(feats_say) + ".", "cap": " · ".join(feats[:3]), "big": feats[:3], "small": "ÖZELLİKLER", "photo": 1})
     # 3 fiyat
     if price > 0:
-        scenes.append({"say": f"Fiyatı {speak_numbers(str(price))} lira.", "big": [money(price)], "small": "FİYAT", "photo": 2})
+        scenes.append({"say": f"Fiyatı {speak_numbers(str(price))} lira.", "cap": f"Fiyat: {money(price)}", "big": [money(price)], "small": "FİYAT", "photo": 2})
     # 4 kapanış
     scenes.append({"say": f"Yerinde görmek ve detaylı bilgi için arayın. Yavuzyiğit Gayrimenkul. {PHONE_SPOKEN}.",
-                   "big": ["Yerinde görelim", PHONE_SHOW], "small": "YAVUZYİĞİT GAYRİMENKUL", "photo": 3, "cta": True})
+                   "cap": "", "big": ["Yerinde görelim", PHONE_SHOW], "small": "YAVUZYİĞİT GAYRİMENKUL", "photo": 3, "cta": True})
     return scenes
 
 # ---------- görsel ----------
@@ -155,7 +155,7 @@ def overlay_png(scene, path, brand):
     # üst-alt karartma
     for y in range(H):
         a_top = max(0, int(190 * (1 - y / 520))) if y < 520 else 0
-        a_bot = max(0, int(235 * ((y - 1000) / 920))) if y > 1000 else 0
+        a_bot = max(0, int(245 * ((y - 880) / 1040))) if y > 880 else 0
         a = max(a_top, a_bot)
         if a: d.line([(0, y), (W, y)], fill=(8, 12, 20, a))
     # marka şeridi
@@ -177,7 +177,7 @@ def overlay_png(scene, path, brand):
         y += 8
     # altyazı (söylenen cümle)
     f_c = ImageFont.truetype(FONT_R, 40)
-    cap = scene["say"].rstrip(".")
+    cap = scene.get("cap", scene["say"]).rstrip(".")
     if len(cap) > 120: cap = cap[:117].rsplit(" ", 1)[0] + "…"
     ly = 1740
     for sub in wrap(d, cap, f_c, W - 140)[:3]:
