@@ -8,6 +8,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v4
       - name: Araçlar
@@ -41,6 +42,11 @@ jobs:
           json.dump({"tarih": "$TARIH", "ilan_id": "$ID", "uretim": "${{ github.run_id }}", "aciklama": cap},
                     open("dal/gunluk/son/meta.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
           PY
+          JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+          for F in video.mp4 meta.json; do
+            curl -sS --fail -X POST -H "Authorization: Bearer $JETON" --data-binary "@dal/gunluk/son/$F" \
+              "https://jtguowhsagoihxdqqshf.supabase.co/functions/v1/gunluk-yukle?dosya=$F"
+          done
           cd dal
           git add -A
           git commit -m "Günlük video: ${ID} (${TARIH})"
