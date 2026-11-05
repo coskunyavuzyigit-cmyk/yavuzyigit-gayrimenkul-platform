@@ -1,5 +1,5 @@
 name: gunluk-video-gorsel
-# Elle çalıştırılır: tools/gorsel klasöründeki ilan görsellerini (JPEG) Supabase deposuna yükler.
+# Elle çalıştırılır: tools/gorsel klasöründeki ilan görsellerini (JPEG) ve klipleri (MP4) Supabase deposuna yükler.
 on:
   workflow_dispatch:
 permissions:
@@ -13,7 +13,7 @@ jobs:
       - name: Görselleri yükle
         run: |
           JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
-          for F in tools/gorsel/gorsel-*.jpg; do
+          for F in tools/gorsel/gorsel-*.jpg tools/gorsel/klip-*.mp4; do
             N=$(basename "$F")
             curl -sS --fail -X POST -H "Authorization: Bearer $JETON" --data-binary "@$F" \
               "https://jtguowhsagoihxdqqshf.supabase.co/functions/v1/gunluk-yukle?dosya=$N"
