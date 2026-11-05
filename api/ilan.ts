@@ -117,6 +117,16 @@ export default async function handler(request: Request): Promise<Response> {
         const rows = (await r.json()) as Row[];
         row = rows[0] ?? null;
       }
+      // Renamed listing: the old slug ends with the same id token, so find it by that.
+      const tail = key.match(/-(ilan_\d+|\d{6})$/)?.[1];
+      if (!row && tail) {
+        const q2 = new URL(`${MAIN_URL}/rest/v1/listings`);
+        q2.searchParams.set('select', q.searchParams.get('select') ?? '*');
+        q2.searchParams.set('slug', `like.*-${tail}`);
+        q2.searchParams.set('limit', '1');
+        const r2 = await fetch(q2, { headers: { apikey: MAIN_KEY, accept: 'application/json' } });
+        if (r2.ok) row = ((await r2.json()) as Row[])[0] ?? null;
+      }
     } catch { /* show the generic page */ }
   }
 
