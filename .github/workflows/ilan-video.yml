@@ -1,0 +1,33 @@
+name: ilan-video
+on:
+  workflow_dispatch:
+    inputs:
+      listing_id:
+        description: "İlan kimliği"
+        required: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        voice: [tr-TR-AhmetNeural, tr-TR-EmelNeural]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Araçlar
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+          pip install edge-tts pillow
+      - name: Video üret
+        env:
+          LISTING_ID: ${{ inputs.listing_id }}
+          VOICE: ${{ matrix.voice }}
+        run: python tools/video/make_video.py --id "$LISTING_ID" --voice "$VOICE" --out out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ matrix.voice }}
+          path: |
+            out/*.mp4
+            out/*.txt
+            out/*.json
