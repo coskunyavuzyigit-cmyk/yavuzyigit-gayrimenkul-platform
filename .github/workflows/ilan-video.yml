@@ -52,7 +52,7 @@ jobs:
           git clone --depth 1 --branch video-ciktilari "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" dal 2>/dev/null || {
             git init dal && cd dal && git checkout -b video-ciktilari && git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" && cd ..; }
           mkdir -p "dal/${LISTING_ID}_${RUN_ID}"
-          cp gelen/*/* "dal/${LISTING_ID}_${RUN_ID}/"
+          for f in gelen/*/*; do cp -n "$f" "dal/${LISTING_ID}_${RUN_ID}/" || true; done
           cd dal
           git add -A
           git commit -m "Video çıktıları: ${LISTING_ID}"
