@@ -310,14 +310,14 @@ def main():
         clip = os.path.join(work, f"c{i}.mp4")
         if sc.get("cta"):
             fil = ("[0:v]scale=1080:1920,setsar=1[bg];[1:v]format=rgba,fade=t=in:st=0.05:d=0.45:alpha=1[ov];"
-                   "[bg][ov]overlay=x=0:y='if(lt(t,0.5),(0.5-t)*120,0)':eof_action=repeat,format=yuv420p[v]")
+                   "[bg][ov]overlay=x=0:y='if(lt(t,0.5),(0.5-t)*120,0)':shortest=1,format=yuv420p[v]")
             cmd = ["ffmpeg", "-y", "-loop", "1", "-framerate", str(FPS), "-t", f"{d:.2f}", "-i", bgp, "-loop", "1", "-framerate", str(FPS), "-i", ovp,
                    "-filter_complex", fil, "-map", "[v]", "-r", str(FPS), "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", clip]
         else:
             zoom = "min(zoom+0.0007,1.18)" if i % 2 == 0 else "if(eq(on,1),1.18,max(zoom-0.0007,1.0))"
             fil = (f"[0:v]zoompan=z='{zoom}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={n}:s=1080x1920:fps={FPS}[bg];"
                    "[1:v]format=rgba,fade=t=in:st=0.05:d=0.45:alpha=1[ov];"
-                   "[bg][ov]overlay=x=0:y='if(lt(t,0.5),(0.5-t)*120,0)':eof_action=repeat,format=yuv420p[v]")
+                   "[bg][ov]overlay=x=0:y='if(lt(t,0.5),(0.5-t)*120,0)':shortest=1,format=yuv420p[v]")
             cmd = ["ffmpeg", "-y", "-i", bgp, "-loop", "1", "-framerate", str(FPS), "-i", ovp, "-filter_complex", fil, "-map", "[v]",
                    "-t", f"{d:.2f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", clip]
         run(cmd); clips.append(clip)
