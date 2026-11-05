@@ -88,6 +88,7 @@ export default function ConstructionCostCalculator({ whatsappPhone = '9053262761
             Yapı Tipi
           </label>
           <select
+            aria-label="Yapı tipi"
             className="input-field mt-2"
             value={buildingType}
             onChange={(e) => { setBuildingType(Number(e.target.value)); setQuality(0); }}
@@ -111,6 +112,7 @@ export default function ConstructionCostCalculator({ whatsappPhone = '9053262761
           </div>
           <input
             type="range"
+            aria-label="Toplam kapalı inşaat alanı (m²)"
             min={100}
             max={2000}
             step={10}
@@ -131,6 +133,7 @@ export default function ConstructionCostCalculator({ whatsappPhone = '9053262761
             İnşaat Kalitesi / Sınıfı
           </label>
           <select
+            aria-label="İnşaat kalitesi"
             className="input-field mt-2"
             value={quality}
             onChange={(e) => setQuality(Number(e.target.value))}

@@ -4,6 +4,7 @@ import type { Listing } from '@/lib/supabase';
 import { formatTRY, whatsappUrl } from '@/lib/format';
 import { navigate, listingKey } from '@/lib/router';
 import { BRAND_NAME } from '@/lib/brand';
+import { optimizedImage, optimizedSrcSet } from '@/lib/img';
 
 // Full-screen campaign at the very top of the homepage:
 // "Önce iş, sonra ödeme" — the Kocaali Kozluk house as the example package.
@@ -18,7 +19,7 @@ const CAMPAIGN = {
   installments: 6,
   months: 6,
   // Fallback media (same files the listing uses) so the hero is ready before data loads.
-  poster: 'https://yavuzyigitgayrimenkul.com/api/public/medya/ig/18436459519182569.jpg',
+  poster: 'https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18436459519182569/1793743593833-v1og6n.jpg',
   video: 'https://yavuzyigitgayrimenkul.com/api/public/medya/ig/DfCqkWlAasj.mp4',
 };
 
@@ -72,7 +73,7 @@ export default function CampaignHero({
         <video
           className="absolute inset-0 -z-20 h-full w-full object-cover"
           src={video}
-          poster={poster}
+          poster={optimizedImage(poster, 828)}
           autoPlay
           muted
           loop
@@ -83,10 +84,13 @@ export default function CampaignHero({
       ) : (
         <img
           className="absolute inset-0 -z-20 h-full w-full object-cover"
-          src={poster}
+          src={optimizedImage(poster, 828)}
+          srcSet={optimizedSrcSet(poster)}
+          sizes="100vw"
           alt=""
           aria-hidden="true"
           loading="eager"
+          {...{ fetchpriority: 'high' }}
         />
       )}
       {/* shade only the bottom where the text sits; the top stays clear for the video */}

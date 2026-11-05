@@ -135,6 +135,7 @@ export default function HomePage() {
     <div className="min-h-screen pb-20 md:pb-0">
       <Header route={{ name: 'home' }} />
 
+      <main id="icerik">
       {/* ── KAMPANYA: full screen, first thing visitors see ──────── */}
       <CampaignHero listings={listings} whatsappPhone={settings.whatsapp_phone} onSeeListings={scrollToResults} />
 
@@ -163,11 +164,11 @@ export default function HomePage() {
                 <div className="-mx-4 mt-4 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
                   <div className="flex w-max gap-2 sm:w-auto sm:flex-wrap">
                     <Chip active={!filters.district} onClick={() => setFilters((f) => ({ ...f, district: '' }))}>
-                      Tümü <span className="opacity-60">{listings.length}</span>
+                      Tümü <span className="opacity-80">{listings.length}</span>
                     </Chip>
                     {districts.map(([d, n]) => (
                       <Chip key={d} active={filters.district === d} onClick={() => { pickDistrict(d); }}>
-                        {d} <span className="opacity-60">{n}</span>
+                        {d} <span className="opacity-80">{n}</span>
                       </Chip>
                     ))}
                   </div>
@@ -212,6 +213,7 @@ export default function HomePage() {
                   ? 'border-amber-400/50 bg-amber-400/10 text-amber-300'
                   : 'border-slate-700 bg-slate-800/60 text-slate-200 hover:border-slate-600'}`}
               aria-expanded={showFilters}
+              aria-label="Filtre"
             >
               <SlidersHorizontal className="h-4 w-4" />
               <span className="hidden sm:inline">Filtre</span>
@@ -372,6 +374,8 @@ export default function HomePage() {
         </div>
       </section>
 
+      </main>
+
       <Footer />
 
       {/* ── Mobile contact bar ───────────────────────────────────── */}
@@ -404,6 +408,7 @@ function ViewBtn({ active, onClick, label, children }: { active: boolean; onClic
   return (
     <button
       role="tab"
+      aria-label={label}
       aria-selected={active}
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-[10px] px-2.5 text-xs font-semibold transition ${
