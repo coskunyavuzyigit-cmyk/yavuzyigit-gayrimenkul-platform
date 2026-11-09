@@ -3,6 +3,7 @@ import { ExternalLink, Loader2, MessageCircle, Share2, Volume2, VolumeX } from '
 import { navigate } from '@/lib/router';
 import { whatsappUrl } from '@/lib/format';
 import { BRAND_NAME, usePageTitle } from '@/lib/brand';
+import { VideoPaylas } from '@/components/VideoPaylas';
 
 // İlan videoları ana sitenin veritabanından okunur (yalnız onaylanmış ve ilanı yayında olanlar —
 // veritabanı kuralları bunu zorunlu kılar). Onay ana sitedeki yönetici akışından verilir.
@@ -94,13 +95,8 @@ function Kart({ v, ses }: { v: Video; ses: boolean }) {
   const metin = [govde(v), etiketler(v).join(' ')].filter(Boolean).join('\n\n');
   const url = `${window.location.origin}/videolar?v=${v.id}&ref=paylas&kanal=cihaz`;
 
-  async function paylas() {
-    try {
-      if (navigator.share) { await navigator.share({ title: ilan?.title ?? BRAND_NAME, text: metin, url }); setBilgi('Paylaşıldı'); }
-      else { await navigator.clipboard.writeText(`${metin}\n\n${url}`); setBilgi('Açıklama ve bağlantı kopyalandı'); }
-    } catch { /* vazgeçildi */ }
-    window.setTimeout(() => setBilgi(null), 2500);
-  }
+  const [paylasAcik, setPaylasAcik] = useState(false);
+  const paylas = () => setPaylasAcik(true);
 
   return (
     <section id={`video-${v.id}`} className="relative flex h-full w-full snap-start items-center justify-center">
@@ -129,6 +125,10 @@ function Kart({ v, ses }: { v: Video; ses: boolean }) {
         <button onClick={() => setAcik((a) => !a)} className="mt-1 min-h-8 text-xs font-semibold text-white/75">{acik ? 'kapat ▲' : 'devamı ▼'}</button>
         {bilgi && <p className="mt-2 text-xs text-emerald-300">{bilgi}</p>}
       </div>
+      {paylasAcik && (
+        <VideoPaylas videoUrl={DEPO + v.video_yolu} dosyaAdi={`karasu-mertyapi-${(ilan?.slug ?? v.id).slice(0, 60)}.mp4`}
+          metin={metin} baglanti={url} baslik={ilan?.title ?? BRAND_NAME} onKapat={() => setPaylasAcik(false)} />
+      )}
     </section>
   );
 }
