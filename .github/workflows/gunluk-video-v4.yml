@@ -60,6 +60,22 @@ jobs:
                     open("meta.json", "w", encoding="utf-8"), ensure_ascii=False)
           PY
           JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+          # arşiv: her video ayrı saklanır + paylaşım yazısı/hashtag kaydı (panel onayı ve sitelerdeki Reels akışı için)
+          ffmpeg -v error -y -ss 1 -i video.mp4 -frames:v 1 -q:v 3 kapak.jpg || true
+          python3 - <<'PY'
+          import json, os, re
+          d = json.load(open(os.environ["RUNNER_TEMP"] + "/is.json"))
+          ac = d.get("aciklama") or ""
+          etiket = re.findall(r"#\w+", ac)
+          json.dump({"ilan_id": d.get("ilan_id", ""), "baslik": d.get("baslik") or "", "aciklama": ac,
+                     "hashtagler": etiket, "sablon": d.get("sablon", "v5"), "kapak": os.path.exists("kapak.jpg"),
+                     "uyarilar": d.get("uyarilar") or []}, open("kayit.json", "w"), ensure_ascii=False)
+          PY
+          for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json"; do
+            set -- $P; [ -f "$2" ] || continue
+            curl -sS --fail -X POST -H "Authorization: Bearer $JETON" --data-binary "@$2" \
+              "https://jtguowhsagoihxdqqshf.supabase.co/functions/v1/gunluk-yukle?dosya=$1&is=$IS_ID" && echo " $1 arşivlendi" || echo " $1 arşivlenemedi"
+          done
           # önce video, en son meta.json (n8n meta.json'u görünce paylaşır)
           for F in video.mp4 meta.json; do
             curl -sS --fail -X POST -H "Authorization: Bearer $JETON" --data-binary "@$F" \
