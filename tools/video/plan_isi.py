@@ -52,6 +52,12 @@ def main():
             if n not in kullanilan:
                 kullanilan.append(n); return n
         return sira[0] if sira else None
+    def ver_ikinci(istenen):
+        """İkinci açı: sadece yeni, uygun ve farklı benzerlik grubundan bir fotoğraf (yoksa hiç)."""
+        dolu = {grup(k) for k in kullanilan}
+        if istenen and uygun(istenen) and istenen not in kullanilan and grup(istenen) not in dolu:
+            kullanilan.append(istenen); return istenen
+        return None
 
     drone = plan.get("drone") or {}
     drone_var = bool(drone.get("kullan")) and bool(ilan.get("video_url")) and float(drone.get("bitis_sn", 0)) > float(drone.get("baslangic_sn", 0))
@@ -78,6 +84,14 @@ def main():
                 s["islemler"] = [x.translate(TR).lower() for x in ((bilgi.get(n) or {}).get("islemler") or [])]
                 z = zeka.get(n)
                 if z: s["yerlesim"] = {k: z[k] for k in ("yazi_bandi", "bant_yukleri", "logo_kosesi", "kirpma_merkez_x") if k in z}
+            n2 = ver_ikinci(s.get("ikinci_foto_no")) if s["tip"] in ("foto", "bilgi") else None
+            s["ikinci_foto_no"] = n2
+            if n2:                             # sahne ortasında farklı açıya kesme (plan 3 sn'den uzun kalmasın)
+                s["foto2"] = fotolar[n2 - 1]
+                s["islemler2"] = [x.translate(TR).lower() for x in ((bilgi.get(n2) or {}).get("islemler") or [])]
+                z2 = zeka.get(n2)
+                if z2: s["yerlesim2"] = {k: z2[k] for k in ("yazi_bandi", "bant_yukleri", "logo_kosesi", "kirpma_merkez_x") if k in z2}
+        if s.get("m2"): s["m2"] = "".join(ch for ch in str(s["m2"]) if ch.isdigit() or ch in ".,").strip(".,")
         sahneler.append(s)
     galeri = [fotolar[n - 1] for n in (kullanilan + [x for x in sira if x not in kullanilan])][:6]
     kapak_no = next((n for n in cesitli if uygun(n)), None) or (kullanilan[0] if kullanilan else (sira[0] if sira else None))
@@ -85,9 +99,14 @@ def main():
            "kapak_foto": fotolar[kapak_no - 1] if kapak_no else None,
            "parsel": (lp or {}).get("geojson"), "galeri": galeri,
            "drone": ({"video": ilan["video_url"], "baslangic_sn": drone["baslangic_sn"], "bitis_sn": drone["bitis_sn"]} if drone_var else None),
-           "uyarilar": plan.get("uyarilar") or [], "sahneler": sahneler}
+           "uyarilar": (plan.get("uyarilar") or []) + [f"Eksik çekim: {x}" for x in (plan.get("eksik_cekimler") or [])],
+           # Yönetmen V2: paylaşım yazısı ve rapor (site akışı, onay ekranı ve sosyal medya aynı metni kullanır)
+           "aciklama": plan.get("aciklama") or "", "hashtagler": plan.get("hashtagler") or [], "youtube_baslik": plan.get("youtube_baslik") or "",
+           "altyazi": plan.get("altyazi", True) is not False, "kalite": plan.get("kalite") or {},
+           "eksik_cekimler": plan.get("eksik_cekimler") or [], "yardimci_program_onerileri": plan.get("yardimci_program_onerileri") or [],
+           "sahneler": sahneler}
     json.dump(job, open(a.cikis, "w"), ensure_ascii=False, indent=1)
-    for s in sahneler: print(s["no"], s["tip"], s.get("foto_no"), s.get("islemler"), "|", s["soz"])
+    for s in sahneler: print(s["no"], s["tip"], s.get("foto_no"), s.get("ikinci_foto_no"), s.get("hareket"), s.get("gecis"), s.get("islemler"), "|", s["soz"])
     print("galeri:", [fotolar.index(u) + 1 for u in galeri])
 
 

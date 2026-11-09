@@ -30,6 +30,8 @@ W, H, FPS = v4.W, v4.H, v4.FPS
 kolay, kolay_geri, font = v4.kolay, v4.kolay_geri, v4.font
 BEYAZ, SARI = (255, 255, 255), (255, 232, 0)
 GECIS, PAY, HARITA_MIN = 0.30, 0.30, 6.0
+HAREKET = {"yaklas": 0, "uzaklas": 1, "saga_kay": 2, "sola_kay": 3}   # yönetmenin kamera hareketi kararı
+KARSI = {0: 1, 1: 0, 2: 3, 3: 2}                                    # ikinci açıda ters hareket (ritim)
 KAPAK_SN = 0.8          # kural: her video kapakla açılır (il/ilçe, mahalle, m², fiyat)
 MODELLER = os.environ.get("MODEL_KLASORU", os.path.join(BURADA, "modeller"))
 
@@ -80,11 +82,35 @@ def main():
         s["_sure"] = v4.sure(s["_ses"]) + PAY
         if s["tip"] == "harita": s["_sure"] = max(s["_sure"], HARITA_MIN)
         if s["tip"] == "kapanis": s["_sure"] = max(s["_sure"], 5.5)
-    sorunlu = []
-    for s in sahneler:
-        kelime = len(s["soz"].split()); b, e = v4.konusma_araligi(s["_ses"])
-        if kelime >= 4 and (e - b) < kelime * 0.30 * 0.55:
-            sorunlu.append(f"{s['tip']}: {e - b:.1f} sn konuşma, {kelime} kelime")
+    def toplam_sure():
+        return KAPAK_SN + sum(x["_sure"] for x in sahneler) - GECIS * (len(sahneler) - 1)
+    HEDEF_SN = float(job.get("hedef_sure_sn") or 32.0)
+    if toplam_sure() > HEDEF_SN:
+        konusma = sum(v4.sure(x["_ses"]) for x in sahneler)
+        hiz = round(min(1.10, 1 + (toplam_sure() - HEDEF_SN) / max(konusma, 1)), 3)
+        if hiz > 1.01:
+            print(f"seslendirme hızı: x{hiz} (video {toplam_sure():.1f} sn > {HEDEF_SN:.0f} sn)")
+            for i, x in enumerate(sahneler):
+                hizli = os.path.join(tmp, f"s{i}h.mp3")
+                calistir(["ffmpeg", "-y", "-loglevel", "error", "-i", x["_ses"], "-filter:a", f"atempo={hiz}", "-q:a", "2", hizli])
+                x["_ses"] = hizli; x["_sure"] = v4.sure(hizli) + PAY
+                if x["tip"] == "harita": x["_sure"] = max(x["_sure"], HARITA_MIN)
+                if x["tip"] == "kapanis": x["_sure"] = max(x["_sure"], 5.5)
+    sorunlu, ses_rapor = [], []
+    try:                                   # Whisper (faster-whisper, MIT): Manus her cümleyi eksiksiz okudu mu? + altyazı zamanları
+        import ses_kontrol
+        for s in sahneler:
+            r = ses_kontrol.sahne_denetle(s["_ses"], s["soz"]); s["_kelimeler"] = r["kelimeler"]
+            ses_rapor.append({"no": s.get("no"), "soz": s["soz"], "duyulan": r["duyulan"], "benzerlik": r["benzerlik"], "eksik": r["eksik"]})
+            print(f"ses kontrol {s.get('no')}: {r['benzerlik']:.2f} {r['eksik'] or ''}")
+            if ses_kontrol.sorunlu_mu(r): sorunlu.append(f"{s['tip']}: duyulmayan {r['eksik']} (benzerlik {r['benzerlik']:.2f})")
+    except Exception as e:                 # Whisper yoksa eski kaba kontrol
+        print("Whisper kontrolü atlandı:", e)
+        for s in sahneler:
+            kelime = len(s["soz"].split()); b, e_ = v4.konusma_araligi(s["_ses"])
+            if kelime >= 4 and (e_ - b) < kelime * 0.30 * 0.55:
+                sorunlu.append(f"{s['tip']}: {e_ - b:.1f} sn konuşma, {kelime} kelime")
+    json.dump({"sahneler": ses_rapor, "sorunlu": sorunlu}, open(os.path.splitext(a.cikis)[0] + "-ses.json", "w"), ensure_ascii=False, indent=1)
     if sorunlu and not os.environ.get("SES_KONTROLU_KAPALI"):
         print("SES EKSİK, video üretilmedi:\n  " + "\n  ".join(sorunlu)); sys.exit(3)
 
@@ -125,6 +151,7 @@ def main():
         return onb[anahtar]
     for s in sahneler:
         if s.get("foto"): s["_im"] = hazir_foto(s["foto"], s.get("islemler"), (s.get("yerlesim") or {}).get("kirpma_merkez_x"))
+        if s.get("foto2"): s["_im2"] = hazir_foto(s["foto2"], s.get("islemler2"), (s.get("yerlesim2") or {}).get("kirpma_merkez_x"))
     galeri = [hazir_foto(u, None) for u in (job.get("galeri") or [])[:6]]
     if not galeri: galeri = [s["_im"] for s in sahneler if s.get("_im") is not None][:6]
     # kapak (zorunlu kural): en estetik gerçek fotoğraf üstüne il/ilçe, mahalle, m², fiyat
@@ -246,7 +273,10 @@ def main():
         s["_not_y"] = BANT_Y[not_b] if s.get("baslik") else BANT_Y[bas_b]
         kare = _sahne_karesi(i, yt)
         if s.get("baslik") and s["tip"] != "kapanis":
-            y0_baslik[0] = BANT_Y[bas_b] if s["tip"] != "harita" else (int(H * 0.30) if bas_b == "ust" else int(H * 0.66))
+            if s["tip"] != "harita": y0_baslik[0] = BANT_Y[bas_b]
+            else:                               # haritada başlık parselin ve "Ana parsel"/m² etiketinin altına ya da üstüne
+                py = harita_konum[min(len(harita_konum) - 1, int(yt * FPS))][1] if harita_konum else H * 0.5
+                y0_baslik[0] = int(H * 0.30) if bas_b == "ust" else int(min(H * 0.63, max(H * 0.57, py + 290)))
             baslik_yaz(kare, s["baslik"], yt)
         if s["tip"] != "kapanis" and kose_logo is not None:   # küçük logo: ilgisi en az olan üst köşe
             sol = (s.get("yerlesim") or {}).get("logo_kosesi", "sol") == "sol"
@@ -281,7 +311,12 @@ def main():
             a_.alpha_composite(karartma); a_.alpha_composite(vin); v5.kapanis(a_, yt, logo)
             return a_
         im = s.get("_im") or galeri[i % len(galeri)]
-        kare = v4.ken_burns(im, yt, s["_sure"], [0, 2, 1, 3, 0][i % 5]).convert("RGBA")
+        yon = HAREKET.get(s.get("hareket"), [0, 2, 1, 3, 0][i % 5])
+        kesme = s["_sure"] * 0.5
+        if s.get("_im2") is not None and yt >= kesme:      # aynı cümle içinde farklı açıya kesme (plan ≤ 3 sn)
+            kare = v4.ken_burns(s["_im2"], yt - kesme, s["_sure"] - kesme, KARSI.get(yon, 0)).convert("RGBA")
+        else:
+            kare = v4.ken_burns(im, yt, kesme if s.get("_im2") is not None else s["_sure"], yon).convert("RGBA")
         kare.alpha_composite(ust_g)
         # sahnede metrekare verildiyse (ilanın kendi m²'si ya da ev m²'si) büyük yazıyla göster
         if tip in ("foto", "bilgi") and str(s.get("m2") or "").strip():
@@ -302,6 +337,40 @@ def main():
             v5.notlar(kare, {"tip": "fiyat", "ekran": s.get("fiyat") or ""}, yt, (W / 2, H * 0.55), "")
         return kare
 
+    altyazi_acik = job.get("altyazi", True) is not False and not os.environ.get("ALTYAZI_KAPALI")
+    parcalar = []      # (başlangıç, bitiş, metin)
+    if altyazi_acik:
+        for i, s in enumerate(sahneler):
+            if s["tip"] == "kapanis": continue
+            t0 = baslar[i] + 0.08
+            kel = s.get("_kelimeler")                      # [{"w": "...", "b": sn, "e": sn}] (Whisper)
+            if not kel:
+                b, e = v4.konusma_araligi(s["_ses"]); ks = s["soz"].split()
+                top = sum(len(k) + 1 for k in ks) or 1; c = b; kel = []
+                for k in ks:
+                    d_ = (e - b) * (len(k) + 1) / top; kel.append({"w": k, "b": c, "e": c + d_}); c += d_
+            grup = []
+            for k in kel:
+                grup.append(k)
+                if len(grup) >= 4 or sum(len(x["w"]) + 1 for x in grup) > 22 or k["w"][-1:] in ",.;":
+                    parcalar.append((t0 + grup[0]["b"], t0 + grup[-1]["e"], " ".join(x["w"] for x in grup))); grup = []
+            if grup: parcalar.append((t0 + grup[0]["b"], t0 + grup[-1]["e"], " ".join(x["w"] for x in grup)))
+            # aynı cümlede boşluk kalmasın: her parça bir sonrakine kadar ekranda; son parça sahne sonuna kadar
+            ilk = len(parcalar) - len([1 for x in parcalar if x[0] >= t0])
+            for j in range(ilk, len(parcalar)):
+                son = parcalar[j + 1][0] if j + 1 < len(parcalar) else min(baslar[i] + s["_sure"] - GECIS, parcalar[j][1] + 0.6)
+                parcalar[j] = (parcalar[j][0], max(parcalar[j][1], son), parcalar[j][2])
+    f_alt = font("Black", 62)
+    def altyazi_yaz(kare, t):
+        p_ = next((x for x in parcalar if x[0] <= t < x[1]), None)
+        if not p_: return
+        metin = p_[2]
+        kat = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(kat)
+        x0, y0, x1, y1 = d.textbbox((W // 2, int(H * 0.795)), metin, font=f_alt, anchor="mm")
+        d.rounded_rectangle([x0 - 26, y0 - 16, x1 + 26, y1 + 18], 22, fill=(0, 0, 0, 150))
+        d.text((W // 2, int(H * 0.795)), metin, font=f_alt, fill=(255, 255, 255, 255), anchor="mm")
+        kare.alpha_composite(kat)
+
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                            "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast" if a.hizli else "medium",
                            "-crf", "23" if a.hizli else "19", "-pix_fmt", "yuv420p", os.path.join(tmp, "video.mp4")], stdin=subprocess.PIPE)
@@ -315,8 +384,17 @@ def main():
         if i == 0 and t - baslar[0] < GECIS:
             kare = Image.blend(kapak_rgba.convert("RGB"), kare.convert("RGB"), kolay((t - baslar[0]) / GECIS)).convert("RGBA")
         if i > 0 and t - baslar[i] < GECIS:
+            gecis = sahneler[i].get("gecis") or "yumusak"
             p = kolay((t - baslar[i]) / GECIS)
-            kare = Image.blend(sahne_karesi(i - 1, t - baslar[i - 1]).convert("RGB"), kare.convert("RGB"), p).convert("RGBA")
+            if gecis == "kaydirma":                        # hızlı kaydırma: önceki sola çıkar, yeni sağdan girer
+                once = sahne_karesi(i - 1, t - baslar[i - 1]).convert("RGB")
+                bul = ImageFilter.BoxBlur(int(18 * math.sin(math.pi * p)) + 1)
+                tuval = Image.new("RGB", (W, H)); dx = int(W * p)
+                tuval.paste(once.filter(bul), (-dx, 0)); tuval.paste(kare.convert("RGB").filter(bul), (W - dx, 0))
+                kare = tuval.convert("RGBA")
+            elif gecis != "kesme":                         # yumuşak geçiş (çapraz kararma)
+                kare = Image.blend(sahne_karesi(i - 1, t - baslar[i - 1]).convert("RGB"), kare.convert("RGB"), p).convert("RGBA")
+        if altyazi_acik: altyazi_yaz(kare, t)
         tp = kolay_geri((t - KAPAK_SN - 0.4) / 0.5)
         if tp > 0:
             nabiz = 1 + (0.03 * math.sin((t - baslar[son_sahne]) * 6.5) if i == son_sahne else 0)

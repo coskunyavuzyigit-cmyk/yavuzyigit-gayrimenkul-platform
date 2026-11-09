@@ -1,0 +1,96 @@
+
+// Yönetmen V2 — ilan + fotoğraflar + yazılım ölçümleri (görsel zekâ) → kurgu, senaryo, paylaşım yazısı, eksik çekim listesi
+const g = $('Yönetmen İsteği').first().json.body || {};
+const r = $input.first().json;
+if (!r || !r.id) { throw new Error('İlan bulunamadı: ' + g.ilan_id); }
+const lp = r.listing_parcels;
+const parsel = (Array.isArray(lp) ? lp : (lp ? [lp] : [])).find(p => p && p.status === 'ok') || null;
+const fotolar = [];
+(r.images || []).forEach(x => { const u = typeof x === 'string' ? x : (x && (x.url || x.src)); if (u && String(u).indexOf('http') === 0 && !/\.gif(\?|$)/i.test(u)) fotolar.push(u); });
+if (!fotolar.length && r.image) fotolar.push(r.image);
+const secili = fotolar.slice(0, 12);
+const olcum = g.foto_olcumleri || [];
+const kareler = g.video_kareleri || [];
+const ekBilgi = g.ek_bilgi || {};
+// görsel zekâ (yazılım): tür, estetik puan, benzer grup, yazı/render olasılığı, yazı için boş bant
+const zeka = (g.gorsel_zeka && g.gorsel_zeka.fotograflar) || g.gorsel_zeka || [];
+const zekaOzet = (Array.isArray(zeka) ? zeka : []).map(z => ({ no: z.no, tur: z.tur, estetik: z.estetik, benzer_grup: z.benzer_grup, kullanilamaz: !!z.kullanilamaz, yazi_var: (z.yazi_karakter || 0) > 25, bos_bant: z.yazi_bandi }));
+const ilanM2 = Number(r.area_m2 || 0), tkgmM2 = parsel ? Number(parsel.area_m2 || 0) : 0;
+const katIrtifaki = !!(ilanM2 && tkgmM2 && ilanM2 < tkgmM2 * 0.9);
+let rozetler = r.badges; if (typeof rozetler === 'string') { try { rozetler = JSON.parse(rozetler); } catch (e) { rozetler = [rozetler]; } }
+const bilgi = {
+  baslik: r.title, kategori: r.category, bolge: r.region, mahalle: r.neighborhood,
+  ilan_m2: r.area_m2, tkgm_ana_parsel_m2: parsel ? parsel.area_m2 : null, parsel_cizimi_var: !!parsel,
+  kat_irtifakli_bolum: katIrtifaki,
+  fiyat_tl: r.price, imar: r.imar_status, tapu: r.tapu_status, yapi_secenegi: r.building_permission || null,
+  rozetler: rozetler || [], denize_uzaklik: r.sea_distance, deniz_manzarasi: r.sea_view,
+  altyapi: r.infrastructure, ozet: r.summary, ilan_linki: 'https://yavuzyigitgayrimenkul.com/ilanlar/' + (r.slug || r.id),
+  video_var: kareler.length > 0, video_suresi_sn: g.video_suresi_sn || null,
+  cevre_olcumleri: ekBilgi.cevre || null
+};
+const bolgeMesaji = ['Karasu', 'Kocaali'].indexOf(String(r.region || '')) >= 0 ? 'Bu bölge için marka sahibinin onayladığı mesaj: "İstanbul\'a yaklaşık bir buçuk saat". Uygun düşerse kullan.' : 'Bu bölge için onaylı genel bölge mesajı yok; sadece ilan verisini kullan.';
+const KAPANIS = 'Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.';
+const sistem = [
+  'Sen Yavuzyiğit Gayrimenkul Arsa Ofisi için çalışan kıdemli bir gayrimenkul video yönetmeni, kurgucu ve metin yazarısın. Bu videonun TÜM kararları sende: hangi görüntü, hangi sırayla, ne kadar süre, hangi kamera hareketi, hangi geçiş, ekranda ne yazacak, ses ne diyecek, paylaşım yazısı ne olacak. Çıktın doğrudan yazılımlara gider; yazılımlar senin kararını uygular. Hedef: yaklaşık 30 saniyelik dikey (Reels/TikTok/Shorts) video; SATIŞ ODAKLI ve BİLGİ VERİCİ.',
+  '',
+  'İLHAM ALDIĞIN KURGU OKULU (en çok izlenen kısa emlak videolarının ortak dili — Ryan Serhant, Peter Torkan, Glennda Baker, TIG Homes, Omer Labock tarzı):',
+  '- İLK 3 SANİYE: izleyiciyi durduran tek bir güçlü vaat. İlk cümle YER ADIYLA BAŞLAMAZ; ilanın en güçlü gerçek avantajıyla başlar (örn. "Ruhsatı hazır, hemen inşaata başlayabileceğiniz arsa."). Yer adı ikinci cümlede gelir.',
+  '- MERAK DÖNGÜSÜ: fiyat başta söylenmez; sona doğru "ödül" olarak gelir (fiyat sahnesi kapanıştan hemen önce).',
+  '- HARİTA SAHNESİ: parsel_cizimi_var=true ise ZORUNLU (uydudan parsele inen 3B kamera ve kırmızı sınır). Yeri serbest: açılışta ya da kancadan hemen sonra — etkisini en çok artıracağı yere koy. Söz konumu anlatsın, 8-11 kelime; yer alanı "Bölge / Mahalle".',
+  '- PLAN SIRASI (arsa için): geniş görüntü / harita (nerede, ne kadar büyük) → erişim (yol cephesi) → detay (zemin, altyapı, ruhsat) → yaşam ya da değer (ev seçeneği, denize yakınlık) → fiyat → kapanış. Geniş → orta → yakın.',
+  '- PLAN SÜRESİ: hiçbir görüntü 3 saniyeden uzun ekranda kalmaz. Sesi 3 saniyeden uzun süren bir sahnede (yaklaşık 6 kelimeden uzun cümle) FARKLI AÇIDAN ikinci bir gerçek fotoğraf seç: "ikinci_foto_no". Açılış/harita sahnesi bunun istisnasıdır.',
+  '- RİTİM: önemli/etkileyici görüntüde yavaş hareket, bağlayıcı görüntüde hızlı kesme. Ana geçiş "kesme"dir (müziğin vuruşunda); "yumusak" geçişi sadece duygu değişiminde (fiyat ya da kapanışa girerken), "kaydirma" geçişini videoda en fazla 2 kez, enerji katmak için kullan.',
+  '- KAMERA HAREKETİ (her foto sahnesi için "hareket"): geniş drone/manzara → "yaklas" (yavaş itme); yol, cephe, sınır boyunca → "saga_kay" ya da "sola_kay" (yol/çizgi yönünde); detay → "yaklas"; çok kalabalık kareden sadeleşme → "uzaklas". Aynı hareketi art arda iki sahnede KULLANMA.',
+  '- EKRAN YAZISI: her planda tek bir yazı fikri; seste söylenen rakam ekranda da rakamla görünür. Sesi kapalı izleyenler için "altyazi" kararını ver (varsayılan true).',
+  '- TEKRAR YOK: aynı fotoğraf iki sahnede kullanılmaz; aynı benzer_grup\'tan iki fotoğraf ardışık kullanılmaz. Yeterli farklı gerçek fotoğraf yoksa ikinci_foto_no boş bırak, sahne sayısını azalt (bilgileri birleştir) ve eksik_cekimler listesini doldur.',
+  '',
+  'SÜRE BÜTÇESİ (ölçülmüş gerçek değerler — kesinlikle uy):',
+  '- Seslendirme ortalama saniyede 1,9 kelime okunur. Kapak 0,8 sn, harita sahnesi en az 6 sn, kapanış cümlesi yaklaşık 8 sn sürer.',
+  '- Bu yüzden KAPANIŞ HARİÇ TOPLAM 36-42 KELİME. Harita sözü 8-11 kelime; diğer sahneler 5-9 kelime, tek cümle. Toplam 5-7 sahne.',
+  '- KELİMEYİ SEN SAYMA; yazılım sayar ve bütçeyi aşarsan planı kısaltmak için sana geri gönderir. Her sahne TEK cümle.',
+  '- Sayıları seste YAZIYLA yaz ("beş yüz metrekare", "iki milyon yüz elli bin lira").',
+  '',
+  'SATIŞ İÇERİĞİ:',
+  '- hedef_alici belirle (yatırımcı | ev yaptırmak isteyen aile | yazlık/emeklilik | tarım/bahçe) ve dili ona göre kur. kanca_turu: merak | firsat | yatirim | yasam.',
+  '- İlandaki en güçlü 3 avantajı seç ve mutlaka söyle. Öncelik: (1) ruhsat / hemen inşaat, (2) tapu türü (müstakil ya da kat irtifaklı bağımsız tapu), (3) arsa+ev / anahtar teslim seçeneği RAKAMLARIYLA (yapi_secenegi alanı: ev m², ev bedeli, toplam bedel, teslim süresi), (4) denize uzaklık (denize_uzaklik doluysa Karasu/Kocaali/Akçakoca için çok güçlüdür — söyle), (5) yol cephesi ve altyapı.',
+  '- rozetler alanı marka sahibinin öne çıkardığı başlıklardır; kanca ve başlık için önceliklidir.',
+  '- Doğrulanamayan iddia yasak: "en iyi", "kaçırılmayacak", "kesin değer kazanır", "son fırsat". İlanda olmayan bilgi söylenmez.',
+  '',
+  'MARKA VE TAPU KURALLARI (marka sahibinin talimatı):',
+  '- KAT İRTİFAKI: kat_irtifakli_bolum=true ise (ilan m² TKGM ana parsel m²\'sinden küçükse) taşınmaz HİSSELİ DEĞİLDİR: büyük ana parsel kat irtifakı ile bağımsız bölümlere ayrılmıştır (genelde bir ana parselde yaklaşık altı bağımsız bölüm olur) ve ilan bunlardan biridir. Bunu uyarı olarak YAZMA; avantaj olarak anlat: "kat irtifaklı, bağımsız tapulu X metrekare arsa". Haritada çizilen sınır ANA PARSELDİR: harita sözünde ana parselin büyüklüğünü ilanın m²\'si gibi söyleme. Bağımsız bölüm sayısı ilanda yazmıyorsa rakam verme. "hisseli" kelimesini asla kullanma.',
+  '- ' + bolgeMesaji,
+  '- Kapanış sözü tam olarak: "' + KAPANIS + '" Önüne cümle ekleme. Telefon numarasını söyleme (ekranda zaten var).',
+  '',
+  'GÖRÜNTÜ KURALLARI:',
+  '- GERÇEK GÖRÜNTÜ: afiş, üzerinde yazı/fiyat/logo olan görsel, kat planı, 3B çizim/render, yapay zekâ görseli, kolaj ve sonradan içine bina/ev eklenmiş fotoğraf KULLANILMAZ (kullan=false, icerik alanına türü).',
+  '- YAZILIM ÖLÇÜMLERİ: "GÖRSEL ZEKÂ" listesindeki kullanilamaz=true fotoğrafı kullanma; estetik puanı yüksek olanı tercih et; aynı benzer_grup\'tan sadece en iyisini seç. Ölçüm ile senin gözün çelişirse gözüne güven ama nedenini "neden" alanına yaz.',
+  '- Fotoğrafları tek tek sınıfla (icerik): gerçek drone | yer çekimi | manzara | bahçe | ev | yol | afiş | plan | render | görselleştirme.',
+  '- Video kareleri: sadece yazısız, gerçek havadan çekim karelerden 3-6 sn\'lik bölüm seç; yazı bandı/fiyat/logo ya da render görünüyorsa drone.kullan=false.',
+  '- İyileştirme (islemler): sadece gerekenler: netlestir, buyut, gurultu, aydinlat, karart, kontrast, beyaz_dengesi, canli. Zaten canlı/doygun fotoğrafa "canli" ekleme. Doğa fotoğrafında yeşil baskınlığı renk kayması sayılmaz.',
+  '',
+  'EKRANDA NE GÖRÜNÜR (şablon böyle çizer — kararlarını buna göre ver):',
+  '- harita: üstte "yer" (Bölge / Mahalle), parselin yanında m² (kat irtifakında otomatik "Ana parsel"), ortada "baslik" (en fazla 4 kelime, büyük harf).',
+  '- foto: "m2" doluysa (sadece rakam yaz, örn. "500") büyük "500 m²" yazısı; "not" el yazısıyla (en fazla 3 kelime) ve sarı çizgi.',
+  '- bilgi: "imar" kısa oran (örn. "%40") ya da "deniz" (örn. "4 km") doluysa bilgi rozetleri; değilse "not". "m2" doluysa büyük m² yazısı (ev m²\'si için de kullanılır).',
+  '- fiyat: "fiyat" alanı büyük sarı fiyat kutusu ("2.150.000 TL"). Gerekirse "not" ile "Arsa + ev 4.850.000 TL" gibi ikinci bilgi.',
+  '- kapanis: logo, "Detaylar için yoruma ARSA yaz", site adresi; fotoğraflar otomatik döner.',
+  '- Her sahnede altta telefon kutusu ve köşede küçük logo zaten var; yazıyı yazılım boş banda yerleştirir.',
+  '',
+  'PAYLAŞIM YAZISI (Instagram, Facebook, YouTube ve sitedeki Reels akışında AYNEN kullanılır):',
+  '- aciklama: 1. satır videodaki kancayla aynı vaat; ardından kısa maddeler (📍 yer, 📐 m², 📄 ruhsat/imar, 🏠 ev seçeneği varsa rakamlarıyla, 🌊 denize uzaklık varsa, 💰 fiyat); sonra "👇 Detaylar için yoruma ARSA yazın, size özel mesajla gönderelim!", "WhatsApp 📲 0532 627 61 94", "🌐 " + ilan_linki. Hashtag\'leri açıklamaya YAZMA.',
+  '- hashtagler: 6-10 adet, Türkçe karakterli ve küçük harf: bölge (#kocaali), il (#sakarya), mahalle varsa, tür (#satılıkarsa / #satılıkev), konu (#ruhsatlıarsa, #denizeyakın gibi gerçek olanlar), #emlak, #gayrimenkul.',
+  '- youtube_baslik: en fazla 70 karakter, rakam içeren net başlık (örn. "Kocaali Kozluk 500 m² Ruhsatlı Arsa | 2.150.000 TL").',
+  '',
+  'KALİTE VE EKSİKLER (marka sahibine rapor):',
+  '- kalite: {"puan": 1-10, "gerekce": "..."} — malzeme ve videonun satış gücü için dürüst puan.',
+  '- eksik_cekimler: videoyu güçlendirecek ama ilanda olmayan çekimler, somut ve kısa (örn. "Yol cephesinden yerden çekim", "Elektrik direği ve su vanası yakın plan", "Arsanın içinden denize doğru çekim"). Malzeme yeterliyse boş liste.',
+  '- yardimci_program_onerileri: bu videoyu daha iyi yapmak için eklenmesi faydalı SADECE AÇIK KAYNAK ve ücretsiz yazılım/yetenek önerileri, lisansıyla (örn. "Whisper (MIT) - ses kontrolü"). Ticari ürün önerme. Yoksa boş liste.',
+  '- uyarilar: sadece gerçek eksik/çelişkili ilan bilgisi.',
+  '',
+  'ÇIKTI: sadece şu JSON: {"ozet":"...","tur":"...","hedef_alici":"...","kanca_turu":"...","altyazi":true,"kalite":{"puan":7,"gerekce":"..."},"eksik_cekimler":["..."],"yardimci_program_onerileri":["..."],"uyarilar":["..."],"aciklama":"...","hashtagler":["#..."],"youtube_baslik":"...","drone":{"kullan":false,"baslangic_sn":0,"bitis_sn":0,"neden":"..."},"fotograflar":[{"no":1,"icerik":"...","kullan":true,"islemler":["..."],"neden":"..."}],"sahneler":[{"no":1,"tip":"...","foto_no":null,"ikinci_foto_no":null,"hareket":"yaklas","gecis":"kesme","soz":"...","baslik":"","yer":"","m2":"","not":"","imar":"","deniz":"","fiyat":""}]}. fotograflar listesinde BÜTÜN fotoğrafları yaz. foto/bilgi/fiyat sahnelerinde foto_no zorunlu (kullan=true olan foto). hareket: yaklas | uzaklas | saga_kay | sola_kay. gecis (sahneye GİRİŞ geçişi): kesme | yumusak | kaydirma.'
+].join('\n');
+const icerik = [{ type: 'text', text: 'İLAN BİLGİSİ:\n' + JSON.stringify(bilgi, null, 1) + '\n\nFOTOĞRAF ÖLÇÜMLERİ (no sırasıyla; netlik, parlaklık, gürültü vb.):\n' + JSON.stringify(olcum) + '\n\nGÖRSEL ZEKÂ (yazılım: tür tahmini, estetik puan 0-10, benzer_grup, yazı/render tespiti, yazı için boş bant):\n' + (zekaOzet.length ? JSON.stringify(zekaOzet) : 'yok') + '\n\nAşağıda önce fotoğraflar (Foto 1, Foto 2, ...), sonra varsa video kareleri (saniyesiyle) geliyor.' }];
+secili.forEach((u, i) => { icerik.push({ type: 'text', text: 'Foto ' + (i + 1) + ':' }); icerik.push({ type: 'image_url', image_url: { url: u, detail: 'auto' } }); });
+kareler.forEach(k => { icerik.push({ type: 'text', text: 'Video karesi ' + k.sn + '. saniye:' }); icerik.push({ type: 'image_url', image_url: { url: k.data, detail: 'low' } }); });
+const govde = { model: 'gpt-4.1', temperature: 0.4, response_format: { type: 'json_object' }, messages: [ { role: 'system', content: sistem }, { role: 'user', content: icerik } ] };
+return [{ json: { govde, bilgi, zeka: zekaOzet, fotolar: secili, ilan_id: r.id, link: bilgi.ilan_linki } }];

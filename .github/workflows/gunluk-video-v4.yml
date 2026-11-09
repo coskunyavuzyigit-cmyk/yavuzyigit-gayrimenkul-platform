@@ -83,7 +83,7 @@ jobs:
           import json, os, re
           d = json.load(open(os.environ["RUNNER_TEMP"] + "/is.json"))
           ac = d.get("aciklama") or ""
-          etiket = re.findall(r"#\w+", ac)
+          etiket = d.get("hashtagler") or re.findall(r"#\w+", ac)    # Yönetmen V2 hashtag'leri ayrı alanda verir
           json.dump({"ilan_id": d.get("ilan_id", ""), "baslik": d.get("baslik") or "", "aciklama": ac,
                      "hashtagler": etiket, "sablon": d.get("sablon", "v5"), "kapak": os.path.exists("kapak.jpg"),
                      "uyarilar": d.get("uyarilar") or []}, open("kayit.json", "w"), ensure_ascii=False)

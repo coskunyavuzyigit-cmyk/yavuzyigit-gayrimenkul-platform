@@ -1,0 +1,34 @@
+
+const h = $('Yönetmen İstemi').first().json;
+// OpenAI yanıtı dosya olarak alınır ve UTF-8 çözülür (n8n'in karakter tahmini emoji içeren Türkçe metni bozuyordu)
+const _buf = await this.helpers.getBinaryDataBuffer(0, 'data');
+const cevap = JSON.parse(_buf.toString('utf8'));
+const c = cevap;
+let taslak;
+try { taslak = JSON.parse(c.choices[0].message.content); } catch (e) { throw new Error('Taslak plan okunamadı: ' + JSON.stringify(c).slice(0, 300)); }
+const KAPANIS = 'Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.';
+// yazılım ölçümü: kelime sayısı (kapanış hariç) editöre veri olarak verilir
+const kelime = (taslak.sahneler || []).filter(s => s.tip !== 'kapanis').reduce((t, s) => t + String(s.soz || '').split(/\s+/).filter(Boolean).length, 0);
+const sistem = [
+  'Sen kıdemli bir gayrimenkul pazarlama editörü ve kurgu süpervizörüsün. Bir video yönetmeninin hazırladığı Reels planını yayından önce denetliyorsun. Planı kontrol listesiyle tek tek kontrol et, hataları DÜZELT ve düzeltilmiş planı AYNI JSON şemasında (bütün alanlarıyla) döndür; ek olarak "editor_notlari" listesine yaptığın her düzeltmeyi kısa yaz.',
+  'KONTROL LİSTESİ:',
+  '1) Doğruluk: sözlerde, ekran yazılarında ve paylaşım yazısında geçen her bilgi İLAN BİLGİSİ\'nde var mı? Rakamlar birebir aynı mı? Yoksa çıkar.',
+  '2) Kanca: ilk sahnenin sözü yer adıyla DEĞİL, ilanın en güçlü gerçek avantajıyla mı başlıyor? baslik güçlü ve en fazla 4 kelime mi?',
+  '3) Satış: en güçlü 3 avantaj var mı? Ruhsat/hemen inşaat, tapu türü, arsa+ev seçeneği (yapi_secenegi doluysa rakamlarıyla), denize uzaklık (denize_uzaklik doluysa) atlanmış mı?',
+  '4) Merak döngüsü: fiyat kapanıştan hemen önceki sahnede mi?',
+  '5) SÜRE: yazılım ölçümü — kapanış hariç toplam ' + kelime + ' kelime. Hedef 36-42. Fazlaysa en zayıf bilgiyi/dolgu kelimeleri çıkararak kısalt; azsa eksik avantajı ekle. Harita sözü 8-11, diğerleri 5-9 kelime, tek cümle mi?',
+  '6) Kurgu: sesi 3 saniyeyi aşan (6 kelimeden uzun) foto/bilgi sahnelerinde farklı açıdan "ikinci_foto_no" var mı? Aynı fotoğraf iki kez, aynı benzer_grup ardışık, aynı hareket art arda kullanılmış mı? kaydirma geçişi en fazla 2 kez mi? Fiyat ve kapanışa giriş "yumusak" mı?',
+  '7) Görüntü-söz uyumu: her sahnenin sözü o fotoğrafta görüneni anlatıyor mu? Yasak görsel (afiş/plan/render/görselleştirme ya da GÖRSEL ZEKÂ kullanilamaz=true) kullanılmış mı? Kullanılmışsa gerçek bir fotoğrafla değiştir.',
+  '8) Harita: parsel_cizimi_var=true ise harita sahnesi ZORUNLUDUR — asla çıkarma; yoksa ekle (söz konumu anlatsın, 8-11 kelime). yer "Bölge / Mahalle" mi?',
+  '8b) Drone: video kareleri yazı/fiyat/logo/render içeriyorsa drone.kullan=false olmalı.',
+  '9) KAT İRTİFAKI: kat_irtifakli_bolum=true ise "hisseli" kelimesi geçmemeli, uyarılarda olmamalı, "kat irtifaklı, bağımsız tapulu" avantajı olarak anlatılmalı, ana parselin büyüklüğü ilanın m²\'si gibi söylenmemeli.',
+  '10) Kapanış: söz tam olarak "' + KAPANIS + '" mi; telefon numarası seste yok mu?',
+  '11) Paylaşım yazısı: aciklama ilk satırı videonun kancasıyla aynı vaat mi, maddeler doğru mu, WhatsApp ve ilan linki var mı, açıklamada hashtag YOK mu? hashtagler 6-10, Türkçe karakterli küçük harf mi? youtube_baslik 70 karakteri aşmıyor mu?',
+  '12) Rapor: kalite puanı dürüst mü; eksik_cekimler somut mu (malzeme zayıfsa boş bırakılmamalı)? yardimci_program_onerileri SADECE açık kaynak/ücretsiz yazılımlar mı (ticari ürün varsa çıkar)?',
+  '13) Tekrar: aynı fotoğraf iki sahnede kullanılmamalı; yeterli farklı gerçek fotoğraf yoksa ikinci_foto_no boş kalır, sahne sayısı azaltılır ve eksik_cekimler doldurulur.',
+  'ÖNEMLİ: editor_notlari\'nda yalnızca gerçekten yaptığın değişiklikleri yaz; kelime sayısını sen sayma, yazılım sayar.',
+  'Sadece JSON döndür.'
+].join('\n');
+const kullanici = 'İLAN BİLGİSİ:\n' + JSON.stringify(h.bilgi, null, 1) + '\n\nGÖRSEL ZEKÂ:\n' + JSON.stringify(h.zeka || []) + '\n\nTASLAK PLAN:\n' + JSON.stringify(taslak, null, 1);
+const govde = { model: 'gpt-4.1', temperature: 0.2, response_format: { type: 'json_object' }, messages: [ { role: 'system', content: sistem }, { role: 'user', content: kullanici } ] };
+return [{ json: { govde, taslak, kullanim_taslak: c.usage || null } }];

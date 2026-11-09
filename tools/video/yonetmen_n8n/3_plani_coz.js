@@ -1,0 +1,43 @@
+// Planı Çöz V3: editörün planını okur, yazılım kurallarını uygular, kelime bütçesini ölçer
+const NL = String.fromCharCode(10);
+const h = $('Yönetmen İstemi').first().json;
+const _buf = await this.helpers.getBinaryDataBuffer(0, 'data');
+const cevap = JSON.parse(_buf.toString('utf8'));
+let plan;
+try { plan = JSON.parse(cevap.choices[0].message.content); } catch (e) { throw new Error('Yönetmen planı okunamadı: ' + JSON.stringify(cevap).slice(0, 400)); }
+const KAPANIS = 'Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.';
+const b = h.bilgi || {};
+let sahneler = (plan.sahneler || []).filter(s => s && s.soz && s.tip !== 'kapanis');
+if (!sahneler.length) throw new Error('Plan boş');
+const notlar = [];
+// 1) harita zorunlu (parsel çizimi varsa)
+if (b.parsel_cizimi_var && !sahneler.some(s => s.tip === 'harita')) {
+  const mah = String(b.mahalle || '').replace('Mahallesi', '').trim();
+  sahneler.splice(1, 0, { tip: 'harita', foto_no: null, soz: 'Konumu ' + b.bolge + (mah ? ', ' + mah + ' Mahallesi' : '') + '; parsel sınırları haritada.', baslik: '', yer: b.bolge + (mah ? ' / ' + mah : ''), m2: '' });
+  notlar.push('Harita sahnesi plandan düşmüştü; yazılım geri ekledi.');
+}
+// 2) kapanış en sonda ve sabit metin
+sahneler.push({ tip: 'kapanis', foto_no: null, soz: KAPANIS, gecis: 'yumusak' });
+// 3) alan normalleştirme: hareket/geçiş değerleri, m² sadece rakam, aynı foto tekrar etmesin
+const HAREKET = ['yaklas', 'uzaklas', 'saga_kay', 'sola_kay'], GECIS = ['kesme', 'yumusak', 'kaydirma'];
+const kullanilan = new Set();
+sahneler.forEach((s, i) => {
+  s.no = i + 1;
+  if (s.hareket && HAREKET.indexOf(s.hareket) < 0) delete s.hareket;
+  if (!s.gecis || GECIS.indexOf(s.gecis) < 0) s.gecis = 'kesme';
+  if (s.m2) s.m2 = String(s.m2).replace(/[^\d.,]/g, '').replace(/[.,]$/, '');
+  if (s.tip === 'foto' || s.tip === 'bilgi') {
+    if (s.ikinci_foto_no && (s.ikinci_foto_no === s.foto_no || kullanilan.has(s.ikinci_foto_no))) { s.ikinci_foto_no = null; }
+    if (s.foto_no) kullanilan.add(s.foto_no);
+    if (s.ikinci_foto_no) kullanilan.add(s.ikinci_foto_no);
+  }
+});
+plan.sahneler = sahneler;
+// 4) paylaşım yazısı: hashtag'ler ayrı alanda
+plan.hashtagler = Array.from(new Set((plan.hashtagler || []).map(t => '#' + String(t).replace(/^#+/, '').replace(/\s+/g, '').toLocaleLowerCase('tr-TR')).filter(t => t.length > 2))).slice(0, 10);
+plan.aciklama = String(plan.aciklama || '').split(NL).filter(l => !/^\s*(#\S+\s*)+$/.test(l)).join(NL).trim();
+// 5) kelime bütçesi (kapanış hariç 36-42; 46 üstü kısaltmaya gider)
+const say = s => String(s.soz).split(/\s+/).filter(Boolean).length;
+plan.kelime_sayisi = sahneler.filter(s => s.tip !== 'kapanis').reduce((t, s) => t + say(s), 0);
+plan.yazilim_notlari = notlar;
+return [{ json: { plan, uzun: plan.kelime_sayisi > 46, ilan_id: h.ilan_id, fotolar: h.fotolar, link: h.link, bilgi: h.bilgi, kullanim: cevap.usage || null } }];

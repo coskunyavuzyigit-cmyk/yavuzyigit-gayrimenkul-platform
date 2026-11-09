@@ -1,0 +1,18 @@
+# Video Yönetmen V2 (n8n: "Video Yönetmen (yapay zekâ kurgu + Manus ses)", 8suFNvq65JdeaKcZ)
+
+Bu klasör n8n'deki kod düğümlerinin yedeğidir (çalışan sürüm n8n'dedir).
+
+Akış: İlan Bilgisi → 1 Yönetmen İstemi → OpenAI → 2 Editör İstemi → OpenAI → 3 Planı Çöz
+→ (kelime > 46 ise 4 Kısaltma İstemi → OpenAI → 5 Kısaltmayı Uygula, en fazla 2 tur) → 6 Ses Talimatı → Manus.
+
+Webhook'lar:
+- POST /webhook/video-yonetmen-k8p3  {ilan_id, foto_olcumleri, gorsel_zeka, video_kareleri, sadece_plan}
+- GET  /webhook/video-yonetmen-ses-k8p3?task=<manus_task_id>
+- POST /webhook/video-kontrol-k8p3   {senaryo, duyulan, kareler, sure_sn}  → 7/8 son kontrol (tools/video/video_kontrol.py)
+
+OpenAI yanıtları "dosya" olarak alınıp UTF-8 çözülür (n8n'in karakter tahmini emoji + Türkçe metni bozuyordu).
+Yönetmen çıktısı: kurgu (harita zorunlu, plan sırası, hareket, geçiş, ikinci açı, altyazı), senaryo, aciklama/hashtagler/youtube_baslik,
+kalite puanı, eksik_cekimler, yardimci_program_onerileri (yalnız açık kaynak).
+
+Şablon tarafı (tools/video): plan_isi.py → sablon_v6.py (Whisper ses kontrolü + altyazı, ses hızı ≤ %10, kesme/yumuşak/kaydırma geçiş)
+→ video_kontrol.py (bitmiş videonun yönetmen denetimi). Gerekli Python paketi: faster-whisper==1.2.1 (MIT).
