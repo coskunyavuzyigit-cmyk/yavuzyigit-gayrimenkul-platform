@@ -22,7 +22,7 @@ env:
 jobs:
   uret:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Bekleyen iş var mı?
         id: is
@@ -42,10 +42,10 @@ jobs:
         run: |
           sudo apt-get update -y -qq
           sudo apt-get install -y -qq ffmpeg
-          pip install -q pillow
+          pip install -q pillow numpy
       - name: Videoyu üret
         if: steps.is.outputs.var == '1'
-        run: python tools/video/sablon_v4.py --is is.json --cikis video.mp4
+        run: python tools/video/sablon_v5.py --is is.json --cikis video.mp4
       - name: Yükle
         if: steps.is.outputs.var == '1'
         env:
@@ -56,7 +56,7 @@ jobs:
           d = json.load(open("is.json"))
           tarih = (datetime.datetime.utcnow() + datetime.timedelta(hours=3)).strftime("%Y-%m-%d")
           json.dump({"tarih": tarih, "is_id": d["is_id"], "ilan_id": d.get("ilan_id", ""),
-                     "uretim": os.environ["GITHUB_RUN_ID"], "sablon": "v4"},
+                     "uretim": os.environ["GITHUB_RUN_ID"], "sablon": "v5"},
                     open("meta.json", "w", encoding="utf-8"), ensure_ascii=False)
           PY
           JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
