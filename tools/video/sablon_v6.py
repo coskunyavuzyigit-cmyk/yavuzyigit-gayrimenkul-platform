@@ -183,14 +183,40 @@ def main():
         v5.el_cizgisi(d, v5.ok_noktalari(W / 2 - yk.width / 2 + 20, yy + yk.height + 2, W / 2 + yk.width / 2 - 20, yy + yk.height - 6, 0.04),
                       (yt - 1.0) / 0.45, SARI + (255,), 10)
 
+    def baslik_yaz(kare, metin, yt):
+        """Kanca başlığı: ilk saniyede büyüyerek gelen kalın yazı + sarı vurgu çizgisi."""
+        if not metin: return
+        p = kolay_geri((yt - 0.15) / 0.45)
+        if p <= 0: return
+        f = font("BlackItalic", 96)
+        satirlar, sat = [], ""
+        for k in metin.upper().split():          # en fazla ~16 karakterlik satırlar
+            if len(sat) + len(k) > 16 and sat: satirlar.append(sat); sat = k
+            else: sat = (sat + " " + k).strip()
+        if sat: satirlar.append(sat)
+        yk = v5.yazi_katmani(satirlar, f)
+        k = yk.resize((max(1, int(yk.width * (0.75 + 0.25 * p))), max(1, int(yk.height * (0.75 + 0.25 * p)))))
+        y0 = int(H * 0.30)
+        kare.alpha_composite(k, (int((W - k.width) / 2), y0 + int((yk.height - k.height) / 2)))
+        d = ImageDraw.Draw(kare)
+        v5.el_cizgisi(d, v5.ok_noktalari(W / 2 - yk.width / 2 + 30, y0 + yk.height + 4, W / 2 + yk.width / 2 - 30, y0 + yk.height - 4, 0.03),
+                      (yt - 0.55) / 0.4, SARI + (255,), 12)
+
     def sahne_karesi(i, yt):
+        s = sahneler[i]
+        kare = _sahne_karesi(i, yt)
+        if s.get("baslik") and s["tip"] != "kapanis": baslik_yaz(kare, s["baslik"], yt)
+        return kare
+
+    def _sahne_karesi(i, yt):
         s = sahneler[i]; tip = s["tip"]
         if tip == "harita":
             k = min(len(harita_kareleri) - 1, int(yt * FPS))
             kare = Image.open(harita_kareleri[k]).convert("RGBA").resize((W, H))
             x, y = harita_konum[k]
             golgeli_yazi(kare, (W // 2, 420), yer, f_yer, BEYAZ, "mm", kolay((yt - 0.6) / 0.5))
-            golgeli_yazi(kare, (W // 2, int(y) + 230), f"{m2} m²", f_m2, BEYAZ, "mm", kolay((yt - 3.3) / 0.45))
+            m2_h = s.get("m2", m2) if "m2" in s else m2
+            if m2_h: golgeli_yazi(kare, (W // 2, int(y) + 230), f"{m2_h} m²", f_m2, BEYAZ, "mm", kolay((yt - 3.3) / 0.45))
             kat = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             ImageDraw.Draw(kat).text((W - 30, H - 30), "Uydu: © Esri • Yükselti: AWS Terrain • Parsel: TKGM", font=f_kaynak, fill=(255, 255, 255, 170), anchor="rs")
             kare.alpha_composite(kat)

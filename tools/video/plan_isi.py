@@ -9,7 +9,7 @@ Kullanım: plan_isi.py --yanit yonetmen.json --sesler sesler.json --ilan ilan.js
 """
 import argparse, json
 
-YASAK = ("afiş", "afis", "plan", "render", "çizim", "cizim", "kolaj", "logo", "yazı", "yazi", "görselleştirme")
+YASAK = ("afiş", "afis", "plan", "render", "çizim", "cizim", "kolaj", "logo", "yazı", "yazi", "görselleştirme", "gorsellestirme")
 
 
 def main():
@@ -29,6 +29,7 @@ def main():
         f = bilgi.get(no, {}); ic = (f.get("icerik") or "").lower()
         return 1 <= no <= len(fotolar) and no not in haric and not any(w in ic for w in YASAK)
     sira = [n for n in sorted(bilgi) if bilgi[n].get("kullan") and uygun(n)]
+    sira = sira[::2] + sira[1::2]          # ardışık (birbirine çok benzeyen) kareler yerine aralıklı
     yedek = [n for n in range(1, len(fotolar) + 1) if n not in sira and uygun(n) and n in bilgi]
     sira += yedek[::2] + yedek[1::2]      # benzer ardışık kareler yerine aralıklı seç
     kullanilan = []
@@ -42,15 +43,22 @@ def main():
 
     drone = plan.get("drone") or {}
     drone_var = bool(drone.get("kullan")) and bool(ilan.get("video_url")) and float(drone.get("bitis_sn", 0)) > float(drone.get("baslangic_sn", 0))
+    TR = str.maketrans("ıİçÇşŞğĞüÜöÖ", "iIcCsSgGuUoO")
+    ilan_m2 = float(ilan.get("area_m2") or 0); tkgm_m2 = float((lp or {}).get("area_m2") or 0)
+    m2_uyumsuz = bool(ilan_m2 and tkgm_m2 and abs(ilan_m2 - tkgm_m2) / tkgm_m2 > 0.10)
     sahneler = []
     for s in plan["sahneler"]:
         s = dict(s); s["ses"] = sesler[s["no"]]
+        if s["tip"] == "harita" and m2_uyumsuz: s["m2"] = ""      # çizilen sınır ilan alanıyla aynı değil: haritada m² yazma
+        for alan, enfazla in (("not", 3), ("baslik", 4)):          # iç notlar/uyarılar ekrana sızmasın
+            v = (s.get(alan) or "").strip()
+            if len(v.split()) > enfazla or ":" in v or "m² ile" in v: s[alan] = ""
         if s["tip"] == "drone" and not drone_var: s["tip"] = "foto"
         if s["tip"] in ("foto", "bilgi", "fiyat"):
             n = ver(s.get("foto_no"))
             if n:
                 s["foto_no"] = n; s["foto"] = fotolar[n - 1]
-                s["islemler"] = (bilgi.get(n) or {}).get("islemler") or []
+                s["islemler"] = [x.translate(TR).lower() for x in ((bilgi.get(n) or {}).get("islemler") or [])]
         sahneler.append(s)
     galeri = [fotolar[n - 1] for n in (kullanilan + [x for x in sira if x not in kullanilan])][:6]
     job = {"ilan_id": y["ilan_id"], "ilan": {k: ilan.get(k) for k in ("title", "region", "neighborhood", "area_m2", "price", "sea_distance", "imar_status")},
