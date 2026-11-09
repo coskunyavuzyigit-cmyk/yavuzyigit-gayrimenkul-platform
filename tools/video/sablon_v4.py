@@ -16,11 +16,12 @@ Girdi: iş dosyası (JSON) — n8n'deki "Senaryo Hazırla" çıktısı + her sah
 }
 Kullanım: sablon_v4.py --is is.json --cikis video.mp4 [--muzik muzik.mp3]
 """
-import argparse, json, math, os, re, subprocess, sys, tempfile, urllib.request
+import argparse, json, math, os, re, subprocess, sys, tempfile, urllib.parse, urllib.request
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageEnhance, ImageOps
 
 W, H, FPS = 1080, 1920, 30
 BURADA = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, BURADA)
 FONT_DIR = os.path.join(BURADA, "fonts")
 KIRMIZI = (200, 16, 46)
 ALTIN = (212, 175, 55)
@@ -253,6 +254,7 @@ def altyazi_ciz(taban, parcalar, t, yer=0.40):
     else:
         return
     f = font("Black", 76)
+    hedef, taban = taban, Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(taban)
     kel = [x[0] for x in p]
     ws = [d.textlength(k, font=f) for k in kel]; bosluk = d.textlength(" ", font=f)
@@ -270,6 +272,7 @@ def altyazi_ciz(taban, parcalar, t, yer=0.40):
             renk = BEYAZ + (255,)
         d.text((x, y + (1 - olcek) * 40), k, font=f, fill=renk, stroke_width=5, stroke_fill=(0, 0, 0, 230))
         x += w + bosluk
+    hedef.alpha_composite(taban)
 
 # ---------- sahne çizimleri ----------
 def bilgi_karti(sahne, t, fiyat_metni):
@@ -350,7 +353,12 @@ def bilgi_karti(sahne, t, fiyat_metni):
         y += 30
     return kart, y
 
-def kapanis_ciz(taban, t):
+def kapanis_ciz(hedef, t):
+    taban = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    _kapanis(taban, t)
+    hedef.alpha_composite(taban)
+
+def _kapanis(taban, t):
     d = ImageDraw.Draw(taban)
     cy = 560
     p = kolay_geri((t - 0.05) / 0.5)
@@ -391,7 +399,12 @@ def kapanis_ciz(taban, t):
         f = font("Bold", 40); w = d.textlength(WEB, font=f)
         d.text(((W - w) / 2, cy), WEB, font=f, fill=ALTIN + (int(255 * p),))
 
-def ilerleme_ciz(taban, sahne_sureleri, t):
+def ilerleme_ciz(hedef, sahne_sureleri, t):
+    taban = Image.new("RGBA", (W, 60), (0, 0, 0, 0))
+    _ilerleme(taban, sahne_sureleri, t)
+    hedef.alpha_composite(taban)
+
+def _ilerleme(taban, sahne_sureleri, t):
     d = ImageDraw.Draw(taban)
     n = len(sahne_sureleri); bosluk = 10; x = 40; tw = W - 80
     sw = (tw - bosluk * (n - 1)) / n; bas = 0
@@ -401,6 +414,15 @@ def ilerleme_ciz(taban, sahne_sureleri, t):
         if oran > 0: d.rounded_rectangle([x, 26, x + sw * oran, 34], 4, fill=BEYAZ + (255,))
         x += sw + bosluk; bas += s
 
+def parsel_getir(ilan_id):
+    """Sitenin kayıtlı tapu parsel sınırı (TKGM) — yoksa None."""
+    if not ilan_id: return None
+    url = ("https://jtguowhsagoihxdqqshf.supabase.co/rest/v1/listing_parcels?select=geojson&status=eq.ok&listing_id=eq."
+           + urllib.parse.quote(ilan_id))
+    req = urllib.request.Request(url, headers={"apikey": "sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0", **UA})
+    rows = json.load(urllib.request.urlopen(req, timeout=30))
+    return rows[0]["geojson"] if rows else None
+
 # ---------- ana ----------
 def main():
     ap = argparse.ArgumentParser()
@@ -408,6 +430,7 @@ def main():
     ap.add_argument("--cikis", required=True)
     ap.add_argument("--muzik", default=os.path.join(BURADA, "muzik.mp3"))
     ap.add_argument("--hizli", action="store_true", help="hızlı önizleme (daha düşük kalite)")
+    ap.add_argument("--ucussuz", action="store_true", help="3D parsel uçuşunu kapat")
     a = ap.parse_args()
     job = json.load(open(a.is_, encoding="utf-8"))
     tmp = tempfile.mkdtemp(prefix="v4_")
@@ -456,10 +479,33 @@ def main():
     # sabit katmanlar
     alt_g = gradyan(1100, True, 240); ust_g = gradyan(420, False, 190); vin = vinyet(); marka = marka_plakasi()
 
+    # 3D parsel uçuşu: tapu parseli varsa ilk iki sahne (kanca + konum) uydu görüntüsünden
+    ucus, ucus_kareleri = None, {}
+    if len(sahneler) >= 2 and sahneler[0]["tip"] == "kanca" and sahneler[1]["tip"] == "konum" and not a.ucussuz:
+        try:
+            gj = job.get("parsel") or parsel_getir(job.get("ilan_id", ""))
+            if gj:
+                import harita3d
+                ucus = harita3d.ParselUcusu(gj, sahneler[1].get("alt", "").split(" ")[0] + " m²" if sahneler[1].get("alt") else "")
+                print("3D parsel uçuşu: açık")
+        except Exception as e:
+            print("3D parsel uçuşu atlandı:", e); ucus = None
+    ucus_suresi = (baslar[1] + sahneler[1]["_sure"]) if ucus else 0
+
+    def ucus_karesi(g):
+        k = int(round(g * FPS))
+        if k not in ucus_kareleri:
+            ucus_kareleri.clear()
+            ucus_kareleri[k] = ucus.kare(k / FPS, ucus_suresi, ucus_orani=0.92)
+        return ucus_kareleri[k].copy()
+
     def sahne_karesi(i, yerel_t):
         s = sahneler[i]
         yon = [0, 2, 1, 3, 0][i % 5]
-        kare = ken_burns(s["_im"], yerel_t, s["_sure"], yon).convert("RGBA")
+        if ucus and i in (0, 1):
+            kare = ucus_karesi(baslar[i] + yerel_t)
+        else:
+            kare = ken_burns(s["_im"], yerel_t, s["_sure"], yon).convert("RGBA")
         if s["tip"] == "kapanis":
             kare.alpha_composite(vin)
             kapanis_ciz(kare, yerel_t)
@@ -471,7 +517,10 @@ def main():
         kare.alpha_composite(ust_g, (0, 0))
         kart, kyuk = bilgi_karti(s, yerel_t, fiyat_metni if s["tip"] == "kanca" else "")
         kare.alpha_composite(kart, (0, int(H - 150 - kyuk)))
-        altyazi_ciz(kare, s["_kelime"], yerel_t, yer=(0.105 if job.get("afis") else 0.40))
+        if ucus and i in (0, 1): yer = 0.60          # uydu sahnesinde parselin altında
+        elif job.get("afis"): yer = 0.105
+        else: yer = 0.40
+        altyazi_ciz(kare, s["_kelime"], yerel_t, yer=yer)
         return kare
 
     n_kare = int(math.ceil(toplam * FPS))
@@ -489,7 +538,7 @@ def main():
         if i + 1 < len(sahneler) and t >= baslar[i + 1] - 1e-6:
             pass
         sonraki = i + 1 if i + 1 < len(sahneler) else None
-        if i > 0 and t - baslar[i] < GECIS:
+        if i > 0 and t - baslar[i] < GECIS and not (ucus and i == 1):
             # önceki sahne sola kayarak çıkar, bu sahne sağdan girer
             p = kolay((t - baslar[i]) / GECIS)
             onceki = sahne_karesi(i - 1, t - baslar[i - 1])
