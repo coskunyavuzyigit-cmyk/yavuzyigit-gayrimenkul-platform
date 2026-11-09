@@ -278,7 +278,9 @@ def main():
         havadan = {0, 1}
         if len(sahneler) > 2 and sahneler[2]["tip"] == "detay": havadan.add(2)
         sahneler[1]["_ucuslu"] = True
-    ucus_suresi = (baslar[1] + sahneler[1]["_sure"]) if ucus else 0
+    # harita açılışı sabit 4 sn: alçalış + sarı sınır + duvarlar + m² 4. saniyede tamamlanır, sonra parsel etrafında tur
+    HARITA_SN = 4.0
+    ucus_suresi = (HARITA_SN / 0.92) if ucus else 0
     onb_kare = {}
     def hava(g):
         k = int(round(g * FPS))
