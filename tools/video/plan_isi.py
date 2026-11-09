@@ -125,6 +125,11 @@ def main():
         sahneler.append(s)
     galeri = [fotolar[n - 1] for n in (kullanilan + [x for x in sira if x not in kullanilan])][:6]
     kapak_no = next((n for n in cesitli if uygun(n)), None) or (kullanilan[0] if kullanilan else (sira[0] if sira else None))
+    if konut:   # konut kapağı: vitrin karesi (havuz > dış cephe > manzara > teras > salon ...); banyo/koridor/boş oda asla
+        ONCELIK = ["havuz", "dış cephe", "manzara", "teras", "salon", "bahçe", "balkon", "mutfak", "site alanı", "bina girişi"]
+        adaylar = [n for n in range(1, len(fotolar) + 1) if uygun(n) and (zeka.get(n) or {}).get("oda") in ONCELIK]
+        if adaylar:
+            kapak_no = min(adaylar, key=lambda n: (ONCELIK.index(zeka[n]["oda"]), -(zeka[n].get("estetik") or 0)))
     job = {"ilan_id": y["ilan_id"], "ilan": {k: ilan.get(k) for k in ("title", "city", "region", "neighborhood", "category", "alt_tur", "konut", "room_count", "area_m2", "price", "sea_distance", "imar_status")},
            "kapak_foto": fotolar[kapak_no - 1] if kapak_no else None,
            "parsel": (lp or {}).get("geojson"), "galeri": galeri,
