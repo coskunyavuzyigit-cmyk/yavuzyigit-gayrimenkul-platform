@@ -6,7 +6,8 @@ const cevap = JSON.parse(_buf.toString('utf8'));
 const c = cevap;
 let taslak;
 try { taslak = JSON.parse(c.choices[0].message.content); } catch (e) { throw new Error('Taslak plan okunamadı: ' + JSON.stringify(c).slice(0, 300)); }
-const KAPANIS = 'Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.';
+const konutMu = !!(h.bilgi && h.bilgi.alt_tur);
+const KAPANIS = konutMu ? 'Detaylar için yoruma EV yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.' : 'Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.';
 // yazılım ölçümü: kelime sayısı (kapanış hariç) editöre veri olarak verilir
 const hedef = Math.max(30, Math.min(40, Number(taslak.hedef_sure_sn) || 30));
 const butce = Math.round(42 + (hedef - 30) * 1.9);
@@ -28,6 +29,7 @@ const sistem = [
   '11) Paylaşım yazısı: aciklama ilk satırı videonun kancasıyla aynı vaat mi, maddeler doğru mu, WhatsApp ve ilan linki var mı, açıklamada hashtag YOK mu? hashtagler 6-10, Türkçe karakterli küçük harf mi? youtube_baslik 70 karakteri aşmıyor mu?',
   '12) Rapor: kalite puanı dürüst mü; eksik_cekimler somut mu (malzeme zayıfsa boş bırakılmamalı)? yardimci_program_onerileri SADECE açık kaynak/ücretsiz yazılımlar mı (ticari ürün varsa çıkar)?',
   '13) Tekrar: aynı fotoğraf iki sahnede kullanılmamalı; yeterli farklı gerçek fotoğraf yoksa ikinci_foto_no boş kalır, sahne sayısı azaltılır ve eksik_cekimler doldurulur.',
+  ...(konutMu ? ['14) KONUT: sahne sırası konut türüne uygun mu (daire: salon, mutfak, odalar, banyo, balkon, cephe; villa: cephe, bahçe/havuz, giriş, salon, mutfak, odalar, banyolar, teras)? Her foto/bilgi sahnesinde "oda" alanı dolu ve fotoğrafla uyumlu mu? Fotoğrafı ya da ilan bilgisi olmayan özellik (havuz, balkon, manzara) söylenmiş mi — söylenmişse çıkar. Kat irtifakı / ana parsel kuralı konutta UYGULANMAZ; kat mülkiyeti avantajdır. Hashtag türü #satılık' + (h.bilgi.alt_tur === 'mustakil_ev' ? 'müstakilev' : h.bilgi.alt_tur) + ' mi?'] : []),
   'ÖNEMLİ: editor_notlari\'nda yalnızca gerçekten yaptığın değişiklikleri yaz; kelime sayısını sen sayma, yazılım sayar.',
   'Sadece JSON döndür.'
 ].join('\n');

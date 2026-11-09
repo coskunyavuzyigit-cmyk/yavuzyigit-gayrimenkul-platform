@@ -145,7 +145,11 @@ def dikey_yerlesim(im):
     return y
 
 
-def analiz_toplu(yollar):
+IC_ODALAR = {"salon", "mutfak", "yatak odası", "çocuk odası", "banyo", "antre", "koridor", "balkon", "teras", "havuz"}
+
+
+def analiz_toplu(yollar, konut=False):
+    """konut=True: daire/villa — gerçek iç mekân net tanınıyorsa "render" eşiği yükselir (modern iç mekân render sanılmasın)."""
     M = _model(); torch = M["torch"]
     sonuc, gomme = [], []
     for i, yol in enumerate(yollar, 1):
@@ -167,7 +171,9 @@ def analiz_toplu(yollar):
             "estetik": round(estetik, 2),
             "yazi_karakter": n_yazi, "yazi_ornegi": ornek,
             "yasak_olasilik": round(yasak_p, 2),
-            "kullanilamaz": bool(yasak_p > 0.30) or n_yazi > 25,
+            # modern, temiz iç mekânlar "render" sanılabiliyor: oda net tanınıyorsa (gerçek oda) eşik yükselir
+            "kullanilamaz": bool(yasak_p > (0.80 if (konut and list(ODALAR)[int(np.argmax(oda_olas))] in IC_ODALAR and float(oda_olas.max()) >= 0.6) else 0.30))
+                            or n_yazi > 25 or (konut and list(ODALAR)[int(np.argmax(oda_olas))] in YASAK_ODA and float(oda_olas.max()) >= 0.7),
             # konut ilanları için oda (salon, mutfak, banyo, havuz ...) ve güveni
             "oda": list(ODALAR)[int(np.argmax(oda_olas))], "oda_guveni": round(float(oda_olas.max()), 2),
             "ikinci_oda": list(ODALAR)[int(np.argsort(-oda_olas)[1])],
@@ -236,5 +242,5 @@ def cesitli_secim(sonuc, benzer, adet, zorunlu=(), konut=False):
 
 if __name__ == "__main__":
     konut = "--konut" in sys.argv
-    s, b = analiz_toplu([x for x in sys.argv[1:] if x != "--konut"])
+    s, b = analiz_toplu([x for x in sys.argv[1:] if x != "--konut"], konut=konut)
     print(json.dumps({"fotograflar": s, "cesitli_5": cesitli_secim(s, b, 8 if konut else 5, konut=konut)}, ensure_ascii=False, indent=1))

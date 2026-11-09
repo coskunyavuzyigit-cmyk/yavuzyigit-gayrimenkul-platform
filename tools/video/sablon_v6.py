@@ -323,7 +323,8 @@ def main():
         if s["tip"] != "kapanis" and kose_logo is not None:   # küçük logo: ilgisi en az olan üst köşe
             kare.alpha_composite(kose_logo, (-40 if sol else W - kose_logo.width + 40, -40))
         if s.get("oda") and s["tip"] in ("foto", "bilgi"):   # konut: oda etiketi (logonun karşı köşesinde)
-            oda_etiketi(kare, s["oda"], yt, sag=sol)
+            ikinci = s.get("_im2") is not None and yt >= s["_sure"] * 0.5
+            oda_etiketi(kare, (s.get("oda2") or s["oda"]) if ikinci else s["oda"], (yt - s["_sure"] * 0.5) if ikinci else yt, sag=sol)
         return kare
 
     def _sahne_karesi(i, yt):
@@ -351,7 +352,7 @@ def main():
             if f > 0.85 and len(galeri) > 1:
                 b_ = v4.ken_burns(galeri[(n + 1) % len(galeri)], 0.0, adim * 1.2, (n + 1) % 4).convert("RGBA")
                 a_ = Image.blend(a_, b_, (f - 0.85) / 0.15)
-            a_.alpha_composite(karartma); a_.alpha_composite(vin); v5.kapanis(a_, yt, logo)
+            a_.alpha_composite(karartma); a_.alpha_composite(vin); v5.kapanis(a_, yt, logo, kelime="EV" if ilan.get("alt_tur") else "ARSA")
             return a_
         im = s.get("_im") or galeri[i % len(galeri)]
         yon = HAREKET.get(s.get("hareket"), [0, 2, 1, 3, 0][i % 5])

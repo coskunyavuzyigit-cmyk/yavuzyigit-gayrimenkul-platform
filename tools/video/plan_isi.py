@@ -45,6 +45,15 @@ def main():
         dolu = {grup(k) for k in kullanilan}
         if istenen and uygun(istenen) and istenen not in kullanilan and grup(istenen) not in dolu:
             kullanilan.append(istenen); return istenen
+        if not istenen and konut:          # konut: foto seçilmemiş bilgi/fiyat sahnesine önce dış mekân (cephe, teras, bahçe, havuz)
+            for n in sira:
+                if n not in kullanilan and grup(n) not in dolu and (zeka.get(n) or {}).get("oda") in ("dış cephe", "manzara", "teras", "balkon", "bahçe", "havuz", "site alanı"):
+                    kullanilan.append(n); return n
+        oda = (zeka.get(istenen) or {}).get("oda") if istenen else None
+        if oda:                            # konut: istenen foto kullanılamıyorsa AYNI odadan başka foto (söz-görüntü uyumu)
+            for n in sira:
+                if n not in kullanilan and grup(n) not in dolu and (zeka.get(n) or {}).get("oda") == oda:
+                    kullanilan.append(n); return n
         for n in sira:                     # önce farklı benzerlik grubundan
             if n not in kullanilan and grup(n) not in dolu:
                 kullanilan.append(n); return n
@@ -73,7 +82,7 @@ def main():
     TR = str.maketrans("ıİçÇşŞğĞüÜöÖ", "iIcCsSgGuUoO")
     ilan_m2 = float(ilan.get("area_m2") or 0); tkgm_m2 = float((lp or {}).get("area_m2") or 0)
     m2_uyumsuz = bool(ilan_m2 and tkgm_m2 and abs(ilan_m2 - tkgm_m2) / tkgm_m2 > 0.10)
-    sahneler = []
+    sahneler, gosterilen_m2 = [], set()
     for s in plan["sahneler"]:
         s = dict(s); s["ses"] = sesler[s["no"]]
         if s.get("tip") not in ("harita", "drone", "foto", "bilgi", "fiyat", "kapanis"): s["tip"] = "foto"   # "kanca" vb. bilinmeyen tip
@@ -87,7 +96,11 @@ def main():
             if len(v.split()) > enfazla or ":" in v or "m² ile" in v: v = ""
             s[alan] = (v[:1].upper() + v[1:]) if v else ""           # ilk harf büyük
         if s["tip"] == "drone" and not drone_var: s["tip"] = "foto"
-        if s["tip"] in ("foto", "bilgi", "fiyat"):
+        if s["tip"] == "fiyat" and konut and s.get("foto_no") in kullanilan and uygun(s.get("foto_no")):
+            n = s["foto_no"]                   # konut: fiyat, yönetmenin seçtiği vitrin karesinde (zayıf yeni kare yerine tekrar)
+            s["foto"] = fotolar[n - 1]
+            s["islemler"] = konut_islem(n, [x.translate(TR).lower() for x in ((bilgi.get(n) or {}).get("islemler") or [])])
+        elif s["tip"] in ("foto", "bilgi", "fiyat"):
             n = ver(s.get("foto_no"))
             if n:
                 s["foto_no"] = n; s["foto"] = fotolar[n - 1]
@@ -100,10 +113,15 @@ def main():
             s["ikinci_foto_no"] = n2
             if n2:                             # sahne ortasında farklı açıya kesme (plan 3 sn'den uzun kalmasın)
                 s["foto2"] = fotolar[n2 - 1]
+                o2 = (zeka.get(n2) or {}).get("oda")
+                if konut and o2 and o2 not in ("plan", "afiş", "render", "boş oda"): s["oda2"] = o2
                 s["islemler2"] = konut_islem(n2, [x.translate(TR).lower() for x in ((bilgi.get(n2) or {}).get("islemler") or [])])
                 z2 = zeka.get(n2)
                 if z2: s["yerlesim2"] = {k: z2[k] for k in ("yazi_bandi", "bant_yukleri", "logo_kosesi", "kirpma_merkez_x") if k in z2}
         if s.get("m2"): s["m2"] = "".join(ch for ch in str(s["m2"]) if ch.isdigit() or ch in ".,").strip(".,")
+        if s.get("m2") and s["tip"] != "harita":             # aynı m² ekranda bir kez (her sahnede tekrar etmesin)
+            if s["m2"] in gosterilen_m2: s["m2"] = ""
+            else: gosterilen_m2.add(s["m2"])
         sahneler.append(s)
     galeri = [fotolar[n - 1] for n in (kullanilan + [x for x in sira if x not in kullanilan])][:6]
     kapak_no = next((n for n in cesitli if uygun(n)), None) or (kullanilan[0] if kullanilan else (sira[0] if sira else None))

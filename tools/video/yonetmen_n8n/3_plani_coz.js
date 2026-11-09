@@ -5,8 +5,8 @@ const _buf = await this.helpers.getBinaryDataBuffer(0, 'data');
 const cevap = JSON.parse(_buf.toString('utf8'));
 let plan;
 try { plan = JSON.parse(cevap.choices[0].message.content); } catch (e) { throw new Error('Yönetmen planı okunamadı: ' + JSON.stringify(cevap).slice(0, 400)); }
-const KAPANIS = 'Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.';
 const b = h.bilgi || {};
+const KAPANIS = b.alt_tur ? 'Detaylar için yoruma EV yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.' : 'Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.';
 let sahneler = (plan.sahneler || []).filter(s => s && s.soz && s.tip !== 'kapanis');
 if (!sahneler.length) throw new Error('Plan boş');
 const notlar = [];

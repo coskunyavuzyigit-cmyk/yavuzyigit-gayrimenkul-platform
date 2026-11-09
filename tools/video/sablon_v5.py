@@ -194,7 +194,7 @@ def notlar(kare, s, t, odak, fiyat_ekran):
         el_cizgisi(d, ok_noktalari(96, fy_ + pk.height + 4, 96 + pk.width - 40, fy_ + pk.height - 6, 0.03), (t - 1.3) / 0.5, SARI + (255,), 12)
     kare.alpha_composite(katman)
 
-def kapanis(kare, t, logo):
+def kapanis(kare, t, logo, kelime="ARSA"):
     katman = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(katman)
     p = kolay_geri((t - 0.05) / 0.55)
     if logo is not None and p > 0:
@@ -206,7 +206,7 @@ def kapanis(kare, t, logo):
     y += yk.height - 10
     p2 = kolay_geri((t - 1.15) / 0.4)
     if p2 > 0:
-        ak = yazi_katmani(["ARSA yaz"], font("BlackItalic", 150), renk=SARI)
+        ak = yazi_katmani([f"{kelime} yaz"], font("BlackItalic", 150), renk=SARI)
         k = ak.resize((max(1, int(ak.width * (0.6 + 0.4 * p2))), max(1, int(ak.height * (0.6 + 0.4 * p2)))))
         katman.alpha_composite(k, (int((W - k.width) / 2), y + int((ak.height - k.height) / 2)))
     y += 200

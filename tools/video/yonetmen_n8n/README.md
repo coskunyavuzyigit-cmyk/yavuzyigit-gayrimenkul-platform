@@ -19,3 +19,7 @@ kalite puanı, eksik_cekimler, yardimci_program_onerileri (yalnız açık kaynak
 
 Süre: Yönetmen hedef_sure_sn seçer (30 varsayılan, gerekirse en fazla 40). Kelime bütçesi = 42 + (süre-30)×1,9.
 Kısaltma ev seçeneği sahnesini korur; iki turdan sonra sığmıyorsa yazılım süreyi 40 sn'ye kadar uzatır.
+
+Konut (daire / villa / müstakil ev): listings.alt_tur + listings.konut (jsonb). Yönetmen konut kurallarına geçer
+(oda sırası, oda etiketi, "yoruma EV yazın" kapanışı); gorsel_zeka --konut ile oda tanır; şablon iç mekânda
+dikey çizgi + ton düzeltmesi, derinlikli kamera (Depth Anything V2 Small), konut kapağı uygular.
