@@ -41,8 +41,14 @@ def main():
     sira += yedek[::2] + yedek[1::2]      # benzer ardışık kareler yerine aralıklı seç
     kullanilan = []
     grup = lambda n: zeka.get(n, {}).get("benzer_grup", n)
+    est = lambda n: float((zeka.get(n) or {}).get("estetik") or 0)
     def ver(istenen):
         dolu = {grup(k) for k in kullanilan}
+        # arsa: estetik puanı çok düşük (karanlık/dağınık) foto yerine kullanılmamış belirgin şekilde daha iyi foto (Coşkun Bey: "en kötü resmi kullanmış")
+        if istenen and not konut and zeka and est(istenen) < 2.2:
+            aday = [n for n in sira if n != istenen and n not in kullanilan and grup(n) not in dolu and est(n) >= est(istenen) + 1.2]
+            if aday:
+                istenen = max(aday, key=est)
         if istenen and uygun(istenen) and istenen not in kullanilan and grup(istenen) not in dolu:
             kullanilan.append(istenen); return istenen
         if not istenen and konut:          # konut: foto seçilmemiş bilgi/fiyat sahnesine önce dış mekân (cephe, teras, bahçe, havuz)
@@ -54,7 +60,7 @@ def main():
             for n in sira:
                 if n not in kullanilan and grup(n) not in dolu and (zeka.get(n) or {}).get("oda") == oda:
                     kullanilan.append(n); return n
-        for n in sira:                     # önce farklı benzerlik grubundan
+        for n in (sira if konut or not zeka else sorted(sira, key=est, reverse=True)):   # önce farklı benzerlik grubundan; arsada en iyi görünen önce
             if n not in kullanilan and grup(n) not in dolu:
                 kullanilan.append(n); return n
         for n in sira:
