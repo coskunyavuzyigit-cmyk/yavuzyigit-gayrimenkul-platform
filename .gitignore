@@ -30,3 +30,6 @@ __pycache__/
 tools/video/harita/node_modules
 tools/video/harita/esr_tiles_is/
 tools/video/modeller/*.pth
+
+# TypeScript derleme önbelleği
+*.tsbuildinfo
