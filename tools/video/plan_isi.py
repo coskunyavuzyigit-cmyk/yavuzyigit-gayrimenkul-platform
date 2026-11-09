@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Yönetmen planı + Manus sesleri + ilan verisi -> sablon_v6 iş dosyası.
+
+Planı olduğu gibi uygulamaz; denetler:
+  - kullanılamaz (afiş/plan/render/çizim) işaretli fotoğraflar sahneye girmez
+  - foto_no eksik ya da geçersizse sıradaki kullanılabilir gerçek fotoğraf atanır, aynı foto tekrar edilmez
+  - drone bölümü plan "kullan" demediyse ya da video yoksa drone sahnesi fotoğrafa döner
+Kullanım: plan_isi.py --yanit yonetmen.json --sesler sesler.json --ilan ilan.json --cikis is.json [--haric 3,5]
+"""
+import argparse, json
+
+YASAK = ("afiş", "afis", "plan", "render", "çizim", "cizim", "kolaj", "logo", "yazı", "yazi", "görselleştirme")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--yanit", required=True); ap.add_argument("--sesler", required=True)
+    ap.add_argument("--ilan", required=True); ap.add_argument("--cikis", required=True)
+    ap.add_argument("--haric", default="")
+    a = ap.parse_args()
+    y = json.load(open(a.yanit)); plan = y["plan"]; fotolar = y["fotolar"]
+    sesler = {int(k): v for k, v in json.load(open(a.sesler)).items()}
+    ilan = json.load(open(a.ilan)); ilan = ilan[0] if isinstance(ilan, list) else ilan
+    lp = ilan.get("listing_parcels"); lp = lp[0] if isinstance(lp, list) and lp else lp
+    haric = {int(x) for x in a.haric.split(",") if x.strip()}
+
+    bilgi = {f["no"]: f for f in plan.get("fotograflar", []) if isinstance(f, dict) and f.get("no")}
+    def uygun(no):
+        f = bilgi.get(no, {}); ic = (f.get("icerik") or "").lower()
+        return 1 <= no <= len(fotolar) and no not in haric and not any(w in ic for w in YASAK)
+    sira = [n for n in sorted(bilgi) if bilgi[n].get("kullan") and uygun(n)]
+    yedek = [n for n in range(1, len(fotolar) + 1) if n not in sira and uygun(n) and n in bilgi]
+    sira += yedek[::2] + yedek[1::2]      # benzer ardışık kareler yerine aralıklı seç
+    kullanilan = []
+    def ver(istenen):
+        if istenen and uygun(istenen) and istenen not in kullanilan:
+            kullanilan.append(istenen); return istenen
+        for n in sira:
+            if n not in kullanilan:
+                kullanilan.append(n); return n
+        return sira[0] if sira else None
+
+    drone = plan.get("drone") or {}
+    drone_var = bool(drone.get("kullan")) and bool(ilan.get("video_url")) and float(drone.get("bitis_sn", 0)) > float(drone.get("baslangic_sn", 0))
+    sahneler = []
+    for s in plan["sahneler"]:
+        s = dict(s); s["ses"] = sesler[s["no"]]
+        if s["tip"] == "drone" and not drone_var: s["tip"] = "foto"
+        if s["tip"] in ("foto", "bilgi", "fiyat"):
+            n = ver(s.get("foto_no"))
+            if n:
+                s["foto_no"] = n; s["foto"] = fotolar[n - 1]
+                s["islemler"] = (bilgi.get(n) or {}).get("islemler") or []
+        sahneler.append(s)
+    galeri = [fotolar[n - 1] for n in (kullanilan + [x for x in sira if x not in kullanilan])][:6]
+    job = {"ilan_id": y["ilan_id"], "ilan": {k: ilan.get(k) for k in ("title", "region", "neighborhood", "area_m2", "price", "sea_distance", "imar_status")},
+           "parsel": (lp or {}).get("geojson"), "galeri": galeri,
+           "drone": ({"video": ilan["video_url"], "baslangic_sn": drone["baslangic_sn"], "bitis_sn": drone["bitis_sn"]} if drone_var else None),
+           "uyarilar": plan.get("uyarilar") or [], "sahneler": sahneler}
+    json.dump(job, open(a.cikis, "w"), ensure_ascii=False, indent=1)
+    for s in sahneler: print(s["no"], s["tip"], s.get("foto_no"), s.get("islemler"), "|", s["soz"])
+    print("galeri:", [fotolar.index(u) + 1 for u in galeri])
+
+
+if __name__ == "__main__":
+    main()

@@ -25,3 +25,8 @@ dist-ssr
 # Python önbelleği
 __pycache__/
 *.pyc
+
+# video araçları: yerel bağımlılık ve model dosyaları (iş akışında indirilir)
+tools/video/harita/node_modules
+tools/video/harita/esr_tiles_is/
+tools/video/modeller/*.pth
