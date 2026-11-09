@@ -27,8 +27,8 @@ jobs:
       - name: Bekleyen iş var mı?
         id: is
         run: |
-          curl -sS --fail --max-time 60 "$IS_URL" -o is.json || { echo "n8n'e ulaşılamadı"; echo "var=0" >> "$GITHUB_OUTPUT"; exit 0; }
-          IS_ID=$(python3 -c "import json;d=json.load(open('is.json'));print(d.get('is_id','') if not d.get('bos') else '')")
+          curl -sS --fail --max-time 60 "$IS_URL" -o "$RUNNER_TEMP/is.json" || { echo "n8n'e ulaşılamadı"; echo "var=0" >> "$GITHUB_OUTPUT"; exit 0; }
+          IS_ID=$(python3 -c "import json;d=json.load(open('$RUNNER_TEMP/is.json'));print(d.get('is_id','') if not d.get('bos') else '')")
           ESKI=$(curl -sS --max-time 30 "$META_URL?t=$(date +%s)" | python3 -c "import sys,json
           try: print(json.load(sys.stdin).get('is_id',''))
           except Exception: print('')")
@@ -45,7 +45,7 @@ jobs:
           pip install -q pillow numpy
       - name: Videoyu üret
         if: steps.is.outputs.var == '1'
-        run: python tools/video/sablon_v5.py --is is.json --cikis video.mp4
+        run: python tools/video/sablon_v5.py --is "$RUNNER_TEMP/is.json" --cikis video.mp4
       - name: Yükle
         if: steps.is.outputs.var == '1'
         env:
@@ -53,7 +53,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, datetime
-          d = json.load(open("is.json"))
+          d = json.load(open(os.environ["RUNNER_TEMP"] + "/is.json"))
           tarih = (datetime.datetime.utcnow() + datetime.timedelta(hours=3)).strftime("%Y-%m-%d")
           json.dump({"tarih": tarih, "is_id": d["is_id"], "ilan_id": d.get("ilan_id", ""),
                      "uretim": os.environ["GITHUB_RUN_ID"], "sablon": "v5"},
