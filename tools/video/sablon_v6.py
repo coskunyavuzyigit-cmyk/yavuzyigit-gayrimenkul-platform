@@ -251,6 +251,10 @@ def main():
     karartma = Image.new("RGBA", (W, H), (6, 12, 24, 120))
     f_yer, f_m2, f_kaynak = font("BlackItalic", 64), font("BlackItalic", 120), font("Bold", 24)
     yer = (hs.get("yer") if hs else "") or (f"{ilan.get('region')} / {ilan.get('neighborhood')}" if ilan.get('neighborhood') else "")
+    if yer:                                             # uzun mahalle adları (ör. "Karalar Çobansayvant") ekrana sığsın
+        _d = ImageDraw.Draw(Image.new("RGB", (1, 1))); _b = 64
+        while _b > 34 and _d.textlength(yer, font=f_yer) > W - 120:
+            _b -= 4; f_yer = font("BlackItalic", _b)
     m2 = (hs.get("m2") if hs else "") or str(ilan.get("area_m2") or "")
     fiyat_s = next((s for s in sahneler if s["tip"] == "fiyat"), None)
 
