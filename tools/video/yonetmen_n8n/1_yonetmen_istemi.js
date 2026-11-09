@@ -16,7 +16,10 @@ const ekBilgi = g.ek_bilgi || {};
 const zeka = (g.gorsel_zeka && g.gorsel_zeka.fotograflar) || g.gorsel_zeka || [];
 const zekaOzet = (Array.isArray(zeka) ? zeka : []).map(z => ({ no: z.no, tur: z.tur, estetik: z.estetik, benzer_grup: z.benzer_grup, kullanilamaz: !!z.kullanilamaz, yazi_var: (z.yazi_karakter || 0) > 25, bos_bant: z.yazi_bandi, oda: z.oda, oda_guveni: z.oda_guveni }));
 const ilanM2 = Number(r.area_m2 || 0), tkgmM2 = parsel ? Number(parsel.area_m2 || 0) : 0;
-const katIrtifaki = !r.alt_tur && !!(ilanM2 && tkgmM2 && ilanM2 < tkgmM2 * 0.9);
+// panelde girilen arsa bilgileri (listings.arsa) — varsa tahminden önce gelir
+const arsa = (r.arsa && typeof r.arsa === 'object' && Object.keys(r.arsa).length) ? r.arsa : null;
+const arsaTapu = arsa && arsa.tapu_turu ? String(arsa.tapu_turu) : '';
+const katIrtifaki = !r.alt_tur && (arsaTapu ? /irtifak/i.test(arsaTapu) : !!(ilanM2 && tkgmM2 && ilanM2 < tkgmM2 * 0.9));
 let rozetler = r.badges; if (typeof rozetler === 'string') { try { rozetler = JSON.parse(rozetler); } catch (e) { rozetler = [rozetler]; } }
 const bilgi = {
   baslik: r.title, kategori: r.category, bolge: r.region, mahalle: r.neighborhood,
@@ -25,6 +28,7 @@ const bilgi = {
   fiyat_tl: r.price, imar: r.imar_status, tapu: r.tapu_status, yapi_secenegi: r.building_permission || null,
   rozetler: rozetler || [], denize_uzaklik: r.sea_distance, deniz_manzarasi: r.sea_view,
   alt_tur: r.alt_tur || null, konut: (r.konut && Object.keys(r.konut).length) ? r.konut : null, oda_sayisi: r.room_count || null, kat: r.floor_info || null, isinma: r.heating || null, bina_yasi: r.building_age || null,
+  arsa: arsa, tapu_turu_panel: arsaTapu || (r.konut && r.konut.tapu_turu) || null,
   altyapi: r.infrastructure, ozet: r.summary, ilan_linki: 'https://yavuzyigitgayrimenkul.com/ilanlar/' + (r.slug || r.id),
   video_var: kareler.length > 0, video_suresi_sn: g.video_suresi_sn || null,
   cevre_olcumleri: ekBilgi.cevre || null
@@ -75,6 +79,8 @@ const sistemSatirlari = [
   '- Doğrulanamayan iddia yasak: "en iyi", "kaçırılmayacak", "kesin değer kazanır", "son fırsat". İlanda olmayan bilgi söylenmez.',
   '',
   'MARKA VE TAPU KURALLARI (marka sahibinin talimatı):',
+  '- ARSA BİLGİLERİ (arsa alanı, panelde ilan sahibi girdi — EN GÜVENİLİR KAYNAK; ilan metniyle çelişirse arsa alanını kullan): tapu_turu, imar, ruhsat (proje = proje hazır, ruhsat = ruhsat hazır; yok ise ruhsattan söz etme), yol (asfalt yol cepheli güçlü avantajdır), elektrik/su (var/şebeke ise altyapı hazır de; yok ise söyleme), egim (düz = inşaata hazır avantajı), cephe_m (yol cephesi metre), ev_durumu/ev_m2/ev_bedeli_tl/teslim_ay (ev seçeneği; anahtar_teslim = arsaya anahtar teslim ev yapılır, mevcut = arsada ev var). Alanda olmayan bilgi için ilan metnine bak; ikisinde de yoksa söyleme.',
+  '- TAPU: tapu_turu_panel "Müstakil tapu" ise "müstakil tapulu" avantajını söyle. "Hisseli tapu" ise tapu türünü avantaj gibi anlatma, "bağımsız/müstakil tapulu" DEME. "Zilliyet" ise tapudan hiç söz etme.',
   '- KAT İRTİFAKI: kat_irtifakli_bolum=true ise (ilan m² TKGM ana parsel m²\'sinden küçükse) taşınmaz HİSSELİ DEĞİLDİR: büyük ana parsel kat irtifakı ile bağımsız bölümlere ayrılmıştır (genelde bir ana parselde yaklaşık altı bağımsız bölüm olur) ve ilan bunlardan biridir. Bunu uyarı olarak YAZMA; avantaj olarak anlat: "kat irtifaklı, bağımsız tapulu X metrekare arsa". Haritada çizilen sınır ANA PARSELDİR: harita sözünde ana parselin büyüklüğünü ilanın m²\'si gibi söyleme. Bağımsız bölüm sayısı ilanda yazmıyorsa rakam verme. "hisseli" kelimesini asla kullanma.',
   '- ' + bolgeMesaji,
   '- Kapanış sözü tam olarak: "' + KAPANIS + '" Önüne cümle ekleme. Telefon numarasını söyleme (ekranda zaten var).',

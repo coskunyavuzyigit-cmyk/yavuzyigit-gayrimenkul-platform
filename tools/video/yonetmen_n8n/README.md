@@ -23,3 +23,7 @@ Kısaltma ev seçeneği sahnesini korur; iki turdan sonra sığmıyorsa yazılı
 Konut (daire / villa / müstakil ev): listings.alt_tur + listings.konut (jsonb). Yönetmen konut kurallarına geçer
 (oda sırası, oda etiketi, "yoruma EV yazın" kapanışı); gorsel_zeka --konut ile oda tanır; şablon iç mekânda
 dikey çizgi + ton düzeltmesi, derinlikli kamera (Depth Anything V2 Small), konut kapağı uygular.
+
+Arsa: panel listings.arsa (jsonb: tapu_turu, imar, ruhsat, yol, elektrik, su, egim, cephe_m, ev_durumu, ev_m2, ev_bedeli_tl, teslim_ay)
+alanını zorunlu ister; İlan Bilgisi sorgusu bunu da çeker. Yönetmen bu alanı en güvenilir kaynak sayar; tapu türü girildiyse
+kat irtifakı tahmini (ilan m² < TKGM ana parsel m²) yerine panelin seçimi kullanılır.
