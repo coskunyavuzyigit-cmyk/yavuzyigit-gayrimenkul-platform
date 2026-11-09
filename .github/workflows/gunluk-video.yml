@@ -1,7 +1,6 @@
 name: gunluk-video
 on:
-  schedule:
-    - cron: "30 14 * * *"   # her gün 17:30 (Türkiye); n8n 20:00'de paylaşır
+  # Eski şablon. Otomatik çalışması kapatıldı; yerini gunluk-video-v4 aldı (aynı depolama dosyalarını kullanır).
   workflow_dispatch:
 jobs:
   uret:

@@ -1,0 +1,68 @@
+name: gunluk-video-v4
+# Yeni şablon (v4): n8n Manus'a sahne seslerini hazırlatır ve iş paketini sunar.
+# Bu iş günde birkaç kez paketi kontrol eder; yeni paket varsa videoyu 1080x1920 üretip
+# Supabase "gunluk-video" deposuna (video.mp4 + meta.json) yükler. Paylaşımı n8n yapar.
+on:
+  schedule:
+    # Türkiye saati = UTC+3. Öğle videosu 12:30'da, akşam videosu 20:30'da paylaşılır.
+    - cron: "40 7,14 * * *"     # 10:40 ve 17:40
+    - cron: "0,20 8,15 * * *"   # 11:00, 11:20 ve 18:00, 18:20
+    - cron: "40 8,15 * * *"     # 11:40 ve 18:40
+    - cron: "5,40 9,16 * * *"   # 12:05, 12:40 ve 19:05, 19:40
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: gunluk-video-v4
+  cancel-in-progress: false
+env:
+  IS_URL: https://yavuzyigit.app.n8n.cloud/webhook/video-is-r7k2m9x4qw
+  META_URL: https://jtguowhsagoihxdqqshf.supabase.co/storage/v1/object/public/gunluk-video/meta.json
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Bekleyen iş var mı?
+        id: is
+        run: |
+          curl -sS --fail --max-time 60 "$IS_URL" -o is.json || { echo "n8n'e ulaşılamadı"; echo "var=0" >> "$GITHUB_OUTPUT"; exit 0; }
+          IS_ID=$(python3 -c "import json;d=json.load(open('is.json'));print(d.get('is_id','') if not d.get('bos') else '')")
+          ESKI=$(curl -sS --max-time 30 "$META_URL?t=$(date +%s)" | python3 -c "import sys,json
+          try: print(json.load(sys.stdin).get('is_id',''))
+          except Exception: print('')")
+          if [ -z "$IS_ID" ]; then echo "Bekleyen iş yok"; echo "var=0" >> "$GITHUB_OUTPUT";
+          elif [ "$IS_ID" = "$ESKI" ]; then echo "Bu iş zaten hazırlandı: $IS_ID"; echo "var=0" >> "$GITHUB_OUTPUT";
+          else echo "Yeni iş: $IS_ID"; echo "var=1" >> "$GITHUB_OUTPUT"; echo "is_id=$IS_ID" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.is.outputs.var == '1'
+      - name: Araçlar
+        if: steps.is.outputs.var == '1'
+        run: |
+          sudo apt-get update -y -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -q pillow
+      - name: Videoyu üret
+        if: steps.is.outputs.var == '1'
+        run: python tools/video/sablon_v4.py --is is.json --cikis video.mp4
+      - name: Yükle
+        if: steps.is.outputs.var == '1'
+        env:
+          IS_ID: ${{ steps.is.outputs.is_id }}
+        run: |
+          python3 - <<'PY'
+          import json, os, datetime
+          d = json.load(open("is.json"))
+          tarih = (datetime.datetime.utcnow() + datetime.timedelta(hours=3)).strftime("%Y-%m-%d")
+          json.dump({"tarih": tarih, "is_id": d["is_id"], "ilan_id": d.get("ilan_id", ""),
+                     "uretim": os.environ["GITHUB_RUN_ID"], "sablon": "v4"},
+                    open("meta.json", "w", encoding="utf-8"), ensure_ascii=False)
+          PY
+          JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+          # önce video, en son meta.json (n8n meta.json'u görünce paylaşır)
+          for F in video.mp4 meta.json; do
+            curl -sS --fail -X POST -H "Authorization: Bearer $JETON" --data-binary "@$F" \
+              "https://jtguowhsagoihxdqqshf.supabase.co/functions/v1/gunluk-yukle?dosya=$F"
+            echo " $F yüklendi"
+          done
