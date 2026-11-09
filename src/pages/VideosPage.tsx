@@ -1,0 +1,131 @@
+import { useEffect, useRef, useState } from 'react';
+import { ExternalLink, Loader2, MessageCircle, Share2, Volume2, VolumeX } from 'lucide-react';
+import { navigate } from '@/lib/router';
+import { whatsappUrl } from '@/lib/format';
+import { BRAND_NAME, usePageTitle } from '@/lib/brand';
+
+// İlan videoları ana sitenin veritabanından okunur (yalnız onaylanmış ve ilanı yayında olanlar —
+// veritabanı kuralları bunu zorunlu kılar). Onay ana sitedeki yönetici akışından verilir.
+const MAIN_URL = (import.meta.env.VITE_MAIN_SUPABASE_URL as string | undefined) ?? 'https://jtguowhsagoihxdqqshf.supabase.co';
+const MAIN_KEY = (import.meta.env.VITE_MAIN_SUPABASE_KEY as string | undefined) ?? 'sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0';
+const DEPO = `${MAIN_URL}/storage/v1/object/public/gunluk-video/`;
+
+type Video = {
+  id: string;
+  aciklama: string | null;
+  hashtagler: string[] | null;
+  video_yolu: string;
+  kapak_yolu: string | null;
+  listings: { slug: string | null; title: string | null; price: number | null } | null;
+};
+
+function govde(v: Video) {
+  return (v.aciklama ?? '').split('\n').filter((l) => !/^\s*(#\S+\s*)+$/.test(l)).join('\n').trim();
+}
+function etiketler(v: Video) {
+  return Array.from(new Set([...(v.hashtagler ?? []), ...((v.aciklama ?? '').match(/#[\p{L}\p{N}_]+/gu) ?? [])]));
+}
+const tl = (n: number) => `${new Intl.NumberFormat('tr-TR').format(n)} TL`;
+
+export default function VideosPage() {
+  usePageTitle('Videolar');
+  const [videolar, setVideolar] = useState<Video[] | null>(null);
+  const [ses, setSes] = useState(false);
+
+  useEffect(() => {
+    const q = new URLSearchParams({
+      select: 'id,aciklama,hashtagler,video_yolu,kapak_yolu,listings(slug,title,price)',
+      site_gorunur: 'eq.true',
+      durum: 'in.(onaylandi,yayinda)',
+      order: 'created_at.desc',
+      limit: '60',
+    });
+    fetch(`${MAIN_URL}/rest/v1/ilan_videolari?${q}`, { headers: { apikey: MAIN_KEY } })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d: Video[]) => setVideolar(Array.isArray(d) ? d : []))
+      .catch(() => setVideolar([]));
+  }, []);
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('v');
+    if (id && videolar?.length) document.getElementById(`video-${id}`)?.scrollIntoView();
+  }, [videolar]);
+
+  return (
+    <div className="fixed inset-0 z-40 bg-black text-white">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between p-3">
+        <button onClick={() => navigate({ name: 'home' })} className="pointer-events-auto rounded-full bg-black/50 px-3 py-1.5 text-sm font-semibold backdrop-blur">
+          ← {BRAND_NAME}
+        </button>
+        <button onClick={() => setSes((s) => !s)} className="pointer-events-auto rounded-full bg-black/50 p-2 backdrop-blur" aria-label="Ses">
+          {ses ? <Volume2 className="h-5 w-5" /> : <VolumeX className="h-5 w-5" />}
+        </button>
+      </div>
+      <div className="h-full snap-y snap-mandatory overflow-y-scroll [scrollbar-width:none]">
+        {videolar === null && <div className="flex h-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>}
+        {videolar?.length === 0 && (
+          <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+            <p className="text-lg font-semibold">Henüz video yok.</p>
+            <button onClick={() => navigate({ name: 'home' })} className="rounded-full bg-white px-5 py-2 font-semibold text-black">İlanlara göz at</button>
+          </div>
+        )}
+        {videolar?.map((v) => <Kart key={v.id} v={v} ses={ses} />)}
+      </div>
+    </div>
+  );
+}
+
+function Kart({ v, ses }: { v: Video; ses: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [acik, setAcik] = useState(false);
+  const [bilgi, setBilgi] = useState<string | null>(null);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const g = new IntersectionObserver(([e]) => {
+      if (!e) return;
+      if (e.isIntersecting && e.intersectionRatio > 0.6) void el.play().catch(() => undefined); else el.pause();
+    }, { threshold: [0, 0.6, 1] });
+    g.observe(el); return () => g.disconnect();
+  }, []);
+  useEffect(() => { if (ref.current) ref.current.muted = !ses; }, [ses]);
+
+  const ilan = v.listings;
+  const ilanYolu = ilan?.slug ? `/ilan/${encodeURIComponent(ilan.slug)}` : null;
+  const metin = [govde(v), etiketler(v).join(' ')].filter(Boolean).join('\n\n');
+  const url = `${window.location.origin}/videolar?v=${v.id}&ref=paylas&kanal=cihaz`;
+
+  async function paylas() {
+    try {
+      if (navigator.share) { await navigator.share({ title: ilan?.title ?? BRAND_NAME, text: metin, url }); setBilgi('Paylaşıldı'); }
+      else { await navigator.clipboard.writeText(`${metin}\n\n${url}`); setBilgi('Açıklama ve bağlantı kopyalandı'); }
+    } catch { /* vazgeçildi */ }
+    window.setTimeout(() => setBilgi(null), 2500);
+  }
+
+  return (
+    <section id={`video-${v.id}`} className="relative flex h-full w-full snap-start items-center justify-center">
+      <video ref={ref} src={DEPO + v.video_yolu} poster={v.kapak_yolu ? DEPO + v.kapak_yolu : undefined}
+        className="h-full w-full max-w-[min(100vw,56.25vh)] object-cover" playsInline loop muted preload="metadata"
+        onClick={(e) => { const el = e.currentTarget; if (el.paused) void el.play(); else el.pause(); }} />
+      <div className="absolute bottom-40 right-3 z-10 flex flex-col items-center gap-4">
+        {ilanYolu && (
+          <a href={ilanYolu} className="flex flex-col items-center gap-1 text-xs font-semibold">
+            <span className="rounded-full bg-white p-3 text-black shadow-lg"><ExternalLink className="h-5 w-5" /></span>İlana git
+          </a>
+        )}
+        <a href={whatsappUrl(`Merhaba, bu ilan hakkında bilgi almak istiyorum: ${ilanYolu ? window.location.origin + ilanYolu : url}`)} target="_blank" rel="noreferrer" className="flex flex-col items-center gap-1 text-xs font-semibold">
+          <span className="rounded-full bg-[#25D366] p-3 text-white shadow-lg"><MessageCircle className="h-5 w-5" /></span>WhatsApp
+        </a>
+        <button onClick={paylas} className="flex flex-col items-center gap-1 text-xs font-semibold">
+          <span className="rounded-full bg-white/90 p-3 text-black shadow-lg"><Share2 className="h-5 w-5" /></span>Paylaş
+        </button>
+      </div>
+      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-4 pb-6 pr-20">
+        {ilan?.title && <p className="text-base font-bold">{ilan.title}{ilan.price ? ` · ${tl(Number(ilan.price))}` : ''}</p>}
+        <button onClick={() => setAcik((a) => !a)} className={`mt-1 block whitespace-pre-line text-left text-sm text-white/90 ${acik ? '' : 'line-clamp-2'}`}>{govde(v)}</button>
+        {etiketler(v).length > 0 && <p className="mt-1 text-sm font-semibold text-sky-300">{etiketler(v).join(' ')}</p>}
+        {bilgi && <p className="mt-2 text-xs text-emerald-300">{bilgi}</p>}
+      </div>
+    </section>
+  );
+}

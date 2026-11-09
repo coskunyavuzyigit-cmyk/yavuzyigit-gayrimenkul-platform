@@ -6,7 +6,8 @@ export type Route =
   | { name: 'home' }
   | { name: 'listing'; id: string }
   | { name: 'campaign'; slug: 'kocaali-arsa' | 'arsa-anahtar-teslim-ev' | 'karasu-villa' }
-  | { name: 'admin' };
+  | { name: 'admin' }
+  | { name: 'videolar' };
 
 const CAMPAIGNS = ['kocaali-arsa', 'arsa-anahtar-teslim-ev', 'karasu-villa'] as const;
 
@@ -21,6 +22,7 @@ function parsePath(path: string): Route {
     return { name: 'campaign', slug: campaignMatch[1].toLowerCase() as typeof CAMPAIGNS[number] };
   }
   if (h === '/admin' || h.startsWith('/admin/')) return { name: 'admin' };
+  if (h === '/videolar') return { name: 'videolar' };
   return { name: 'home' };
 }
 
@@ -42,6 +44,7 @@ export function routePath(route: Route): string {
   if (route.name === 'listing') return `/ilan/${encodeURIComponent(route.id)}`;
   if (route.name === 'campaign') return `/kampanya/${route.slug}`;
   if (route.name === 'admin') return '/admin';
+  if (route.name === 'videolar') return '/videolar';
   return '/';
 }
 

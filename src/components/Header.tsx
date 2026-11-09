@@ -49,6 +49,9 @@ export default function Header({ route }: HeaderProps) {
           <NavLink active={isListing} onClick={() => go({ name: 'home' })}>
             Portföy
           </NavLink>
+          <NavLink active={false} onClick={() => go({ name: 'videolar' })}>
+            Videolar
+          </NavLink>
           <a
             href={`tel:${phoneTel}`}
             className="ml-3 inline-flex items-center gap-2 rounded-lg border border-slate-700 px-3 py-2 text-sm font-medium text-slate-200 transition-colors hover:border-amber-500/50 hover:text-amber-400"
@@ -86,6 +89,12 @@ export default function Header({ route }: HeaderProps) {
               }`}
             >
               Anasayfa
+            </button>
+            <button
+              onClick={() => go({ name: 'videolar' })}
+              className="rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-200"
+            >
+              Videolar
             </button>
             <button
               onClick={() => go({ name: 'admin' })}
