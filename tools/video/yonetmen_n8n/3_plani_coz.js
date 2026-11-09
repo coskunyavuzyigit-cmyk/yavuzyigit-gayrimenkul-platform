@@ -36,8 +36,10 @@ plan.sahneler = sahneler;
 // 4) paylaşım yazısı: hashtag'ler ayrı alanda
 plan.hashtagler = Array.from(new Set((plan.hashtagler || []).map(t => '#' + String(t).replace(/^#+/, '').replace(/\s+/g, '').toLocaleLowerCase('tr-TR')).filter(t => t.length > 2))).slice(0, 10);
 plan.aciklama = String(plan.aciklama || '').split(NL).filter(l => !/^\s*(#\S+\s*)+$/.test(l)).join(NL).trim();
-// 5) kelime bütçesi (kapanış hariç 36-42; 46 üstü kısaltmaya gider)
+// 5) süre kararı ve kelime bütçesi: 30 sn → 42 kelime; yönetmen gerekirse 40 sn'ye kadar uzatabilir (+~1,9 kelime/sn); bütçe+4 üstü kısaltmaya gider
+plan.hedef_sure_sn = Math.max(30, Math.min(40, Math.round(Number(plan.hedef_sure_sn) || 30)));
+plan.kelime_butcesi = Math.round(42 + (plan.hedef_sure_sn - 30) * 1.9);
 const say = s => String(s.soz).split(/\s+/).filter(Boolean).length;
 plan.kelime_sayisi = sahneler.filter(s => s.tip !== 'kapanis').reduce((t, s) => t + say(s), 0);
 plan.yazilim_notlari = notlar;
-return [{ json: { plan, uzun: plan.kelime_sayisi > 46, ilan_id: h.ilan_id, fotolar: h.fotolar, link: h.link, bilgi: h.bilgi, kullanim: cevap.usage || null } }];
+return [{ json: { plan, uzun: plan.kelime_sayisi > plan.kelime_butcesi + 4, ilan_id: h.ilan_id, fotolar: h.fotolar, link: h.link, bilgi: h.bilgi, kullanim: cevap.usage || null } }];

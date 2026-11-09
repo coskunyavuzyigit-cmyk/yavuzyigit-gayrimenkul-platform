@@ -67,6 +67,7 @@ def main():
     sahneler = []
     for s in plan["sahneler"]:
         s = dict(s); s["ses"] = sesler[s["no"]]
+        if s.get("tip") not in ("harita", "drone", "foto", "bilgi", "fiyat", "kapanis"): s["tip"] = "foto"   # "kanca" vb. bilinmeyen tip
         if s["tip"] == "harita":
             if m2_uyumsuz:                     # kat irtifaklı bölüm: çizilen sınır ana parsel
                 s["m2"] = ""; s["harita_etiket"] = "Ana parsel"
@@ -102,7 +103,9 @@ def main():
            "uyarilar": (plan.get("uyarilar") or []) + [f"Eksik çekim: {x}" for x in (plan.get("eksik_cekimler") or [])],
            # Yönetmen V2: paylaşım yazısı ve rapor (site akışı, onay ekranı ve sosyal medya aynı metni kullanır)
            "aciklama": plan.get("aciklama") or "", "hashtagler": plan.get("hashtagler") or [], "youtube_baslik": plan.get("youtube_baslik") or "",
-           "altyazi": plan.get("altyazi", True) is not False, "kalite": plan.get("kalite") or {},
+           "altyazi": plan.get("altyazi", True) is not False,
+           # süre kararı yönetmende: 30 sn, senaryo gerektirirse en fazla 40 sn (şablon +2 sn pay tanır, aşarsa sesi en fazla %10 hızlandırır)
+           "hedef_sure_sn": max(30, min(40, int(round(float(plan.get("hedef_sure_sn") or 30))))), "sure_gerekce": plan.get("sure_gerekce") or "", "kalite": plan.get("kalite") or {},
            "eksik_cekimler": plan.get("eksik_cekimler") or [], "yardimci_program_onerileri": plan.get("yardimci_program_onerileri") or [],
            "sahneler": sahneler}
     json.dump(job, open(a.cikis, "w"), ensure_ascii=False, indent=1)

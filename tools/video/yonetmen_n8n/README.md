@@ -3,7 +3,7 @@
 Bu klasör n8n'deki kod düğümlerinin yedeğidir (çalışan sürüm n8n'dedir).
 
 Akış: İlan Bilgisi → 1 Yönetmen İstemi → OpenAI → 2 Editör İstemi → OpenAI → 3 Planı Çöz
-→ (kelime > 46 ise 4 Kısaltma İstemi → OpenAI → 5 Kısaltmayı Uygula, en fazla 2 tur) → 6 Ses Talimatı → Manus.
+→ (kelime > bütçe+4 ise 4 Kısaltma İstemi → OpenAI → 5 Kısaltmayı Uygula, en fazla 2 tur; sığmazsa süre 40 sn’ye kadar uzar) → 6 Ses Talimatı → Manus.
 
 Webhook'lar:
 - POST /webhook/video-yonetmen-k8p3  {ilan_id, foto_olcumleri, gorsel_zeka, video_kareleri, sadece_plan}
@@ -16,3 +16,6 @@ kalite puanı, eksik_cekimler, yardimci_program_onerileri (yalnız açık kaynak
 
 Şablon tarafı (tools/video): plan_isi.py → sablon_v6.py (Whisper ses kontrolü + altyazı, ses hızı ≤ %10, kesme/yumuşak/kaydırma geçiş)
 → video_kontrol.py (bitmiş videonun yönetmen denetimi). Gerekli Python paketi: faster-whisper==1.2.1 (MIT).
+
+Süre: Yönetmen hedef_sure_sn seçer (30 varsayılan, gerekirse en fazla 40). Kelime bütçesi = 42 + (süre-30)×1,9.
+Kısaltma ev seçeneği sahnesini korur; iki turdan sonra sığmıyorsa yazılım süreyi 40 sn'ye kadar uzatır.

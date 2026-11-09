@@ -8,6 +8,8 @@ let taslak;
 try { taslak = JSON.parse(c.choices[0].message.content); } catch (e) { throw new Error('Taslak plan okunamadı: ' + JSON.stringify(c).slice(0, 300)); }
 const KAPANIS = 'Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.';
 // yazılım ölçümü: kelime sayısı (kapanış hariç) editöre veri olarak verilir
+const hedef = Math.max(30, Math.min(40, Number(taslak.hedef_sure_sn) || 30));
+const butce = Math.round(42 + (hedef - 30) * 1.9);
 const kelime = (taslak.sahneler || []).filter(s => s.tip !== 'kapanis').reduce((t, s) => t + String(s.soz || '').split(/\s+/).filter(Boolean).length, 0);
 const sistem = [
   'Sen kıdemli bir gayrimenkul pazarlama editörü ve kurgu süpervizörüsün. Bir video yönetmeninin hazırladığı Reels planını yayından önce denetliyorsun. Planı kontrol listesiyle tek tek kontrol et, hataları DÜZELT ve düzeltilmiş planı AYNI JSON şemasında (bütün alanlarıyla) döndür; ek olarak "editor_notlari" listesine yaptığın her düzeltmeyi kısa yaz.',
@@ -16,7 +18,7 @@ const sistem = [
   '2) Kanca: ilk sahnenin sözü yer adıyla DEĞİL, ilanın en güçlü gerçek avantajıyla mı başlıyor? baslik güçlü ve en fazla 4 kelime mi?',
   '3) Satış: en güçlü 3 avantaj var mı? Ruhsat/hemen inşaat, tapu türü, arsa+ev seçeneği (yapi_secenegi doluysa rakamlarıyla), denize uzaklık (denize_uzaklik doluysa) atlanmış mı?',
   '4) Merak döngüsü: fiyat kapanıştan hemen önceki sahnede mi?',
-  '5) SÜRE: yazılım ölçümü — kapanış hariç toplam ' + kelime + ' kelime. Hedef 36-42. Fazlaysa en zayıf bilgiyi/dolgu kelimeleri çıkararak kısalt; azsa eksik avantajı ekle. Harita sözü 8-11, diğerleri 5-9 kelime, tek cümle mi?',
+  '5) SÜRE: yönetmen hedef_sure_sn=' + hedef + ' sn seçti (gerekçe: ' + (taslak.sure_gerekce || '-') + '). Uzatma (30 sn üstü) gerçekten güçlü ek bilgi/görüntü için mi? Değilse 30\'a indir. Yazılım ölçümü: kapanış hariç ' + kelime + ' kelime; bütçe en fazla ' + butce + ' kelime. Fazlaysa en zayıf bilgiyi/dolgu kelimeleri çıkararak kısalt. Harita sözü 8-11, diğerleri 5-9 kelime, tek cümle mi?',
   '6) Kurgu: sesi 3 saniyeyi aşan (6 kelimeden uzun) foto/bilgi sahnelerinde farklı açıdan "ikinci_foto_no" var mı? Aynı fotoğraf iki kez, aynı benzer_grup ardışık, aynı hareket art arda kullanılmış mı? kaydirma geçişi en fazla 2 kez mi? Fiyat ve kapanışa giriş "yumusak" mı?',
   '7) Görüntü-söz uyumu: her sahnenin sözü o fotoğrafta görüneni anlatıyor mu? Yasak görsel (afiş/plan/render/görselleştirme ya da GÖRSEL ZEKÂ kullanilamaz=true) kullanılmış mı? Kullanılmışsa gerçek bir fotoğrafla değiştir.',
   '8) Harita: parsel_cizimi_var=true ise harita sahnesi ZORUNLUDUR — asla çıkarma; yoksa ekle (söz konumu anlatsın, 8-11 kelime). yer "Bölge / Mahalle" mi?',

@@ -10,7 +10,7 @@ const sistem = [
   '3) Ses: Whisper metni senaryoyla karşılaştır; atlanan, yanlış okunan kelime ya da sayı var mı? (Whisper küçük yazım farkları yapabilir; anlam ve rakam farkına odaklan.)',
   '4) Söz-görüntü uyumu ve rakam tutarlılığı (seste söylenen m²/fiyat ekranda aynı mı?).',
   '5) Kapak: il/ilçe, mahalle, m², fiyat büyük ve okunur mu (ilk kare)?',
-  '6) Süre: ' + (b.sure_sn || '?') + ' sn. 25-32 sn ideal.',
+  '6) Süre: ' + (b.sure_sn || '?') + ' sn; yönetmenin hedefi ' + (b.hedef_sure_sn || 30) + ' sn (en fazla 2 sn sapma normal). Video hedefi çok aşıyorsa ya da uzun video gereksiz uzun hissettiriyorsa belirt.',
   'ÇIKTI sadece JSON: {"yayina_uygun":true,"puan":8,"sorunlar":[{"sn":0,"sahne":1,"tur":"yazi|goruntu|ses|uyum|kapak|sure","onem":"yuksek|orta|dusuk","aciklama":"...","cozum":"..."}],"ozet":"..."}. Yüksek önemli sorun varsa yayina_uygun=false.'
 ].join('\n');
 const icerik = [{ type: 'text', text: 'SENARYO:\n' + JSON.stringify(b.senaryo || [], null, 1) + '\n\nWHISPER (duyulan metin, sahne sahne):\n' + JSON.stringify(b.duyulan || [], null, 1) + '\n\nKareler aşağıda:' }];

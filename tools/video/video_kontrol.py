@@ -30,7 +30,7 @@ def main():
         kareler.append({"sn": sn, "data": "data:image/jpeg;base64," + base64.b64encode(open(yol, "rb").read()).decode()})
     senaryo = [{k: s.get(k) for k in ("no", "tip", "soz", "baslik", "yer", "m2", "not", "fiyat", "deniz", "gecis", "hareket") if s.get(k)}
                for s in job["sahneler"]]
-    govde = json.dumps({"ilan_id": job.get("ilan_id"), "sure_sn": round(toplam, 1), "senaryo": senaryo,
+    govde = json.dumps({"ilan_id": job.get("ilan_id"), "sure_sn": round(toplam, 1), "hedef_sure_sn": job.get("hedef_sure_sn", 30), "senaryo": senaryo,
                         "duyulan": [{"no": d.get("no"), "metin": d.get("duyulan")} for d in duyulan], "kareler": kareler}).encode()
     istek = urllib.request.Request(ADRES, data=govde, headers={"Content-Type": "application/json"}, method="POST")
     sonuc = json.load(urllib.request.urlopen(istek, timeout=240))

@@ -84,7 +84,7 @@ def main():
         if s["tip"] == "kapanis": s["_sure"] = max(s["_sure"], 5.5)
     def toplam_sure():
         return KAPAK_SN + sum(x["_sure"] for x in sahneler) - GECIS * (len(sahneler) - 1)
-    HEDEF_SN = float(job.get("hedef_sure_sn") or 32.0)
+    HEDEF_SN = max(30.0, min(40.0, float(job.get("hedef_sure_sn") or 30.0))) + 2.0   # yönetmenin süre kararı + 2 sn pay
     if toplam_sure() > HEDEF_SN:
         konusma = sum(v4.sure(x["_ses"]) for x in sahneler)
         hiz = round(min(1.10, 1 + (toplam_sure() - HEDEF_SN) / max(konusma, 1)), 3)
