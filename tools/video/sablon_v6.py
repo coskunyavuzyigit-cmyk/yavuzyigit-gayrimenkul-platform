@@ -227,7 +227,7 @@ def main():
         if p <= 0: return
         f = font("BlackItalic", 96)
         satirlar, sat = [], ""
-        for k in metin.upper().split():          # en fazla ~16 karakterlik satırlar
+        for k in metin.replace("i", "İ").replace("ı", "I").upper().split():   # Türkçe büyük harf (i→İ); en fazla ~16 karakterlik satırlar
             if len(sat) + len(k) > 16 and sat: satirlar.append(sat); sat = k
             else: sat = (sat + " " + k).strip()
         if sat: satirlar.append(sat)
@@ -283,6 +283,10 @@ def main():
         im = s.get("_im") or galeri[i % len(galeri)]
         kare = v4.ken_burns(im, yt, s["_sure"], [0, 2, 1, 3, 0][i % 5]).convert("RGBA")
         kare.alpha_composite(ust_g)
+        # sahnede metrekare verildiyse (ilanın kendi m²'si ya da ev m²'si) büyük yazıyla göster
+        if tip in ("foto", "bilgi") and str(s.get("m2") or "").strip():
+            ny = s.get("_not_y") or int(H * 0.62)
+            golgeli_yazi(kare, (W // 2, int(ny) - 120), f"{str(s['m2']).strip()} m²", f_m2, BEYAZ, "mm", kolay((yt - 0.3) / 0.45))
         if tip == "foto":
             not_yaz(kare, s.get("not"), yt, s.get("_not_y"))
         elif tip == "bilgi":
