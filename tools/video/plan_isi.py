@@ -80,7 +80,9 @@ def main():
                 if z: s["yerlesim"] = {k: z[k] for k in ("yazi_bandi", "bant_yukleri", "logo_kosesi", "kirpma_merkez_x") if k in z}
         sahneler.append(s)
     galeri = [fotolar[n - 1] for n in (kullanilan + [x for x in sira if x not in kullanilan])][:6]
-    job = {"ilan_id": y["ilan_id"], "ilan": {k: ilan.get(k) for k in ("title", "region", "neighborhood", "area_m2", "price", "sea_distance", "imar_status")},
+    kapak_no = next((n for n in cesitli if uygun(n)), None) or (kullanilan[0] if kullanilan else (sira[0] if sira else None))
+    job = {"ilan_id": y["ilan_id"], "ilan": {k: ilan.get(k) for k in ("title", "city", "region", "neighborhood", "category", "area_m2", "price", "sea_distance", "imar_status")},
+           "kapak_foto": fotolar[kapak_no - 1] if kapak_no else None,
            "parsel": (lp or {}).get("geojson"), "galeri": galeri,
            "drone": ({"video": ilan["video_url"], "baslangic_sn": drone["baslangic_sn"], "bitis_sn": drone["bitis_sn"]} if drone_var else None),
            "uyarilar": plan.get("uyarilar") or [], "sahneler": sahneler}

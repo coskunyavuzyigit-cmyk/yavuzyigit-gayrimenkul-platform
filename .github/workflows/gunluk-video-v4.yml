@@ -61,7 +61,24 @@ jobs:
           PY
           JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
           # arşiv: her video ayrı saklanır + paylaşım yazısı/hashtag kaydı (panel onayı ve sitelerdeki Reels akışı için)
-          ffmpeg -v error -y -ss 1 -i video.mp4 -frames:v 1 -q:v 3 kapak.jpg || true
+          # kapak (kural: il/ilçe, mahalle, m², fiyat büyük ve renkli) — v6 kendi kapağını üretir, v5 için burada üretilir
+          if [ -f video-kapak.jpg ]; then cp video-kapak.jpg kapak.jpg; else
+          python3 - <<'PY' || ffmpeg -v error -y -ss 1 -i video.mp4 -frames:v 1 -q:v 3 kapak.jpg || true
+          import json, os, re, sys, urllib.request
+          sys.path.insert(0, "tools/video")
+          import kapak
+          d = json.load(open(os.environ["RUNNER_TEMP"] + "/is.json"))
+          sh = d.get("sahneler") or []
+          konum = next((s for s in sh if s.get("tip") == "konum"), {}) or {}
+          fiyat = next((s for s in sh if s.get("tip") == "fiyat"), {}) or {}
+          yer = [x.strip() for x in (konum.get("ekran") or "").split("/")]
+          m2 = re.sub(r"[^\d]", "", (konum.get("alt") or "").split(" ")[0])
+          fy = re.sub(r"[^\d]", "", fiyat.get("ekran") or "")
+          foto = (d.get("galeri") or [s.get("gorsel") for s in sh if s.get("gorsel")])[0]
+          urllib.request.urlretrieve(foto, "kapak_kaynak.jpg")
+          kapak.kapak_yap("kapak_kaynak.jpg", "Sakarya", yer[0] if yer else "", yer[1] if len(yer) > 1 else "", m2, fy).save("kapak.jpg", quality=92)
+          PY
+          fi
           python3 - <<'PY'
           import json, os, re
           d = json.load(open(os.environ["RUNNER_TEMP"] + "/is.json"))

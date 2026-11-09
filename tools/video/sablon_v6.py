@@ -23,12 +23,14 @@ from PIL import Image, ImageDraw, ImageFilter, ImageOps
 import sablon_v4 as v4
 import sablon_v5 as v5
 import foto as foto_mod
+import kapak as kapak_mod
 from harita3d import canli_filtre
 
 W, H, FPS = v4.W, v4.H, v4.FPS
 kolay, kolay_geri, font = v4.kolay, v4.kolay_geri, v4.font
 BEYAZ, SARI = (255, 255, 255), (255, 232, 0)
 GECIS, PAY, HARITA_MIN = 0.30, 0.30, 6.0
+KAPAK_SN = 0.8          # kural: her video kapakla açılır (il/ilçe, mahalle, m², fiyat)
 MODELLER = os.environ.get("MODEL_KLASORU", os.path.join(BURADA, "modeller"))
 
 
@@ -86,7 +88,7 @@ def main():
     if sorunlu and not os.environ.get("SES_KONTROLU_KAPALI"):
         print("SES EKSİK, video üretilmedi:\n  " + "\n  ".join(sorunlu)); sys.exit(3)
 
-    baslar, t = [], 0.0
+    baslar, t = [], KAPAK_SN
     for i, s in enumerate(sahneler):
         baslar.append(t); t += s["_sure"] - (GECIS if i < len(sahneler) - 1 else 0)
     toplam = t
@@ -125,6 +127,13 @@ def main():
         if s.get("foto"): s["_im"] = hazir_foto(s["foto"], s.get("islemler"), (s.get("yerlesim") or {}).get("kirpma_merkez_x"))
     galeri = [hazir_foto(u, None) for u in (job.get("galeri") or [])[:6]]
     if not galeri: galeri = [s["_im"] for s in sahneler if s.get("_im") is not None][:6]
+    # kapak (zorunlu kural): en estetik gerçek fotoğraf üstüne il/ilçe, mahalle, m², fiyat
+    kapak_kaynak = v4.indir(job["kapak_foto"], os.path.join(tmp, "kapak_kaynak.jpg")) if job.get("kapak_foto") else None
+    kapak_im = kapak_mod.kapak_yap(Image.open(kapak_kaynak) if kapak_kaynak else galeri[0], ilan.get("city") or "Sakarya",
+                                   ilan.get("region"), ilan.get("neighborhood"), ilan.get("area_m2"), ilan.get("price"), ilan.get("category") or "arsa")
+    kapak_yolu = os.path.splitext(a.cikis)[0] + "-kapak.jpg"
+    kapak_im.save(kapak_yolu, quality=92)
+    kapak_rgba = kapak_im.convert("RGBA")
 
     # --- 3) harita açılışı ---
     harita_kareleri, harita_konum = [], []
@@ -295,12 +304,16 @@ def main():
     son_sahne = len(sahneler) - 1
     for k in range(int(math.ceil(toplam * FPS))):
         t = k / FPS
+        if t < KAPAK_SN:
+            ff.stdin.write(kapak_im.tobytes()); continue
         i = max(j for j in range(len(sahneler)) if baslar[j] <= t + 1e-6)
         kare = sahne_karesi(i, t - baslar[i])
+        if i == 0 and t - baslar[0] < GECIS:
+            kare = Image.blend(kapak_rgba.convert("RGB"), kare.convert("RGB"), kolay((t - baslar[0]) / GECIS)).convert("RGBA")
         if i > 0 and t - baslar[i] < GECIS:
             p = kolay((t - baslar[i]) / GECIS)
             kare = Image.blend(sahne_karesi(i - 1, t - baslar[i - 1]).convert("RGB"), kare.convert("RGB"), p).convert("RGBA")
-        tp = kolay_geri((t - 0.4) / 0.5)
+        tp = kolay_geri((t - KAPAK_SN - 0.4) / 0.5)
         if tp > 0:
             nabiz = 1 + (0.03 * math.sin((t - baslar[son_sahne]) * 6.5) if i == son_sahne else 0)
             tk = tel if nabiz == 1 else v5.telefon_kutusu(nabiz)
@@ -310,7 +323,7 @@ def main():
     if ff.returncode: sys.exit("ffmpeg video hatası")
     calistir(["ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(tmp, "video.mp4"), "-i", ses_cikis,
               "-c:v", "copy", "-c:a", "copy", "-shortest", "-movflags", "+faststart", a.cikis])
-    print(json.dumps({"tamam": True, "cikis": a.cikis, "sure_sn": round(toplam, 1), "sablon": "v6",
+    print(json.dumps({"tamam": True, "cikis": a.cikis, "kapak": kapak_yolu, "sure_sn": round(toplam, 1), "sablon": "v6",
                       "sahneler": [{"tip": s["tip"], "sure": round(s["_sure"], 2)} for s in sahneler]}, ensure_ascii=False))
 
 
