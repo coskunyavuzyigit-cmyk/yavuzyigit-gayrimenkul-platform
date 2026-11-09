@@ -49,7 +49,11 @@ def main():
     sahneler = []
     for s in plan["sahneler"]:
         s = dict(s); s["ses"] = sesler[s["no"]]
-        if s["tip"] == "harita" and m2_uyumsuz: s["m2"] = ""      # çizilen sınır ilan alanıyla aynı değil: haritada m² yazma
+        if s["tip"] == "harita":
+            if m2_uyumsuz:                     # kat irtifaklı bölüm: çizilen sınır ana parsel
+                s["m2"] = ""; s["harita_etiket"] = "Ana parsel"
+            if "/" not in (s.get("yer") or "") and ilan.get("region") and ilan.get("neighborhood"):
+                s["yer"] = f"{ilan['region']} / {str(ilan['neighborhood']).replace('Mahallesi', '').strip()}"
         for alan, enfazla in (("not", 3), ("baslik", 4)):          # iç notlar/uyarılar ekrana sızmasın
             v = (s.get(alan) or "").strip()
             if len(v.split()) > enfazla or ":" in v or "m² ile" in v: s[alan] = ""

@@ -169,7 +169,7 @@ def main():
     logo = v5.logo_rozeti(300); tel = v5.telefon_kutusu(); vin = v4.vinyet(); ust_g = v4.gradyan(380, False, 120)
     karartma = Image.new("RGBA", (W, H), (6, 12, 24, 120))
     f_yer, f_m2, f_kaynak = font("BlackItalic", 64), font("BlackItalic", 120), font("Bold", 24)
-    yer = hs.get("yer") if hs else ""
+    yer = (hs.get("yer") if hs else "") or (f"{ilan.get('region')} / {ilan.get('neighborhood')}" if ilan.get('neighborhood') else "")
     m2 = (hs.get("m2") if hs else "") or str(ilan.get("area_m2") or "")
     fiyat_s = next((s for s in sahneler if s["tip"] == "fiyat"), None)
 
@@ -217,6 +217,7 @@ def main():
             golgeli_yazi(kare, (W // 2, 420), yer, f_yer, BEYAZ, "mm", kolay((yt - 0.6) / 0.5))
             m2_h = s.get("m2", m2) if "m2" in s else m2
             if m2_h: golgeli_yazi(kare, (W // 2, int(y) + 230), f"{m2_h} m²", f_m2, BEYAZ, "mm", kolay((yt - 3.3) / 0.45))
+            elif s.get("harita_etiket"): golgeli_yazi(kare, (W // 2, int(y) + 200), s["harita_etiket"], font("BlackItalic", 76), BEYAZ, "mm", kolay((yt - 3.3) / 0.45))
             kat = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             ImageDraw.Draw(kat).text((W - 30, H - 30), "Uydu: © Esri • Yükselti: AWS Terrain • Parsel: TKGM", font=f_kaynak, fill=(255, 255, 255, 170), anchor="rs")
             kare.alpha_composite(kat)
