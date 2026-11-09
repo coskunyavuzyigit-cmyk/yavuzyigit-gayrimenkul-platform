@@ -3,6 +3,8 @@
 - OpenCLIP ViT-B-32 (laion2b, MIT lisans): fotoğraf türü (sıfır örnekli sınıflandırma) + benzerlik (tekrar eden kareler)
 - LAION estetik tahmincisi (sa_0_4_vit_b_32_linear, MIT): 1-10 arası estetik puan
 - Tesseract OCR (Apache-2.0): fotoğrafta yazı var mı (afiş, fiyat, logo)
+- Oda tanıma (konut): salon, mutfak, yatak/çocuk odası, banyo, balkon, antre, koridor, dış cephe, bina girişi,
+  bahçe, havuz, teras, manzara, site alanı, boş oda (OpenCLIP, ifade topluluğu)
 - Spektral artık belirginlik haritası (NumPy, Hou & Zhang 2007): ilginin olduğu bölge
   -> dikey kırpma odağı, yazıların ve logonun ilgiyi örtmeyeceği boş bölge
 
@@ -29,6 +31,30 @@ SINIFLAR = {
 }
 YASAK_SINIF = {"afiş", "plan", "render", "görselleştirme"}
 
+# Konut (daire / villa) oda tanıma: her oda için birkaç ifade, gömmeleri ortalanır (sıfır örnekli, OpenCLIP)
+ODALAR = {
+    "salon": ["a photo of a living room with a sofa", "a spacious modern living room interior", "a lounge with couch and tv in an apartment"],
+    "mutfak": ["a photo of a kitchen with cabinets and countertop", "a modern kitchen interior with appliances", "an open kitchen with a kitchen island"],
+    "yatak odası": ["a photo of a bedroom with a double bed", "a master bedroom interior", "a hotel style bedroom with a large bed"],
+    "çocuk odası": ["a photo of a child's bedroom with a single bed and toys", "a kids room interior", "a small bedroom with a single bed and a desk"],
+    "banyo": ["a photo of a bathroom with toilet, sink and shower", "a modern bathroom interior with tiles", "a shower cabin and washbasin"],
+    "balkon": ["a photo of an apartment balcony", "a glass enclosed balcony", "a small balcony with railing overlooking the street"],
+    "antre": ["a photo of an entrance hall inside a home with the front door", "a foyer with shoe cabinet", "the entryway of an apartment"],
+    "koridor": ["a photo of a narrow hallway corridor inside a house", "a staircase inside a house", "an interior corridor with doors"],
+    "dış cephe": ["a photo of the exterior facade of a villa", "the outside of a modern house", "a residential building exterior from the street"],
+    "bina girişi": ["a photo of an apartment building entrance door", "the lobby entrance of a residential building", "the front entrance of an apartment block"],
+    "bahçe": ["a photo of a private garden with lawn", "a backyard garden of a house", "a landscaped garden with grass and plants"],
+    "havuz": ["a photo of a private swimming pool", "a villa with a swimming pool", "an outdoor pool next to a house"],
+    "teras": ["a photo of a large roof terrace", "a spacious terrace with tiles and railing", "an open terrace of a villa"],
+    "manzara": ["a view of the sea from a window or balcony", "a scenic view of the sea and coast", "a panoramic landscape view"],
+    "site alanı": ["a photo of a residential complex with several buildings", "shared amenities of a housing complex", "a gated community with landscaping"],
+    "boş oda": ["an empty unfurnished room in an apartment", "an empty room with tiled floor and a window", "a vacant bedroom without furniture"],
+    "plan": ["an architectural floor plan drawing", "a 2D floor plan of an apartment"],
+    "afiş": ["an advertisement poster with large text and price", "a real estate banner with logo and text"],
+    "render": ["a computer generated 3D rendering of a building", "a CGI architectural visualization"],
+}
+YASAK_ODA = {"plan", "afiş", "render"}
+
 _m = {}
 
 
@@ -44,7 +70,13 @@ def _model():
         est = torch.nn.Linear(512, 1)
         sd = torch.load(os.path.join(MODELLER, "sa_0_4_vit_b_32_linear.pth"), map_location="cpu", weights_only=True)
         est.load_state_dict(sd); est.eval()
-        _m.update(m=m, on=on, metin=t, est=est, torch=torch)
+        with torch.no_grad():                      # oda sınıfları: ifade gömmelerinin ortalaması
+            oda = []
+            for ifadeler in ODALAR.values():
+                g = m.encode_text(tok(ifadeler)); g = g / g.norm(dim=-1, keepdim=True)
+                g = g.mean(0); oda.append(g / g.norm())
+            oda = torch.stack(oda)
+        _m.update(m=m, on=on, metin=t, oda=oda, est=est, torch=torch)
     return _m
 
 
@@ -122,6 +154,7 @@ def analiz_toplu(yollar):
             e = M["m"].encode_image(M["on"](im).unsqueeze(0))
             e = e / e.norm(dim=-1, keepdim=True)
             olas = (100.0 * e @ M["metin"].T).softmax(dim=-1)[0].numpy()
+            oda_olas = (100.0 * e @ M["oda"].T).softmax(dim=-1)[0].numpy()
             estetik = float(M["est"](e)[0, 0])
         siniflar = list(SINIFLAR.keys())
         sira = np.argsort(-olas)
@@ -135,6 +168,9 @@ def analiz_toplu(yollar):
             "yazi_karakter": n_yazi, "yazi_ornegi": ornek,
             "yasak_olasilik": round(yasak_p, 2),
             "kullanilamaz": bool(yasak_p > 0.30) or n_yazi > 25,
+            # konut ilanları için oda (salon, mutfak, banyo, havuz ...) ve güveni
+            "oda": list(ODALAR)[int(np.argmax(oda_olas))], "oda_guveni": round(float(oda_olas.max()), 2),
+            "ikinci_oda": list(ODALAR)[int(np.argsort(-oda_olas)[1])],
             **dikey_yerlesim(im),
         })
         gomme.append(e[0].numpy())
@@ -178,9 +214,10 @@ def en_iyi_secenek(secenekler):
     return max(puan, key=puan.get), puan
 
 
-def cesitli_secim(sonuc, benzer, adet, zorunlu=()):
-    """Estetik + çeşitlilik (MMR): yüksek puanlı ve birbirine benzemeyen fotoğrafları seçer."""
-    aday = [s for s in sonuc if not s["kullanilamaz"]]
+def cesitli_secim(sonuc, benzer, adet, zorunlu=(), konut=False):
+    """Estetik + çeşitlilik (MMR): yüksek puanlı ve birbirine benzemeyen fotoğrafları seçer.
+    konut=True: aynı odadan ikinci kareye ceza (her odadan önce bir kare: salon, mutfak, havuz ...)."""
+    aday = [s for s in sonuc if not s["kullanilamaz"] and not (konut and s.get("oda") in YASAK_ODA)]
     secilen = [s["no"] for s in sonuc if s["no"] in zorunlu and not s["kullanilamaz"]]
     while len(secilen) < adet and len(secilen) < len(aday):
         en, en_puan = None, -1e9
@@ -188,6 +225,9 @@ def cesitli_secim(sonuc, benzer, adet, zorunlu=()):
             if s["no"] in secilen: continue
             benz = max((benzer[s["no"] - 1, k - 1] for k in secilen), default=0)
             puan = s["estetik"] - 6.0 * max(0.0, benz - 0.80)
+            if konut:
+                ayni_oda = sum(1 for k in secilen if sonuc[k - 1].get("oda") == s.get("oda"))
+                puan -= 1.5 * ayni_oda + (0.8 if s.get("oda") in ("koridor", "boş oda", "antre") else 0.0)
             if puan > en_puan: en, en_puan = s["no"], puan
         if en is None: break
         secilen.append(en)
@@ -195,5 +235,6 @@ def cesitli_secim(sonuc, benzer, adet, zorunlu=()):
 
 
 if __name__ == "__main__":
-    s, b = analiz_toplu(sys.argv[1:])
-    print(json.dumps({"fotograflar": s, "cesitli_5": cesitli_secim(s, b, 5)}, ensure_ascii=False, indent=1))
+    konut = "--konut" in sys.argv
+    s, b = analiz_toplu([x for x in sys.argv[1:] if x != "--konut"])
+    print(json.dumps({"fotograflar": s, "cesitli_5": cesitli_secim(s, b, 8 if konut else 5, konut=konut)}, ensure_ascii=False, indent=1))

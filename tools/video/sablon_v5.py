@@ -210,7 +210,7 @@ def kapanis(kare, t, logo):
         k = ak.resize((max(1, int(ak.width * (0.6 + 0.4 * p2))), max(1, int(ak.height * (0.6 + 0.4 * p2)))))
         katman.alpha_composite(k, (int((W - k.width) / 2), y + int((ak.height - k.height) / 2)))
     y += 200
-    yk = yazi_katmani(["yavuzyigitgayrimenkul.com"], font("Bold", 42)); yk2 = silerek(yk, kolay((t - 1.6) / 0.5))
+    yk = yazi_katmani([v4.WEB], font("Bold", 42)); yk2 = silerek(yk, kolay((t - 1.6) / 0.5))
     if yk2: katman.alpha_composite(yk2, (int((W - yk.width) / 2), y))
     kare.alpha_composite(katman)
 

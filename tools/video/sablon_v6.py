@@ -72,6 +72,9 @@ def main():
     ap.add_argument("--hizli", action="store_true")
     a = ap.parse_args()
     job = json.load(open(a.is_, encoding="utf-8"))
+    import time as _time; t_basla = _time.time()
+    if job.get("marka"):                       # işle gelen marka bilgisi (panel ayarları) önceliklidir
+        v4.TEL = job["marka"].get("telefon") or v4.TEL; v4.WEB = job["marka"].get("site") or v4.WEB; v5.TEL = v4.TEL
     tmp = tempfile.mkdtemp(prefix="v6_")
     ilan = job.get("ilan", {})
     sahneler = job["sahneler"]
@@ -125,16 +128,17 @@ def main():
         anahtar = (url, tuple(islemler or []))
         if anahtar in onb: return onb[anahtar]
         ham = v4.indir(url, os.path.join(tmp, f"f{len(onb)}.jpg"))
-        islem = [x for x in (islemler or []) if x in ("netlestir", "buyut", "gurultu", "aydinlat", "karart", "kontrast", "beyaz_dengesi", "canli")]
+        islem = [x for x in (islemler or []) if x in ("dikey_duzelt", "ton_dengele", "netlestir", "buyut", "gurultu", "aydinlat", "karart", "kontrast", "beyaz_dengesi", "canli")]
         if islemler is not None and not ({"buyut", "netlestir"} & set(islem)) and min(Image.open(ham).size) < 1700:
             islem = ["buyut"] + islem      # dikey kırpmada bulanık kalmasın: Real-ESRGAN ile büyüt
         yol = ham
         if islem:
             # iyileştirme kararını ölçerek ver: önerilen tam işlem / hafif işlem / sadece büyütme -> en iyi puanlı kalır
             ham_im = Image.open(ham)
+            geometri = [x for x in islem if x == "dikey_duzelt"]          # iç mekân: eğik duvar düzeltme her seçenekte
             buyutme = [x for x in islem if x in ("buyut", "netlestir", "gurultu")]
-            taban = foto_mod.uygula(ham_im, buyutme) if buyutme else ham_im      # Real-ESRGAN bir kez
-            ton = [x for x in islem if x not in buyutme]
+            taban = foto_mod.uygula(ham_im, geometri + buyutme) if (buyutme or geometri) else ham_im      # Real-ESRGAN bir kez
+            ton = [x for x in islem if x not in buyutme and x not in geometri]
             hafif_ton = [x for x in ton if x in ("beyaz_dengesi", "aydinlat", "karart")]
             secenek = {"tam": foto_mod.uygula(taban, ton + ["son_dokunus"])}
             if hafif_ton != ton: secenek["hafif"] = foto_mod.uygula(taban, hafif_ton + ["son_dokunus"])
@@ -152,12 +156,37 @@ def main():
     for s in sahneler:
         if s.get("foto"): s["_im"] = hazir_foto(s["foto"], s.get("islemler"), (s.get("yerlesim") or {}).get("kirpma_merkez_x"))
         if s.get("foto2"): s["_im2"] = hazir_foto(s["foto2"], s.get("islemler2"), (s.get("yerlesim2") or {}).get("kirpma_merkez_x"))
+    # derinlikli kamera hareketi (Depth Anything V2 Small): her sahne fotoğrafı için bir kez derinlik haritası
+    derinlikler = {}
+    if not os.environ.get("DERINLIK_KAPALI"):
+        try:
+            import derinlik as derinlik_mod
+            for s in sahneler:
+                for anahtar in ("_im", "_im2"):
+                    im_ = s.get(anahtar)
+                    if im_ is not None and id(im_) not in derinlikler:
+                        derinlikler[id(im_)] = derinlik_mod.derinlik_haritasi(im_)
+            print(f"derinlik haritası: {len(derinlikler)} fotoğraf")
+        except Exception as e:
+            print("derinlikli hareket atlandı:", e); derinlikler = {}
+    def kamera(im_, yt_, sure_, yon_):
+        d_ = derinlikler.get(id(im_))
+        return derinlik_mod.paralaks_kare(im_, d_, yt_, sure_, yon_) if d_ is not None else v4.ken_burns(im_, yt_, sure_, yon_)
     galeri = [hazir_foto(u, None) for u in (job.get("galeri") or [])[:6]]
     if not galeri: galeri = [s["_im"] for s in sahneler if s.get("_im") is not None][:6]
     # kapak (zorunlu kural): en estetik gerçek fotoğraf üstüne il/ilçe, mahalle, m², fiyat
     kapak_kaynak = v4.indir(job["kapak_foto"], os.path.join(tmp, "kapak_kaynak.jpg")) if job.get("kapak_foto") else None
+    konut = ilan.get("konut") or {}
+    rozet = []
+    if konut.get("havuz"): rozet.append("Özel havuz")
+    if konut.get("deniz_mesafe"): rozet.append("Denize " + str(konut["deniz_mesafe"]))
+    if konut.get("bina_yasi") == 0: rozet.append("Sıfır")
+    if konut.get("esyali"): rozet.append("Eşyalı")
     kapak_im = kapak_mod.kapak_yap(Image.open(kapak_kaynak) if kapak_kaynak else galeri[0], ilan.get("city") or "Sakarya",
-                                   ilan.get("region"), ilan.get("neighborhood"), ilan.get("area_m2"), ilan.get("price"), ilan.get("category") or "arsa")
+                                   ilan.get("region"), ilan.get("neighborhood"), konut.get("brut_m2") or ilan.get("area_m2"), ilan.get("price"),
+                                   ilan.get("alt_tur") or ilan.get("category") or "arsa",
+                                   oda=(konut.get("oda") or ilan.get("room_count") or None) if ilan.get("alt_tur") else None,
+                                   rozetler=rozet[:2] if ilan.get("alt_tur") else ())
     kapak_yolu = os.path.splitext(a.cikis)[0] + "-kapak.jpg"
     kapak_im.save(kapak_yolu, quality=92)
     kapak_rgba = kapak_im.convert("RGBA")
@@ -266,6 +295,18 @@ def main():
         v5.el_cizgisi(d, v5.ok_noktalari(W / 2 - yk.width / 2 + 30, y0 + yk.height + 4, W / 2 + yk.width / 2 - 30, y0 + yk.height - 4, 0.03),
                       (yt - 0.55) / 0.4, SARI + (255,), 12)
 
+    f_oda = font("Black", 40)
+    def oda_etiketi(kare, metin, yt, sag=True):
+        a = kolay((yt - 0.15) / 0.35)
+        if a <= 0: return
+        m = kapak_mod.buyuk(metin)
+        kat = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(kat)
+        tw = d.textlength(m, font=f_oda); x1 = W - 40 if sag else 40 + tw + 56; x0 = x1 - tw - 56
+        d.rounded_rectangle([x0, 70, x1, 70 + 76], 38, fill=(10, 14, 24, int(175 * a)))
+        d.ellipse([x0 + 20, 70 + 31, x0 + 34, 70 + 45], fill=(255, 214, 0, int(255 * a)))
+        d.text((x0 + 42, 70 + 38), m, font=f_oda, fill=(255, 255, 255, int(255 * a)), anchor="lm")
+        kare.alpha_composite(kat)
+
     y0_baslik = [int(H * 0.30)]
     def sahne_karesi(i, yt):
         s = sahneler[i]
@@ -278,9 +319,11 @@ def main():
                 py = harita_konum[min(len(harita_konum) - 1, int(yt * FPS))][1] if harita_konum else H * 0.5
                 y0_baslik[0] = int(H * 0.30) if bas_b == "ust" else int(min(H * 0.63, max(H * 0.57, py + 290)))
             baslik_yaz(kare, s["baslik"], yt)
+        sol = (s.get("yerlesim") or {}).get("logo_kosesi", "sol") == "sol"
         if s["tip"] != "kapanis" and kose_logo is not None:   # küçük logo: ilgisi en az olan üst köşe
-            sol = (s.get("yerlesim") or {}).get("logo_kosesi", "sol") == "sol"
             kare.alpha_composite(kose_logo, (-40 if sol else W - kose_logo.width + 40, -40))
+        if s.get("oda") and s["tip"] in ("foto", "bilgi"):   # konut: oda etiketi (logonun karşı köşesinde)
+            oda_etiketi(kare, s["oda"], yt, sag=sol)
         return kare
 
     def _sahne_karesi(i, yt):
@@ -314,9 +357,9 @@ def main():
         yon = HAREKET.get(s.get("hareket"), [0, 2, 1, 3, 0][i % 5])
         kesme = s["_sure"] * 0.5
         if s.get("_im2") is not None and yt >= kesme:      # aynı cümle içinde farklı açıya kesme (plan ≤ 3 sn)
-            kare = v4.ken_burns(s["_im2"], yt - kesme, s["_sure"] - kesme, KARSI.get(yon, 0)).convert("RGBA")
+            kare = kamera(s["_im2"], yt - kesme, s["_sure"] - kesme, KARSI.get(yon, 0)).convert("RGBA")
         else:
-            kare = v4.ken_burns(im, yt, kesme if s.get("_im2") is not None else s["_sure"], yon).convert("RGBA")
+            kare = kamera(im, yt, kesme if s.get("_im2") is not None else s["_sure"], yon).convert("RGBA")
         kare.alpha_composite(ust_g)
         # sahnede metrekare verildiyse (ilanın kendi m²'si ya da ev m²'si) büyük yazıyla göster
         if tip in ("foto", "bilgi") and str(s.get("m2") or "").strip():
@@ -405,8 +448,22 @@ def main():
     if ff.returncode: sys.exit("ffmpeg video hatası")
     calistir(["ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(tmp, "video.mp4"), "-i", ses_cikis,
               "-c:v", "copy", "-c:a", "copy", "-shortest", "-movflags", "+faststart", a.cikis])
-    print(json.dumps({"tamam": True, "cikis": a.cikis, "kapak": kapak_yolu, "sure_sn": round(toplam, 1), "sablon": "v6",
-                      "sahneler": [{"tip": s["tip"], "sure": round(s["_sure"], 2)} for s in sahneler]}, ensure_ascii=False))
+    # rapor: render süresi + kullanılan yazılım/model sürümleri (her video için kayıt)
+    def surum(paket):
+        try:
+            from importlib.metadata import version; return version(paket)
+        except Exception: return None
+    rapor = {"tamam": True, "cikis": a.cikis, "kapak": kapak_yolu, "sure_sn": round(toplam, 1), "sablon": "v6",
+             "render_sn": round(_time.time() - t_basla, 1), "derinlik": bool(derinlikler),
+             "surumler": {p: surum(p) for p in ("torch", "open_clip_torch", "faster-whisper", "transformers", "opencv-python-headless", "Pillow")},
+             "modeller": {"esrgan": "RealESRGAN_x4plus / realesr-general-x4v3", "clip": "ViT-B-32 laion2b_s34b_b79k",
+                          "estetik": "sa_0_4_vit_b_32_linear", "derinlik": os.environ.get("DERINLIK_MODEL", "depth-anything/Depth-Anything-V2-Small-hf"),
+                          "whisper": os.environ.get("WHISPER_MODEL", "small")},
+             "sahneler": [{"tip": s["tip"], "sure": round(s["_sure"], 2)} for s in sahneler]}
+    json.dump(rapor, open(os.path.splitext(a.cikis)[0] + "-rapor.json", "w"), ensure_ascii=False, indent=1)
+    if not os.environ.get("VIDEO_GECICI_TUT"):  # geçici dosyaları temizle (harita önbelleği HARITA_KLASOR ise dokunulmaz)
+        import shutil; shutil.rmtree(tmp, ignore_errors=True)
+    print(json.dumps(rapor, ensure_ascii=False))
 
 
 if __name__ == "__main__":

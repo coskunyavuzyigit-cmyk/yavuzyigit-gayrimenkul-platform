@@ -59,6 +59,15 @@ def main():
             kullanilan.append(istenen); return istenen
         return None
 
+    # konut (daire / villa / müstakil ev): iç mekân ve cephe fotoğraflarına eğik çizgi düzeltme + pencere/iç ton dengesi
+    konut = bool(ilan.get("alt_tur")) or ilan.get("category") == "ev"
+    IC = {"salon", "mutfak", "yatak odası", "çocuk odası", "banyo", "antre", "koridor", "boş oda", "balkon"}
+    def konut_islem(no, islem):
+        if not konut: return islem
+        oda = (zeka.get(no) or {}).get("oda")
+        ek = (["dikey_duzelt"] if oda in IC | {"dış cephe", "bina girişi"} else []) + (["ton_dengele"] if oda in IC else [])
+        return ek + [x for x in islem if x not in ek]
+
     drone = plan.get("drone") or {}
     drone_var = bool(drone.get("kullan")) and bool(ilan.get("video_url")) and float(drone.get("bitis_sn", 0)) > float(drone.get("baslangic_sn", 0))
     TR = str.maketrans("ıİçÇşŞğĞüÜöÖ", "iIcCsSgGuUoO")
@@ -82,21 +91,23 @@ def main():
             n = ver(s.get("foto_no"))
             if n:
                 s["foto_no"] = n; s["foto"] = fotolar[n - 1]
-                s["islemler"] = [x.translate(TR).lower() for x in ((bilgi.get(n) or {}).get("islemler") or [])]
+                s["islemler"] = konut_islem(n, [x.translate(TR).lower() for x in ((bilgi.get(n) or {}).get("islemler") or [])])
                 z = zeka.get(n)
+                if konut and not s.get("oda") and z and z.get("oda") not in (None, "plan", "afiş", "render", "boş oda") and z.get("oda_guveni", 0) >= 0.6:
+                    s["oda"] = z["oda"]                # konut: Yönetmen oda yazmadıysa ölçülen oda
                 if z: s["yerlesim"] = {k: z[k] for k in ("yazi_bandi", "bant_yukleri", "logo_kosesi", "kirpma_merkez_x") if k in z}
             n2 = ver_ikinci(s.get("ikinci_foto_no")) if s["tip"] in ("foto", "bilgi") else None
             s["ikinci_foto_no"] = n2
             if n2:                             # sahne ortasında farklı açıya kesme (plan 3 sn'den uzun kalmasın)
                 s["foto2"] = fotolar[n2 - 1]
-                s["islemler2"] = [x.translate(TR).lower() for x in ((bilgi.get(n2) or {}).get("islemler") or [])]
+                s["islemler2"] = konut_islem(n2, [x.translate(TR).lower() for x in ((bilgi.get(n2) or {}).get("islemler") or [])])
                 z2 = zeka.get(n2)
                 if z2: s["yerlesim2"] = {k: z2[k] for k in ("yazi_bandi", "bant_yukleri", "logo_kosesi", "kirpma_merkez_x") if k in z2}
         if s.get("m2"): s["m2"] = "".join(ch for ch in str(s["m2"]) if ch.isdigit() or ch in ".,").strip(".,")
         sahneler.append(s)
     galeri = [fotolar[n - 1] for n in (kullanilan + [x for x in sira if x not in kullanilan])][:6]
     kapak_no = next((n for n in cesitli if uygun(n)), None) or (kullanilan[0] if kullanilan else (sira[0] if sira else None))
-    job = {"ilan_id": y["ilan_id"], "ilan": {k: ilan.get(k) for k in ("title", "city", "region", "neighborhood", "category", "area_m2", "price", "sea_distance", "imar_status")},
+    job = {"ilan_id": y["ilan_id"], "ilan": {k: ilan.get(k) for k in ("title", "city", "region", "neighborhood", "category", "alt_tur", "konut", "room_count", "area_m2", "price", "sea_distance", "imar_status")},
            "kapak_foto": fotolar[kapak_no - 1] if kapak_no else None,
            "parsel": (lp or {}).get("geojson"), "galeri": galeri,
            "drone": ({"video": ilan["video_url"], "baslangic_sn": drone["baslangic_sn"], "bitis_sn": drone["bitis_sn"]} if drone_var else None),

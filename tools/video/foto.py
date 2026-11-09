@@ -117,10 +117,65 @@ def esrgan_4x(rgb, parca=384):
 
 
 # ---------------- uygulama ----------------
+def dikey_duzelt(rgb, sinir=0.08):
+    """İç mekân / cephe: eğik ve birbirine yaklaşan dikey çizgileri (duvar, kapı, pencere kenarı) düzeltir.
+    Çizgi eğimi s (yatay kayma / dikey boy) x konumuna göre s = a + b*(x/w - 0.5) olarak uydurulur:
+    a = kamera yana yatık (eğiklik), b = kamera aşağı/yukarı bakmış (çizgiler birbirine yaklaşıyor).
+    Köşeler buna göre kaydırılıp perspektif düzeltilir, kenardaki boşluk kırpılır. Çizgi azsa dokunmaz."""
+    h, w = rgb.shape[:2]
+    k = min(1.0, 1000.0 / max(h, w))
+    g = cv2.cvtColor(cv2.resize(rgb, (int(w * k), int(h * k))), cv2.COLOR_RGB2GRAY)
+    kenar = cv2.Canny(cv2.GaussianBlur(g, (3, 3), 0), 60, 160)
+    cizgi = cv2.HoughLinesP(kenar, 1, np.pi / 360, 60, minLineLength=int(0.12 * max(g.shape)), maxLineGap=6)
+    if cizgi is None: return rgb, None
+    xs, ss, ag = [], [], []
+    for x1, y1, x2, y2 in cizgi.reshape(-1, 4).astype(float):
+        dy = y2 - y1
+        if abs(dy) < 1: continue
+        egim = (x2 - x1) / dy
+        if abs(egim) > 0.21: continue                 # sadece dikeye yakın (±12°)
+        xs.append(((x1 + x2) / 2) / g.shape[1] - 0.5); ss.append(egim); ag.append(abs(dy))
+    if len(xs) < 6: return rgb, None
+    A = np.stack([np.ones(len(xs)), np.array(xs)], 1); W = np.sqrt(np.array(ag, dtype=np.float64))
+    a, b = np.linalg.lstsq(A * W[:, None], np.array(ss) * W, rcond=None)[0]
+    def egim_x(x): return a + b * (x / w - 0.5)
+    koseler = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+    yeni = np.float32([[x - egim_x(x) * (y - h / 2), y] for x, y in koseler])
+    kayma = np.abs(yeni[:, 0] - koseler[:, 0]).max()
+    if kayma < 0.004 * w or abs(b) > 1.2:              # zaten düz ya da tahmin güvenilmez
+        return rgb, {"a": round(float(a), 4), "b": round(float(b), 4), "uygulandi": False}
+    oran = min(1.0, sinir * w / kayma)                  # güçlü eğimde kısmi düzeltme (fazla kırpma olmasın)
+    yeni = koseler + (yeni - koseler) * oran; kayma *= oran
+    H = cv2.getPerspectiveTransform(koseler, yeni)
+    duz = cv2.warpPerspective(rgb, H, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    m = int(np.ceil(kayma)) + 2                        # kenardaki yansıyan boşluğu kırp, boyu koru
+    mh = int(m * h / w)
+    duz = cv2.resize(duz[mh:h - mh, m:w - m], (w, h), interpolation=cv2.INTER_CUBIC)
+    return duz, {"a": round(float(a), 4), "b": round(float(b), 4), "uygulandi": True, "oran": round(float(oran), 2)}
+
+
+def ton_dengele(rgb):
+    """Pencereden gelen parlak ışık / karanlık iç mekân: yerel ton eşleme (ayrıntı korunur, aralık sıkıştırılır)."""
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
+    L = lab[..., 0].astype(np.float32) / 255.0
+    taban = cv2.bilateralFilter(L, 9, 0.12, max(L.shape) / 60)
+    ayrinti = L - taban
+    taban = 0.5 + (taban - 0.5) * 0.72                 # parlakları indir, gölgeleri kaldır
+    taban = np.where(taban < 0.5, taban + 0.06 * (0.5 - taban) * 2, taban)
+    L2 = np.clip(taban + ayrinti * 1.15, 0, 1)
+    lab[..., 0] = (L2 * 255).astype(np.uint8)
+    lab[..., 0] = cv2.createCLAHE(clipLimit=1.3, tileGridSize=(8, 8)).apply(lab[..., 0])
+    return cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+
+
 def uygula(im, islemler):
     rgb = np.asarray(im.convert('RGB')).copy()
     for i in islemler:
-        if i == 'gurultu':
+        if i == 'dikey_duzelt':
+            rgb, _ = dikey_duzelt(rgb)
+        elif i == 'ton_dengele':
+            rgb = ton_dengele(rgb)
+        elif i == 'gurultu':
             rgb = cv2.fastNlMeansDenoisingColored(rgb, None, 4, 4, 7, 21)
         elif i in ('buyut', 'netlestir'):
             h, w = rgb.shape[:2]

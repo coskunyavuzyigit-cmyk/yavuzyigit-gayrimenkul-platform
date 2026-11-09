@@ -29,8 +29,13 @@ ALTIN_ACIK = (245, 222, 150)
 KOYU = (11, 15, 25)
 BEYAZ = (255, 255, 255)
 YESIL = (37, 211, 102)
-TEL = "0532 627 61 94"
-WEB = "yavuzyigitgayrimenkul.com"
+# marka bilgileri koda gömülü değil: marka.json (ya da MARKA_TELEFON / MARKA_SITE ortam değişkenleri)
+def _marka():
+    import json as _j
+    try: m = _j.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "marka.json"), encoding="utf-8"))
+    except Exception: m = {}
+    return os.environ.get("MARKA_TELEFON") or m.get("telefon") or "0532 627 61 94", os.environ.get("MARKA_SITE") or m.get("site") or "yavuzyigitgayrimenkul.com"
+TEL, WEB = _marka()
 GECIS = 0.35       # sahne geçişi (sn)
 PAY = 0.25         # sesler arası nefes payı (sn)
 UA = {"User-Agent": "Mozilla/5.0 (yavuzyigit-video)"}

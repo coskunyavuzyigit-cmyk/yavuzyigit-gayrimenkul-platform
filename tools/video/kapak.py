@@ -56,8 +56,13 @@ def _hap(kat, merkez_y, metin, f, zemin, yazi, pad_x=46, pad_y=22, egim=-2):
     return hap.height
 
 
-def kapak_yap(foto, il, ilce, mahalle, m2, fiyat, tur="arsa", logo=None):
-    """foto: PIL.Image ya da yol. Döner: RGB 1080x1920."""
+KONUT_AD = {"daire": "daire", "villa": "villa", "mustakil_ev": "müstakil ev", "ev": "ev"}
+
+
+def kapak_yap(foto, il, ilce, mahalle, m2, fiyat, tur="arsa", logo=None, oda=None, rozetler=(), site=None):
+    """foto: PIL.Image ya da yol. Döner: RGB 1080x1920.
+    Konut (tur = daire | villa | mustakil_ev): m² yerine "3+1 · 160 m²", mahallenin altında en fazla 2 yeşil rozet
+    (ör. "ÖZEL HAVUZ", "DENİZE 300 M")."""
     im = foto if isinstance(foto, Image.Image) else Image.open(foto)
     im = ImageOps.exif_transpose(im).convert("RGB")
     zemin = ImageOps.fit(im, (W, H), Image.LANCZOS)
@@ -75,7 +80,7 @@ def kapak_yap(foto, il, ilce, mahalle, m2, fiyat, tur="arsa", logo=None):
     kat = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(kat)
 
     # 1) üst etiket: SATILIK ARSA (kırmızı)
-    etiket = "SATILIK " + buyuk({"arsa-ev": "arsa + ev"}.get(tur, tur or "arsa"))
+    etiket = "SATILIK " + buyuk(KONUT_AD.get(tur) or {"arsa-ev": "arsa + ev"}.get(tur, tur or "arsa"))
     y = 250
     y += _hap(kat, y, etiket, v4.font("Black", 58), KIRMIZI, BEYAZ, 40, 16, -2) // 2 + 30
     # 2) il / ilçe (beyaz)
@@ -89,8 +94,13 @@ def kapak_yap(foto, il, ilce, mahalle, m2, fiyat, tur="arsa", logo=None):
     f = _sigdir(d, mh, "BlackItalic", 190, W - 90)
     d.text((W // 2 + 6, y + 9), mh, font=f, fill=(0, 0, 0, 190), anchor="mt")
     d.text((W // 2, y), mh, font=f, fill=SARI + (255,), anchor="mt", stroke_width=4, stroke_fill=(0, 0, 0, 200))
-    # 4) metrekare (beyaz hap, koyu yazı) ve 5) fiyat (sarı hap) — altta
-    _hap(kat, 1330, f"{m2_yaz(m2)} m²", v4.font("BlackItalic", 150), BEYAZ, KOYU, 56, 18, 2)
+    y += f.size + 30
+    # konut rozetleri (yeşil, küçük): havuz, denize uzaklık, eşyalı, sıfır ...
+    for r in [x for x in (rozetler or []) if x][:2]:
+        y += _hap(kat, y + 40, buyuk(r), v4.font("Black", 50), YESIL, BEYAZ, 34, 12, 1) * 0.8
+    # 4) metrekare (beyaz hap, koyu yazı; konutta oda sayısıyla) ve 5) fiyat (sarı hap) — altta
+    m2_metin = f"{oda} · {m2_yaz(m2)} m²" if oda else f"{m2_yaz(m2)} m²"
+    _hap(kat, 1330, m2_metin, _sigdir(d, m2_metin, "BlackItalic", 150, W - 200), BEYAZ, KOYU, 56, 18, 2)
     _hap(kat, 1560, f"{para(fiyat)} TL", _sigdir(d, f"{para(fiyat)} TL", "BlackItalic", 140, W - 200), SARI, KOYU, 56, 20, -2)
     kare.alpha_composite(kat)
     if logo is not None:
@@ -103,7 +113,7 @@ def kapak_yap(foto, il, ilce, mahalle, m2, fiyat, tur="arsa", logo=None):
         except Exception:
             pass
     d = ImageDraw.Draw(kare)
-    d.text((W // 2, H - 120), "yavuzyigitgayrimenkul.com", font=v4.font("Bold", 40), fill=(255, 255, 255, 230), anchor="mm")
+    d.text((W // 2, H - 120), site or v4.WEB, font=v4.font("Bold", 40), fill=(255, 255, 255, 230), anchor="mm")
     return kare.convert("RGB")
 
 
