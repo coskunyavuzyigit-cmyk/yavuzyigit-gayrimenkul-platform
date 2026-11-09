@@ -325,7 +325,11 @@ def bilgi_karti(sahne, t, fiyat_metni):
             yuvarlak(kd, [18, 18, 214, 113], 18, renk + (255,))
             fb = font("Black", 34); bw = kd.textlength(bas, font=fb)
             kd.text((116 - bw / 2, 44), bas, font=fb, fill=BEYAZ + (255,))
-            fd = font("Black", 58); kd.text((246, 30), deger, font=fd, fill=KOYU + (255,))
+            boy = 58
+            while boy > 30 and kd.textlength(deger, font=font("Black", boy)) > W - 128 - 246 - 30:
+                boy -= 2
+            fd = font("Black", boy)
+            kd.text((246, 66 - boy * 0.62), deger, font=fd, fill=KOYU + (255,))
             kat(kart, kartcik, x0 + (1 - p) * 120, y, p)
             y += 152
     elif tip == "fiyat":
