@@ -242,6 +242,17 @@ def main():
             print("galeri fotoğrafı atlandı:", e)
     galeri = [foto_hazirla(y, afis=bool(job.get("afis"))) for y in galeri_yollari] or [sahneler[-1]["_im"]]
     karartma = Image.new("RGBA", (W, H), (6, 12, 24, 120))
+    # güvenlik: ses metne göre çok kısaysa (yarım okunmuş) video üretme
+    sorunlu = []
+    for s in sahneler:
+        kelime = len(s["soz"].split())
+        b, e = v4.konusma_araligi(s["_ses"])
+        beklenen = kelime * 0.30          # Türkçe normal konuşma ≈ 3,3 kelime/sn
+        if kelime >= 4 and (e - b) < beklenen * 0.55:
+            sorunlu.append(f"sahne {s.get('no')}: {e - b:.1f} sn konuşma, {kelime} kelime için en az {beklenen * 0.55:.1f} sn bekleniyordu")
+    if sorunlu and not os.environ.get("SES_KONTROLU_KAPALI"):
+        print("SES EKSİK, video üretilmedi:\n  " + "\n  ".join(sorunlu))
+        sys.exit(3)
     # yer adı (kanca notu için)
     konum = next((s for s in sahneler if s["tip"] == "konum"), None)
     if konum and konum.get("ekran"):
