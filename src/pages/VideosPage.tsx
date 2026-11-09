@@ -120,10 +120,13 @@ function Kart({ v, ses }: { v: Video; ses: boolean }) {
           <span className="rounded-full bg-white/90 p-3 text-black shadow-lg"><Share2 className="h-5 w-5" /></span>Paylaş
         </button>
       </div>
-      <div className="absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-black/85 via-black/50 to-transparent p-4 pb-6 pr-20">
-        {ilan?.title && <p className="text-base font-bold">{ilan.title}{ilan.price ? ` · ${tl(Number(ilan.price))}` : ''}</p>}
-        <button onClick={() => setAcik((a) => !a)} className={`mt-1 block whitespace-pre-line text-left text-sm text-white/90 ${acik ? '' : 'line-clamp-2'}`}>{govde(v)}</button>
-        {etiketler(v).length > 0 && <p className="mt-1 text-sm font-semibold text-sky-300">{etiketler(v).join(' ')}</p>}
+      <div className={`absolute inset-x-0 bottom-0 z-10 p-4 pb-6 pr-20 ${acik ? 'bg-black/80 backdrop-blur-sm' : 'bg-gradient-to-t from-black/85 via-black/40 to-transparent pt-16'}`}>
+        {ilan?.title && <p className="line-clamp-2 text-[15px] font-bold leading-snug">{ilan.title}{ilan.price ? ` · ${tl(Number(ilan.price))}` : ''}</p>}
+        <div className={acik ? 'mt-1 max-h-[42vh] overflow-y-auto overscroll-contain' : 'mt-1'}>
+          <button onClick={() => setAcik((a) => !a)} className={`whitespace-pre-line text-left text-sm text-white/90 ${acik ? 'block' : 'line-clamp-2'}`}>{govde(v)}</button>
+          {acik && etiketler(v).length > 0 && <p className="mt-2 text-sm font-semibold text-sky-300">{etiketler(v).join(' ')}</p>}
+        </div>
+        <button onClick={() => setAcik((a) => !a)} className="mt-1 min-h-8 text-xs font-semibold text-white/75">{acik ? 'kapat ▲' : 'devamı ▼'}</button>
         {bilgi && <p className="mt-2 text-xs text-emerald-300">{bilgi}</p>}
       </div>
     </section>

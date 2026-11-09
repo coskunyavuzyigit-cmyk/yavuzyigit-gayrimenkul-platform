@@ -15,6 +15,7 @@ import ConstructionCostCalculator from '@/components/ConstructionCostCalculator'
 import SmartSearchBar from '@/components/SmartSearchBar';
 import TurnkeySection from '@/components/TurnkeySection';
 import CampaignHero from '@/components/CampaignHero';
+import ReelsStrip from '@/components/ReelsStrip';
 import { useSiteSettings } from '@/lib/siteSettings';
 import { useListings, navigate, listingKey } from '@/lib/router';
 import type { Listing } from '@/lib/supabase';
@@ -193,6 +194,8 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      <ReelsStrip />
 
       {/* ── RESULTS ──────────────────────────────────────────────── */}
       <section id="portfoy" className="mx-auto max-w-7xl scroll-mt-16 px-4 sm:px-6 lg:px-8" ref={resultsRef}>
