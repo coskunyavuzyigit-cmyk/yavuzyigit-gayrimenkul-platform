@@ -17,6 +17,7 @@ def main():
     ap.add_argument("--yanit", required=True); ap.add_argument("--sesler", required=True)
     ap.add_argument("--ilan", required=True); ap.add_argument("--cikis", required=True)
     ap.add_argument("--haric", default="")
+    ap.add_argument("--zeka", default="", help="gorsel_zeka.py çıktısı (tür, estetik, benzerlik, yerleşim)")
     a = ap.parse_args()
     y = json.load(open(a.yanit)); plan = y["plan"]; fotolar = y["fotolar"]
     sesler = {int(k): v for k, v in json.load(open(a.sesler)).items()}
@@ -25,17 +26,28 @@ def main():
     haric = {int(x) for x in a.haric.split(",") if x.strip()}
 
     bilgi = {f["no"]: f for f in plan.get("fotograflar", []) if isinstance(f, dict) and f.get("no")}
+    zeka = {}; cesitli = []
+    if a.zeka:
+        zj = json.load(open(a.zeka)); zeka = {f["no"]: f for f in zj["fotograflar"]}; cesitli = zj.get("cesitli_5") or []
     def uygun(no):
         f = bilgi.get(no, {}); ic = (f.get("icerik") or "").lower()
+        if zeka.get(no, {}).get("kullanilamaz"): return False      # ölçüm: afiş/plan/render/yazılı görsel
         return 1 <= no <= len(fotolar) and no not in haric and not any(w in ic for w in YASAK)
     sira = [n for n in sorted(bilgi) if bilgi[n].get("kullan") and uygun(n)]
     sira = sira[::2] + sira[1::2]          # ardışık (birbirine çok benzeyen) kareler yerine aralıklı
+    if cesitli:                            # ölçümle seçilen estetik + çeşitli sıra önce gelir
+        sira = [n for n in cesitli if uygun(n)] + [n for n in sira if n not in cesitli]
     yedek = [n for n in range(1, len(fotolar) + 1) if n not in sira and uygun(n) and n in bilgi]
     sira += yedek[::2] + yedek[1::2]      # benzer ardışık kareler yerine aralıklı seç
     kullanilan = []
+    grup = lambda n: zeka.get(n, {}).get("benzer_grup", n)
     def ver(istenen):
-        if istenen and uygun(istenen) and istenen not in kullanilan:
+        dolu = {grup(k) for k in kullanilan}
+        if istenen and uygun(istenen) and istenen not in kullanilan and grup(istenen) not in dolu:
             kullanilan.append(istenen); return istenen
+        for n in sira:                     # önce farklı benzerlik grubundan
+            if n not in kullanilan and grup(n) not in dolu:
+                kullanilan.append(n); return n
         for n in sira:
             if n not in kullanilan:
                 kullanilan.append(n); return n
@@ -56,13 +68,16 @@ def main():
                 s["yer"] = f"{ilan['region']} / {str(ilan['neighborhood']).replace('Mahallesi', '').strip()}"
         for alan, enfazla in (("not", 3), ("baslik", 4)):          # iç notlar/uyarılar ekrana sızmasın
             v = (s.get(alan) or "").strip()
-            if len(v.split()) > enfazla or ":" in v or "m² ile" in v: s[alan] = ""
+            if len(v.split()) > enfazla or ":" in v or "m² ile" in v: v = ""
+            s[alan] = (v[:1].upper() + v[1:]) if v else ""           # ilk harf büyük
         if s["tip"] == "drone" and not drone_var: s["tip"] = "foto"
         if s["tip"] in ("foto", "bilgi", "fiyat"):
             n = ver(s.get("foto_no"))
             if n:
                 s["foto_no"] = n; s["foto"] = fotolar[n - 1]
                 s["islemler"] = [x.translate(TR).lower() for x in ((bilgi.get(n) or {}).get("islemler") or [])]
+                z = zeka.get(n)
+                if z: s["yerlesim"] = {k: z[k] for k in ("yazi_bandi", "bant_yukleri", "logo_kosesi", "kirpma_merkez_x") if k in z}
         sahneler.append(s)
     galeri = [fotolar[n - 1] for n in (kullanilan + [x for x in sira if x not in kullanilan])][:6]
     job = {"ilan_id": y["ilan_id"], "ilan": {k: ilan.get(k) for k in ("title", "region", "neighborhood", "area_m2", "price", "sea_distance", "imar_status")},

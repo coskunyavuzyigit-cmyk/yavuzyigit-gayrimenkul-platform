@@ -51,12 +51,12 @@ def kisa_deniz(s):
     return (m.group(1) + " " + m.group(2).lower()) if m else ""
 
 
-def foto_hazirla_v6(yol, islenmis=False):
+def foto_hazirla_v6(yol, islenmis=False, merkez_x=None):
     """Ken Burns için 1.22x kadraj; dikey kırpmada ölçülen odak noktasını ortalar.
     İyileştirilmiş fotoğrafa ikinci kez renk filtresi uygulanmaz (aşırı doygunluk olmasın)."""
     im = ImageOps.exif_transpose(Image.open(yol)).convert("RGB")
     bw, bh = int(W * 1.22), int(H * 1.22)
-    odak = foto_mod.analiz(im)["olcum"]["odak_x"]
+    odak = merkez_x if merkez_x is not None else foto_mod.analiz(im)["olcum"]["odak_x"]
     im = ImageOps.fit(im, (bw, bh), Image.LANCZOS, centering=(odak, 0.5))
     return im if islenmis else canli_filtre(im)
 
@@ -93,7 +93,7 @@ def main():
 
     # --- 2) fotoğraflar: indir + plan işlemleri ---
     onb = {}
-    def hazir_foto(url, islemler):
+    def hazir_foto(url, islemler, merkez_x=None):
         anahtar = (url, tuple(islemler or []))
         if anahtar in onb: return onb[anahtar]
         ham = v4.indir(url, os.path.join(tmp, f"f{len(onb)}.jpg"))
@@ -102,13 +102,27 @@ def main():
             islem = ["buyut"] + islem      # dikey kırpmada bulanık kalmasın: Real-ESRGAN ile büyüt
         yol = ham
         if islem:
-            print("fotoğraf iyileştirme:", os.path.basename(url), islem)
+            # iyileştirme kararını ölçerek ver: önerilen tam işlem / hafif işlem / sadece büyütme -> en iyi puanlı kalır
+            ham_im = Image.open(ham)
+            buyutme = [x for x in islem if x in ("buyut", "netlestir", "gurultu")]
+            taban = foto_mod.uygula(ham_im, buyutme) if buyutme else ham_im      # Real-ESRGAN bir kez
+            ton = [x for x in islem if x not in buyutme]
+            hafif_ton = [x for x in ton if x in ("beyaz_dengesi", "aydinlat", "karart")]
+            secenek = {"tam": foto_mod.uygula(taban, ton + ["son_dokunus"])}
+            if hafif_ton != ton: secenek["hafif"] = foto_mod.uygula(taban, hafif_ton + ["son_dokunus"])
+            secenek["sadece_buyutme" if buyutme else "orijinal"] = foto_mod.uygula(taban, [])
+            try:
+                import gorsel_zeka
+                kazanan, puanlar = gorsel_zeka.en_iyi_secenek(secenek)
+            except Exception as e:
+                kazanan, puanlar = "tam", {"hata": str(e)}
+            print("fotoğraf iyileştirme:", os.path.basename(url), islem, "->", kazanan, puanlar)
             yol = os.path.join(tmp, f"e{len(onb)}.jpg")
-            foto_mod.uygula(Image.open(ham), islem + ["son_dokunus"]).save(yol, quality=93)
-        onb[anahtar] = foto_hazirla_v6(yol, islenmis=bool(islem))
+            secenek[kazanan].save(yol, quality=93)
+        onb[anahtar] = foto_hazirla_v6(yol, islenmis=bool(islem), merkez_x=merkez_x)
         return onb[anahtar]
     for s in sahneler:
-        if s.get("foto"): s["_im"] = hazir_foto(s["foto"], s.get("islemler"))
+        if s.get("foto"): s["_im"] = hazir_foto(s["foto"], s.get("islemler"), (s.get("yerlesim") or {}).get("kirpma_merkez_x"))
     galeri = [hazir_foto(u, None) for u in (job.get("galeri") or [])[:6]]
     if not galeri: galeri = [s["_im"] for s in sahneler if s.get("_im") is not None][:6]
 
@@ -166,12 +180,26 @@ def main():
         son = "[son]"
     calistir(["ffmpeg", "-y", "-loglevel", "error", *girdi, "-filter_complex", ";".join(filtre), "-map", son, "-c:a", "aac", "-b:a", "192k", ses_cikis])
 
-    logo = v5.logo_rozeti(300); tel = v5.telefon_kutusu(); vin = v4.vinyet(); ust_g = v4.gradyan(380, False, 120)
+    logo = v5.logo_rozeti(300)                      # kapanışta büyük logo
+    kose_logo = v5.logo_rozeti(150)                 # sahnelerde küçük köşe logosu (görüntüyü örtmesin)
+    tel = v5.telefon_kutusu(); vin = v4.vinyet(); ust_g = v4.gradyan(380, False, 120)
     karartma = Image.new("RGBA", (W, H), (6, 12, 24, 120))
     f_yer, f_m2, f_kaynak = font("BlackItalic", 64), font("BlackItalic", 120), font("Bold", 24)
     yer = (hs.get("yer") if hs else "") or (f"{ilan.get('region')} / {ilan.get('neighborhood')}" if ilan.get('neighborhood') else "")
     m2 = (hs.get("m2") if hs else "") or str(ilan.get("area_m2") or "")
     fiyat_s = next((s for s in sahneler if s["tip"] == "fiyat"), None)
+
+    BANT_Y = {"ust": int(H * 0.24), "orta": int(H * 0.44), "alt": int(H * 0.62)}
+    def bantlar(s, yt=0.0):
+        """Başlık ve not için ilgiyi örtmeyen bantlar (görsel zekâ / harita parsel konumu)."""
+        if s["tip"] == "harita" and harita_konum:
+            py = harita_konum[min(len(harita_konum) - 1, int(yt * FPS))][1]
+            return ("ust", "alt") if py > H * 0.48 else ("alt", "ust")
+        y = s.get("yerlesim") or {}
+        sira = sorted(BANT_Y, key=lambda b: (y.get("bant_yukleri") or {}).get(b, 0.5)) if y.get("bant_yukleri") else []
+        bos = y.get("yazi_bandi") or (sira[0] if sira else "orta")
+        diger = next((b for b in (sira or ["ust", "orta", "alt"]) if b != bos and abs(BANT_Y[b] - BANT_Y[bos]) > 250), "ust" if bos != "ust" else "alt")
+        return (bos, diger)
 
     def not_yaz(kare, metin, yt, y=None):
         if not metin: return
@@ -196,16 +224,24 @@ def main():
         if sat: satirlar.append(sat)
         yk = v5.yazi_katmani(satirlar, f)
         k = yk.resize((max(1, int(yk.width * (0.75 + 0.25 * p))), max(1, int(yk.height * (0.75 + 0.25 * p)))))
-        y0 = int(H * 0.30)
+        y0 = y0_baslik[0]
         kare.alpha_composite(k, (int((W - k.width) / 2), y0 + int((yk.height - k.height) / 2)))
         d = ImageDraw.Draw(kare)
         v5.el_cizgisi(d, v5.ok_noktalari(W / 2 - yk.width / 2 + 30, y0 + yk.height + 4, W / 2 + yk.width / 2 - 30, y0 + yk.height - 4, 0.03),
                       (yt - 0.55) / 0.4, SARI + (255,), 12)
 
+    y0_baslik = [int(H * 0.30)]
     def sahne_karesi(i, yt):
         s = sahneler[i]
+        bas_b, not_b = bantlar(s, yt)
+        s["_not_y"] = BANT_Y[not_b] if s.get("baslik") else BANT_Y[bas_b]
         kare = _sahne_karesi(i, yt)
-        if s.get("baslik") and s["tip"] != "kapanis": baslik_yaz(kare, s["baslik"], yt)
+        if s.get("baslik") and s["tip"] != "kapanis":
+            y0_baslik[0] = BANT_Y[bas_b] if s["tip"] != "harita" else (int(H * 0.30) if bas_b == "ust" else int(H * 0.66))
+            baslik_yaz(kare, s["baslik"], yt)
+        if s["tip"] != "kapanis" and kose_logo is not None:   # küçük logo: ilgisi en az olan üst köşe
+            sol = (s.get("yerlesim") or {}).get("logo_kosesi", "sol") == "sol"
+            kare.alpha_composite(kose_logo, (-40 if sol else W - kose_logo.width + 40, -40))
         return kare
 
     def _sahne_karesi(i, yt):
@@ -214,7 +250,7 @@ def main():
             k = min(len(harita_kareleri) - 1, int(yt * FPS))
             kare = Image.open(harita_kareleri[k]).convert("RGBA").resize((W, H))
             x, y = harita_konum[k]
-            golgeli_yazi(kare, (W // 2, 420), yer, f_yer, BEYAZ, "mm", kolay((yt - 0.6) / 0.5))
+            golgeli_yazi(kare, (W // 2, 230), yer, f_yer, BEYAZ, "mm", kolay((yt - 0.6) / 0.5))
             m2_h = s.get("m2", m2) if "m2" in s else m2
             if m2_h: golgeli_yazi(kare, (W // 2, int(y) + 230), f"{m2_h} m²", f_m2, BEYAZ, "mm", kolay((yt - 3.3) / 0.45))
             elif s.get("harita_etiket"): golgeli_yazi(kare, (W // 2, int(y) + 200), s["harita_etiket"], font("BlackItalic", 76), BEYAZ, "mm", kolay((yt - 3.3) / 0.45))
@@ -225,7 +261,7 @@ def main():
         if tip == "drone" and drone_kareleri:
             k = min(len(drone_kareleri) - 1, int(yt * FPS))
             kare = Image.open(drone_kareleri[k]).convert("RGBA")
-            kare.alpha_composite(ust_g); not_yaz(kare, s.get("not"), yt)
+            kare.alpha_composite(ust_g); not_yaz(kare, s.get("not"), yt, s.get("_not_y"))
             return kare
         if tip == "kapanis":
             adim = 2.6; n = int(yt // adim); f = (yt % adim) / adim
@@ -239,7 +275,7 @@ def main():
         kare = v4.ken_burns(im, yt, s["_sure"], [0, 2, 1, 3, 0][i % 5]).convert("RGBA")
         kare.alpha_composite(ust_g)
         if tip == "foto":
-            not_yaz(kare, s.get("not"), yt)
+            not_yaz(kare, s.get("not"), yt, s.get("_not_y"))
         elif tip == "bilgi":
             imar = (s.get("imar") or "").strip()
             # ekranda sadece kısa imar oranı ("%40" / "yüzde 40"); uzun açıklama seste söyleniyor
@@ -248,7 +284,7 @@ def main():
             if imar or deniz:
                 v5.notlar(kare, {"tip": "detay", "imar": imar, "deniz": deniz}, yt, (W / 2, H * 0.55), "")
             else:
-                not_yaz(kare, s.get("not"), yt)
+                not_yaz(kare, s.get("not"), yt, s.get("_not_y"))
         elif tip == "fiyat":
             v5.notlar(kare, {"tip": "fiyat", "ekran": s.get("fiyat") or ""}, yt, (W / 2, H * 0.55), "")
         return kare
@@ -264,8 +300,6 @@ def main():
         if i > 0 and t - baslar[i] < GECIS:
             p = kolay((t - baslar[i]) / GECIS)
             kare = Image.blend(sahne_karesi(i - 1, t - baslar[i - 1]).convert("RGB"), kare.convert("RGB"), p).convert("RGBA")
-        if i != son_sahne and logo is not None:
-            kare.alpha_composite(logo, (int((W - logo.width) / 2), -30))
         tp = kolay_geri((t - 0.4) / 0.5)
         if tp > 0:
             nabiz = 1 + (0.03 * math.sin((t - baslar[son_sahne]) * 6.5) if i == son_sahne else 0)
