@@ -16,6 +16,13 @@ if (b.parsel_cizimi_var && !sahneler.some(s => s.tip === 'harita')) {
   sahneler.splice(1, 0, { tip: 'harita', foto_no: null, soz: 'Konumu ' + b.bolge + (mah ? ', ' + mah + ' Mahallesi' : '') + '; parsel sınırları haritada.', baslik: '', yer: b.bolge + (mah ? ' / ' + mah : ''), m2: '' });
   notlar.push('Harita sahnesi plandan düşmüştü; yazılım geri ekledi.');
 }
+// 1b) tek harita sahnesi: yönetmen iki harita koyduysa açılıştaki (kanca) harita fotoğrafa döner, diğerleri de
+const haritalar = sahneler.filter(s => s.tip === 'harita');
+if (haritalar.length > 1) {
+  const kalan = (haritalar[0] === sahneler[0]) ? haritalar[1] : haritalar[0];
+  haritalar.filter(s => s !== kalan).forEach(s => { s.tip = 'foto'; s.foto_no = null; s.ikinci_foto_no = null; });
+  notlar.push('Fazla harita sahnesi fotoğrafa çevrildi (videoda tek harita).');
+}
 // 2) kapanış en sonda ve sabit metin
 sahneler.push({ tip: 'kapanis', foto_no: null, soz: KAPANIS, gecis: 'yumusak' });
 // 3) alan normalleştirme: hareket/geçiş değerleri, m² sadece rakam, aynı foto tekrar etmesin
@@ -34,7 +41,8 @@ sahneler.forEach((s, i) => {
 });
 plan.sahneler = sahneler;
 // 4) paylaşım yazısı: hashtag'ler ayrı alanda
-plan.hashtagler = Array.from(new Set((plan.hashtagler || []).map(t => '#' + String(t).replace(/^#+/, '').replace(/\s+/g, '').toLocaleLowerCase('tr-TR')).filter(t => t.length > 2))).slice(0, 10);
+const TR_ETIKET = [[/satilik/g, 'satılık'], [/ruhsatli/g, 'ruhsatlı'], [/imarli/g, 'imarlı'], [/denizeyakin/g, 'denizeyakın'], [/mustakil/g, 'müstakil'], [/yatirim/g, 'yatırım']];
+plan.hashtagler = Array.from(new Set((plan.hashtagler || []).map(t => { let x = '#' + String(t).replace(/^#+/, '').replace(/\s+/g, '').toLocaleLowerCase('tr-TR'); TR_ETIKET.forEach(([a, b2]) => { x = x.replace(a, b2); }); return x; }).filter(t => t.length > 2))).slice(0, 10);
 plan.aciklama = String(plan.aciklama || '').split(NL).filter(l => !/^\s*(#\S+\s*)+$/.test(l)).join(NL).trim();
 // 5) süre kararı ve kelime bütçesi: 30 sn → 42 kelime; yönetmen gerekirse 40 sn'ye kadar uzatabilir (+~1,9 kelime/sn); bütçe+4 üstü kısaltmaya gider
 plan.hedef_sure_sn = Math.max(30, Math.min(40, Math.round(Number(plan.hedef_sure_sn) || 30)));

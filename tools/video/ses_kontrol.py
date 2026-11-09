@@ -49,6 +49,9 @@ def sayi_yaz(n):
 
 
 def rakamlari_yaz(metin):
+    # Whisper bazen binlik ayracını boşlukla yazar: "2 .900 .000" -> "2.900.000"
+    metin = re.sub(r"(?<=\d)\s*[.,]\s*(?=\d{3}(?!\d))", ".", metin)
+    metin = re.sub(r"(?<=\d)\s+(?=\d{3}(?!\d))", ".", metin)
     return re.sub(r"\d[\d.]*", lambda m: " " + sayi_yaz(int(m.group(0).replace(".", ""))) + " ", metin)
 
 

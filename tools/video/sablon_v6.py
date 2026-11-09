@@ -410,9 +410,12 @@ def main():
         if not p_: return
         metin = p_[2]
         kat = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(kat)
-        x0, y0, x1, y1 = d.textbbox((W // 2, int(H * 0.795)), metin, font=f_alt, anchor="mm")
+        fa = f_alt; boy = 62
+        while boy > 36 and d.textlength(metin, font=fa) > W - 140:      # uzun kelimeler (ör. "Çobansayvant'ta") ekrana sığsın
+            boy -= 4; fa = font("Black", boy)
+        x0, y0, x1, y1 = d.textbbox((W // 2, int(H * 0.795)), metin, font=fa, anchor="mm")
         d.rounded_rectangle([x0 - 26, y0 - 16, x1 + 26, y1 + 18], 22, fill=(0, 0, 0, 150))
-        d.text((W // 2, int(H * 0.795)), metin, font=f_alt, fill=(255, 255, 255, 255), anchor="mm")
+        d.text((W // 2, int(H * 0.795)), metin, font=fa, fill=(255, 255, 255, 255), anchor="mm")
         kare.alpha_composite(kat)
 
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
