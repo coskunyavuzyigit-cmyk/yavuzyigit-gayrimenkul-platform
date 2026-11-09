@@ -7,7 +7,7 @@ Planı olduğu gibi uygulamaz; denetler:
   - drone bölümü plan "kullan" demediyse ya da video yoksa drone sahnesi fotoğrafa döner
 Kullanım: plan_isi.py --yanit yonetmen.json --sesler sesler.json --ilan ilan.json --cikis is.json [--haric 3,5]
 """
-import argparse, json
+import argparse, json, re
 
 YASAK = ("afiş", "afis", "plan", "render", "çizim", "cizim", "kolaj", "logo", "yazı", "yazi", "görselleştirme", "gorsellestirme")
 
@@ -136,6 +136,17 @@ def main():
         adaylar = [n for n in range(1, len(fotolar) + 1) if uygun(n) and (zeka.get(n) or {}).get("oda") in ONCELIK]
         if adaylar:
             kapak_no = min(adaylar, key=lambda n: (ONCELIK.index(zeka[n]["oda"]), -(zeka[n].get("estetik") or 0)))
+    # konum avantajı: Yönetmen merkeze uzaklığı hesapladıysa (bilgi.merkeze_uzaklik) mesafe kartı mutlaka çıksın
+    mu = (y.get("bilgi") or {}).get("merkeze_uzaklik") or {}
+    merkez_yazi = f"{mu.get('ilce')} merkeze {mu.get('mesafe')}" if mu.get("ilce") and mu.get("mesafe") else ""
+    if not any(s_.get("merkez") for s_ in sahneler) and (merkez_yazi or ilan.get("sea_distance")):
+        hedef = next((s_ for s_ in sahneler if s_["tip"] in ("bilgi", "foto") and re.search(r"deniz|merkez", s_.get("soz") or "", re.I)), None)
+        if hedef:
+            hedef["tip"] = "bilgi"; hedef["konum_karti"] = True
+            if merkez_yazi and re.search(r"merkez", hedef.get("soz") or "", re.I): hedef["merkez"] = merkez_yazi
+            if ilan.get("sea_distance") and not hedef.get("deniz"): hedef["deniz"] = str(ilan.get("sea_distance"))
+    for s_ in sahneler:
+        if s_.get("merkez"): s_["konum_karti"] = True
     job = {"ilan_id": y["ilan_id"], "ilan": {k: ilan.get(k) for k in ("title", "city", "region", "neighborhood", "category", "alt_tur", "konut", "room_count", "area_m2", "price", "sea_distance", "imar_status")},
            "kapak_foto": fotolar[kapak_no - 1] if kapak_no else None,
            "parsel": (lp or {}).get("geojson"), "galeri": galeri,

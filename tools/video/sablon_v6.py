@@ -55,6 +55,36 @@ def kisa_deniz(s):
     return (m.group(1) + " " + m.group(2).lower()) if m else ""
 
 
+def mesafe_kartlari(kare, deniz, merkez, t):
+    """Konum avantajı: büyük mesafe kartları (Denize 3 km / Kocaali merkeze 7 km), sırayla soldan kayarak gelir."""
+    satirlar = [x for x in (("DENİZE", deniz, (0, 150, 230)) if deniz else None, ("MERKEZE", merkez, (230, 170, 0)) if merkez else None) if x]
+    if not satirlar: return
+    kat = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(kat)
+    f_bas, f_deger = font("Black", 44), font("BlackItalic", 92)
+    y = int(H * 0.36)
+    for i, (bas, deger, renk) in enumerate(satirlar):
+        p = kolay((t - 0.15 - i * 0.45) / 0.5)
+        if p <= 0: continue
+        # "Kocaali merkeze 7 km" -> üst satır "KOCAALİ MERKEZE", alt satır "7 km"
+        m = re.search(r"(\d+[.,]?\d*\s*(?:km|m))\s*$", deger.strip(), re.I)
+        rakam = m.group(1) if m else deger.strip()
+        ust = (deger[:m.start()].strip() if m and deger[:m.start()].strip() else bas)
+        ust = ust.replace("i", "İ").upper() if ust != bas else bas
+        if bas == "DENİZE" and not ust.endswith("DENİZE"): ust = "DENİZE"
+        while d.textlength(ust, font=f_bas) > W - 300 and f_bas.size > 28: f_bas = font("Black", f_bas.size - 4)
+        gw = max(d.textlength(ust, font=f_bas), d.textlength(rakam, font=f_deger)) + 150
+        gh = 190
+        x0 = int((W - gw) / 2 - (1 - p) * 300)
+        a = int(255 * p)
+        d.rounded_rectangle([x0 + 8, y + 10, x0 + gw + 8, y + gh + 10], 34, fill=(0, 0, 0, int(110 * p)))
+        d.rounded_rectangle([x0, y, x0 + gw, y + gh], 34, fill=(255, 255, 255, int(235 * p)))
+        d.rounded_rectangle([x0, y, x0 + 26, y + gh], 13, fill=renk + (a,))
+        d.text((x0 + 70, y + 22), ust, font=f_bas, fill=(40, 40, 40, a))
+        d.text((x0 + 66, y + 66), rakam, font=f_deger, fill=(12, 16, 26, a))
+        y += gh + 40
+    kare.alpha_composite(kat)
+
+
 def foto_hazirla_v6(yol, islenmis=False, merkez_x=None):
     """Ken Burns için 1.22x kadraj; dikey kırpmada ölçülen odak noktasını ortalar.
     İyileştirilmiş fotoğrafa ikinci kez renk filtresi uygulanmaz (aşırı doygunluk olmasın)."""
@@ -377,7 +407,10 @@ def main():
             # ekranda sadece kısa imar oranı ("%40" / "yüzde 40"); uzun açıklama seste söyleniyor
             imar = imar if re.fullmatch(r"(%|yüzde\s*)\d+.*", imar, re.I) and len(imar) <= 14 else ""
             deniz = kisa_deniz(s.get("deniz") or "") or kisa_deniz(ilan.get("sea_distance") if "deniz" in s["soz"].lower() else "")
-            if imar or deniz:
+            merkez = (s.get("merkez") or "").strip()
+            if merkez or (deniz and s.get("konum_karti")):
+                mesafe_kartlari(kare, deniz, merkez, yt)
+            elif imar or deniz:
                 v5.notlar(kare, {"tip": "detay", "imar": imar, "deniz": deniz}, yt, (W / 2, H * 0.55), "")
             else:
                 not_yaz(kare, s.get("not"), yt, s.get("_not_y"))

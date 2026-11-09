@@ -20,13 +20,29 @@ const ilanM2 = Number(r.area_m2 || 0), tkgmM2 = parsel ? Number(parsel.area_m2 |
 const arsa = (r.arsa && typeof r.arsa === 'object' && Object.keys(r.arsa).length) ? r.arsa : null;
 const arsaTapu = arsa && arsa.tapu_turu ? String(arsa.tapu_turu) : '';
 const katIrtifaki = !r.alt_tur && (arsaTapu ? /irtifak/i.test(arsaTapu) : !!(ilanM2 && tkgmM2 && ilanM2 < tkgmM2 * 0.9));
+// merkeze uzaklık: parsel/ilan konumundan ilçe merkezine yol mesafesi (OSRM); olmazsa kuş uçuşu
+const MERKEZ = { Karasu: [41.0975, 30.6936], Kocaali: [41.0533, 30.8517], Kaynarca: [41.0317, 30.3075], 'Akçakoca': [41.0867, 31.1167], Ferizli: [40.9406, 30.4864], 'Adapazarı': [40.7806, 30.4033], Sapanca: [40.6917, 30.2683], Hendek: [40.7997, 30.7489] };
+let konum = null;
+try { const gj = parsel && parsel.geojson; const g = gj && (gj.geometry || (gj.features && gj.features[0] && gj.features[0].geometry) || gj); const halka = g && (g.type === 'Polygon' ? g.coordinates[0] : (g.type === 'MultiPolygon' ? g.coordinates[0][0] : null)); if (halka && halka.length) { const sx = halka.reduce((t, c) => t + c[0], 0) / halka.length, sy = halka.reduce((t, c) => t + c[1], 0) / halka.length; konum = [sy, sx]; } } catch (e) {}
+if (!konum && r.lat && r.lng) konum = [Number(r.lat), Number(r.lng)];
+let merkezeUzaklik = null;
+const mk = MERKEZ[String(r.region || '')];
+if (konum && mk) {
+  const R = 6371, rad = x => x * Math.PI / 180, dLa = rad(mk[0] - konum[0]), dLo = rad(mk[1] - konum[1]);
+  const kus = 2 * R * Math.asin(Math.sqrt(Math.sin(dLa / 2) ** 2 + Math.cos(rad(konum[0])) * Math.cos(rad(mk[0])) * Math.sin(dLo / 2) ** 2));
+  let yol = null;
+  try { const o = await this.helpers.httpRequest({ url: 'https://router.project-osrm.org/route/v1/driving/' + konum[1] + ',' + konum[0] + ';' + mk[1] + ',' + mk[0] + '?overview=false', json: true, timeout: 8000 }); if (o && o.routes && o.routes[0]) yol = o.routes[0].distance / 1000; } catch (e) {}
+  const km = yol || kus;
+  const yaz = km < 1 ? Math.round(km * 1000 / 50) * 50 + ' m' : (km < 10 ? (Math.round(km * 2) / 2).toString().replace('.', ',') : Math.round(km)) + ' km';
+  merkezeUzaklik = { ilce: r.region, mesafe: yaz, km: Math.round(km * 10) / 10, tur: yol ? 'yol' : 'kus_ucusu' };
+}
 let rozetler = r.badges; if (typeof rozetler === 'string') { try { rozetler = JSON.parse(rozetler); } catch (e) { rozetler = [rozetler]; } }
 const bilgi = {
   baslik: r.title, kategori: r.category, bolge: r.region, mahalle: r.neighborhood,
   ilan_m2: r.area_m2, tkgm_ana_parsel_m2: parsel ? parsel.area_m2 : null, parsel_cizimi_var: !!parsel,
   kat_irtifakli_bolum: katIrtifaki,
   fiyat_tl: r.price, imar: r.imar_status, tapu: r.tapu_status, yapi_secenegi: r.building_permission || null,
-  rozetler: rozetler || [], denize_uzaklik: r.sea_distance, deniz_manzarasi: r.sea_view,
+  rozetler: rozetler || [], denize_uzaklik: r.sea_distance, deniz_manzarasi: r.sea_view, merkeze_uzaklik: merkezeUzaklik,
   alt_tur: r.alt_tur || null, konut: (r.konut && Object.keys(r.konut).length) ? r.konut : null, oda_sayisi: r.room_count || null, kat: r.floor_info || null, isinma: r.heating || null, bina_yasi: r.building_age || null,
   arsa: arsa, tapu_turu_panel: arsaTapu || (r.konut && r.konut.tapu_turu) || null,
   altyapi: r.infrastructure, ozet: r.summary, ilan_linki: 'https://yavuzyigitgayrimenkul.com/ilanlar/' + (r.slug || r.id),
@@ -76,6 +92,7 @@ const sistemSatirlari = [
   '- hedef_alici belirle (yatırımcı | ev yaptırmak isteyen aile | yazlık/emeklilik | tarım/bahçe) ve dili ona göre kur. kanca_turu: merak | firsat | yatirim | yasam.',
   '- İlandaki en güçlü 3 avantajı seç ve mutlaka söyle. Öncelik: (1) ruhsat / hemen inşaat, (2) tapu türü (müstakil ya da kat irtifaklı bağımsız tapu), (3) arsa+ev / anahtar teslim seçeneği RAKAMLARIYLA (yapi_secenegi alanı: ev m², ev bedeli, toplam bedel, teslim süresi), (4) denize uzaklık (denize_uzaklik doluysa Karasu/Kocaali/Akçakoca için çok güçlüdür — söyle), (5) yol cephesi ve altyapı.',
   '- rozetler alanı marka sahibinin öne çıkardığı başlıklardır; kanca ve başlık için önceliklidir.',
+  '- KONUM AVANTAJI (ZORUNLU, veri varsa): denize_uzaklik ve/veya merkeze_uzaklik doluysa bunları gösteren TEK bir "bilgi" sahnesi kur: "deniz" alanına denize mesafe (örn. "3 km"), "merkez" alanına merkeze mesafe (örn. "Kocaali merkeze 7 km") yaz; ekranda iki büyük mesafe kartı çıkar. Sözde ikisini de rakamla söyle (örn. "Denize üç, Kocaali merkezine yedi kilometre."). merkeze_uzaklik.tur kus_ucusu ise "yaklaşık" de. Bu sahne için iyi bir manzara/genel fotoğraf seç.',
   '- Doğrulanamayan iddia yasak: "en iyi", "kaçırılmayacak", "kesin değer kazanır", "son fırsat". İlanda olmayan bilgi söylenmez.',
   '',
   'MARKA VE TAPU KURALLARI (marka sahibinin talimatı):',
@@ -95,7 +112,7 @@ const sistemSatirlari = [
   'EKRANDA NE GÖRÜNÜR (şablon böyle çizer — kararlarını buna göre ver):',
   '- harita: üstte "yer" (Bölge / Mahalle), parselin yanında m² (kat irtifakında otomatik "Ana parsel"), ortada "baslik" (en fazla 4 kelime, büyük harf).',
   '- foto: "m2" doluysa (sadece rakam yaz, örn. "500") büyük "500 m²" yazısı; "not" el yazısıyla (en fazla 3 kelime) ve sarı çizgi; "oda" doluysa üst köşede oda etiketi.',
-  '- bilgi: "imar" kısa oran (örn. "%40") ya da "deniz" (örn. "4 km") doluysa bilgi rozetleri; değilse "not". "m2" doluysa büyük m² yazısı (ev m²\'si için de kullanılır).',
+  '- bilgi: "deniz" ve/veya "merkez" doluysa büyük mesafe kartları (🌊 Denize 3 km · 📍 Kocaali merkeze 7 km); "imar" kısa oran (örn. "%40") doluysa imar rozeti; hiçbiri yoksa "not". "m2" doluysa büyük m² yazısı (ev m²\'si için de kullanılır).',
   '- fiyat: "fiyat" alanı büyük sarı fiyat kutusu ("2.150.000 TL"). Gerekirse "not" ile "Arsa + ev 4.850.000 TL" gibi ikinci bilgi.',
   '- kapanis: logo, "Detaylar için yoruma … yaz", site adresi; fotoğraflar otomatik döner.',
   '- Her sahnede altta telefon kutusu ve köşede küçük logo zaten var; yazıyı yazılım boş banda yerleştirir.',
@@ -111,7 +128,7 @@ const sistemSatirlari = [
   '- yardimci_program_onerileri: bu videoyu daha iyi yapmak için eklenmesi faydalı SADECE AÇIK KAYNAK ve ücretsiz yazılım/yetenek önerileri, lisansıyla (örn. "Whisper (MIT) - ses kontrolü"). Ticari ürün önerme. Yoksa boş liste.',
   '- uyarilar: sadece gerçek eksik/çelişkili ilan bilgisi.',
   '',
-  'ÇIKTI: sadece şu JSON: {"ozet":"...","tur":"...","hedef_alici":"...","kanca_turu":"...","altyazi":true,"hedef_sure_sn":30,"sure_gerekce":"...","kalite":{"puan":7,"gerekce":"..."},"eksik_cekimler":["..."],"yardimci_program_onerileri":["..."],"uyarilar":["..."],"aciklama":"...","hashtagler":["#..."],"youtube_baslik":"...","drone":{"kullan":false,"baslangic_sn":0,"bitis_sn":0,"neden":"..."},"fotograflar":[{"no":1,"icerik":"...","kullan":true,"islemler":["..."],"neden":"..."}],"sahneler":[{"no":1,"tip":"...","foto_no":null,"ikinci_foto_no":null,"hareket":"yaklas","gecis":"kesme","soz":"...","baslik":"","yer":"","m2":"","not":"","imar":"","deniz":"","fiyat":"","oda":""}]}. fotograflar listesinde BÜTÜN fotoğrafları yaz. foto/bilgi/fiyat sahnelerinde foto_no zorunlu (kullan=true olan foto). hareket: yaklas | uzaklas | saga_kay | sola_kay. gecis (sahneye GİRİŞ geçişi): kesme | yumusak | kaydirma.'
+  'ÇIKTI: sadece şu JSON: {"ozet":"...","tur":"...","hedef_alici":"...","kanca_turu":"...","altyazi":true,"hedef_sure_sn":30,"sure_gerekce":"...","kalite":{"puan":7,"gerekce":"..."},"eksik_cekimler":["..."],"yardimci_program_onerileri":["..."],"uyarilar":["..."],"aciklama":"...","hashtagler":["#..."],"youtube_baslik":"...","drone":{"kullan":false,"baslangic_sn":0,"bitis_sn":0,"neden":"..."},"fotograflar":[{"no":1,"icerik":"...","kullan":true,"islemler":["..."],"neden":"..."}],"sahneler":[{"no":1,"tip":"...","foto_no":null,"ikinci_foto_no":null,"hareket":"yaklas","gecis":"kesme","soz":"...","baslik":"","yer":"","m2":"","not":"","imar":"","deniz":"","merkez":"","fiyat":"","oda":""}]}. fotograflar listesinde BÜTÜN fotoğrafları yaz. foto/bilgi/fiyat sahnelerinde foto_no zorunlu (kullan=true olan foto). hareket: yaklas | uzaklas | saga_kay | sola_kay. gecis (sahneye GİRİŞ geçişi): kesme | yumusak | kaydirma.'
 ];
 if (konutMu) sistemSatirlari.splice(sistemSatirlari.length - 1, 0, ...KONUT_KURALLARI);
 const sistem = sistemSatirlari.join('\n');
