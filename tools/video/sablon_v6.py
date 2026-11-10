@@ -296,7 +296,10 @@ def main():
             dd = os.path.join(tmp, f"drone{k_}"); os.makedirs(dd)
             renk = "eq=saturation=1.18:contrast=1.05:brightness=0.02,unsharp=5:5:0.5"
             if bant and (bant[1] - bant[0]) < 0.85 * 1920:
-                bh_ = bant[1] - bant[0]; on_h = int(H * 0.40) // 2 * 2
+                bh_ = bant[1] - bant[0]
+                try: sw_ = int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width", "-of", "csv=p=0", vy], capture_output=True, text=True).stdout.strip())
+                except Exception: sw_ = 1080
+                on_h = int(min(H * 0.55, max(H * 0.40, W * bh_ / max(1, sw_)))) // 2 * 2   # görüntü ekran genişliğini doldursun (kare bantta büyük, geniş bantta en az 0.40H)
                 filtre = (f"[0:v]setpts=PTS/{hiz:.4f},fps={FPS},crop=iw:{bh_}:0:{bant[0]},split[a][b];"
                           f"[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=28:2,eq=brightness=-0.12:saturation=0.9[bg];"
                           f"[b]scale=-2:{on_h},crop='min(iw,{W})':{on_h},{renk}[fg];"
