@@ -131,7 +131,8 @@ def main():
             if len(v.split()) > enfazla or ":" in v or "m² ile" in v: v = ""
             s[alan] = (v[:1].upper() + v[1:]) if v else ""           # ilk harf büyük
         rak = lambda v: re.sub(r"\D", "", str(v or ""))
-        if s.get("not") and rak(s.get("m2")) and rak(s.get("m2")) in rak(s["not"]): s["not"] = ""   # m² ekranda zaten var: tekrar yazma
+        for alan in ("not", "baslik"):        # m² ekranda zaten büyük yazıyla var: başlıkta/notta tekrar yazma
+            if s.get(alan) and rak(s.get("m2")) and rak(s.get("m2")) in rak(s[alan]): s[alan] = ""
         if s["tip"] == "drone" and not drone_var: s["tip"] = "foto"
         if s["tip"] == "fiyat" and konut and s.get("foto_no") in kullanilan and uygun(s.get("foto_no")):
             n = s["foto_no"]                   # konut: fiyat, yönetmenin seçtiği vitrin karesinde (zayıf yeni kare yerine tekrar)
@@ -152,7 +153,9 @@ def main():
             if n2:                             # sahne ortasında farklı açıya kesme (plan 3 sn'den uzun kalmasın)
                 s["foto2"] = fotolar[n2 - 1]
                 o2 = (zeka.get(n2) or {}).get("oda")
-                if konut and o2 and o2 not in ("plan", "afiş", "render", "boş oda"): s["oda2"] = o2
+                DIS = {"dış cephe", "teras", "balkon", "bahçe", "manzara", "site alanı"}
+                if konut and o2 and o2 not in ("plan", "afiş", "render", "boş oda"):
+                    s["oda2"] = s["oda"] if (s.get("oda") or "").lower() in DIS and o2 in DIS else o2   # dış mekânda Yönetmen'in etiketi geçerli (yazılım cepheyi "teras" sanabiliyor)
                 s["islemler2"] = konut_islem(n2, [x.translate(TR).lower() for x in ((bilgi.get(n2) or {}).get("islemler") or [])])
                 z2 = zeka.get(n2)
                 if z2: s["yerlesim2"] = {k: z2[k] for k in ("yazi_bandi", "bant_yukleri", "logo_kosesi", "kirpma_merkez_x") if k in z2}
