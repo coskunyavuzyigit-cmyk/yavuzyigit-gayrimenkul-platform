@@ -108,6 +108,18 @@ def main():
     bolumler = [x for x in (bolum(drone.get("baslangic_sn"), drone.get("bitis_sn")),
                             bolum(drone.get("ikinci_baslangic_sn"), drone.get("ikinci_bitis_sn"))) if x]
     drone_var = bool(drone.get("kullan")) and bool(ilan.get("video_url")) and bool(bolumler)
+    # Yönetmen "yazı var" diye reddetse de: drone.py temiz bandı bulduysa (yazılar kesildi) gerçek görüntü kullanılır.
+    # En net ve hareketli 5 sn'lik bölüm seçilir (Coşkun Bey: ilana eklenen drone videosu kullanılsın).
+    if not drone_var and dbilgi.get("puanlar") and ilan.get("video_url") and dsure >= 4:
+        P = dbilgi["puanlar"]; ennet = max(x["netlik"] for x in P) or 1
+        def pencere(b):
+            xs = [x for x in P if b <= x["sn"] < b + 5]
+            return sum(x["netlik"] / ennet + (0.3 if x["hareket"] > 0.3 else 0) for x in xs) / max(1, len(xs))
+        adaylar = [x["sn"] for x in P if x["sn"] + 5 <= dsure]
+        if adaylar:
+            b0 = max(adaylar, key=pencere)
+            bolumler = [[round(b0, 2), round(min(dsure, b0 + 5), 2)]]
+            drone_var = True
     # Yönetmen video varken drone sahnesi kurmadıysa: kanca dışındaki ilk foto sahnesi drone olur (gerçek havadan görüntü fotoğraftan güçlüdür)
     if drone_var and not any(x.get("tip") == "drone" for x in plan.get("sahneler") or []):
         for x in (plan.get("sahneler") or [])[1:]:

@@ -59,6 +59,15 @@ if (!m2Var) {
     if (hedef) { const eski = String(hedef.soz || '').trim(); hedef.soz = ek.charAt(0).toLocaleUpperCase('tr-TR') + ek.slice(1) + (eski ? '; ' + eski.charAt(0).toLocaleLowerCase('tr-TR') + eski.slice(1) : '.'); if (!hedef.m2) hedef.m2 = String(m); notlar.push('Sözde metrekare yoktu; yazılım ekledi: ' + ek); }
   }
 }
+// 4c) ODA SAYISI GÜVENCESİ (konut): seste "beş artı bir" gibi oda sayısı yoksa yazılım ekler
+{
+  const kn = b.konut || {}; const oda = String(kn.oda || b.oda_sayisi || '');
+  if ((!!b.alt_tur || b.kategori === 'ev') && /^\d+\s*\+\s*\d+$/.test(oda) && !sahneler.some(s => s.tip !== 'kapanis' && /art[ıi]/i.test(String(s.soz || '')))) {
+    const odaYazi = oda.split('+').map(x => yazi(x.trim())).join(' artı ');
+    const hedef = sahneler.find(s => /metrekare/i.test(String(s.soz || ''))) || sahneler.find(s => s.tip === 'bilgi') || sahneler.find((s, i) => i > 0 && s.tip === 'foto');
+    if (hedef) { const eski = String(hedef.soz || '').trim(); hedef.soz = odaYazi.charAt(0).toLocaleUpperCase('tr-TR') + odaYazi.slice(1) + ', ' + eski.charAt(0).toLocaleLowerCase('tr-TR') + eski.slice(1); notlar.push('Seste oda sayısı yoktu; yazılım ekledi: ' + odaYazi); }
+  }
+}
 // 5) süre kararı ve kelime bütçesi: 30 sn → 42 kelime; yönetmen gerekirse 40 sn'ye kadar uzatabilir (+~1,9 kelime/sn); bütçe+4 üstü kısaltmaya gider
 plan.hedef_sure_sn = Math.max(30, Math.min(40, Math.round(Number(plan.hedef_sure_sn) || 30)));
 plan.kelime_butcesi = Math.round(42 + (plan.hedef_sure_sn - 30) * 1.9);
