@@ -85,15 +85,46 @@ def mesafe_kartlari(kare, deniz, merkez, t):
     kare.alpha_composite(kat)
 
 
-def foto_hazirla_v6(yol, islenmis=False, merkez_x=None):
-    """Ken Burns için 1.22x kadraj; dikey kırpmada ölçülen odak noktasını ortalar.
+def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp"):
+    """Ken Burns için 1.22x kadraj.
+    kadraj: "kirp"     — 9:16'ya kırp (konut iç mekân, dikey fotoğraf); odak noktası ortalanır.
+            "tam"      — yatay fotoğrafın TAMAMI ortada görünür, arkası aynı fotoğrafın bulanık hali (arsa: zemin kaybolmasın).
+            "panorama" — tam yükseklikte, kamera fotoğrafın bir ucundan öbür ucuna kayar (arsanın tamamı süpürülür).
     İyileştirilmiş fotoğrafa ikinci kez renk filtresi uygulanmaz (aşırı doygunluk olmasın)."""
     im = ImageOps.exif_transpose(Image.open(yol)).convert("RGB")
+    if not islenmis: im = canli_filtre(im)
     bw, bh = int(W * 1.22), int(H * 1.22)
+    if kadraj in ("tam", "panorama") and im.width > im.height * 1.05:
+        if kadraj == "panorama":
+            ph = int(H * 1.06)
+            pw = max(int(W * 1.06), int(im.width * ph / im.height))
+            out = im.resize((pw, ph), Image.LANCZOS); out.info["kadraj"] = "panorama"
+            return out
+        arka = ImageOps.fit(im, (bw, bh), Image.LANCZOS).filter(ImageFilter.GaussianBlur(38))
+        arka = Image.blend(arka, Image.new("RGB", arka.size, (8, 12, 20)), 0.38)
+        on_w = bw - 2 * int(bw * 0.035)                      # kenarlarda ince pay: fotoğraf "kart" gibi dursun
+        on = im.resize((on_w, int(im.height * on_w / im.width)), Image.LANCZOS)
+        maske = Image.new("L", on.size, 0); ImageDraw.Draw(maske).rounded_rectangle([0, 0, on.width - 1, on.height - 1], 28, fill=255)
+        golge = Image.new("RGBA", arka.size, (0, 0, 0, 0))
+        x, y = (bw - on.width) // 2, int(bh * 0.43 - on.height / 2)
+        ImageDraw.Draw(golge).rounded_rectangle([x + 6, y + 14, x + on.width + 6, y + on.height + 14], 30, fill=(0, 0, 0, 150))
+        arka = Image.alpha_composite(arka.convert("RGBA"), golge.filter(ImageFilter.GaussianBlur(16))).convert("RGB")
+        arka.paste(on, (x, y), maske)
+        arka.info["kadraj"] = "tam"
+        return arka
     odak = merkez_x if merkez_x is not None else foto_mod.analiz(im)["olcum"]["odak_x"]
-    im = ImageOps.fit(im, (bw, bh), Image.LANCZOS, centering=(odak, 0.5))
-    return im if islenmis else canli_filtre(im)
+    return ImageOps.fit(im, (bw, bh), Image.LANCZOS, centering=(odak, 0.5))
 
+
+def panorama_kamera(im, t, sure_, yon):
+    """Geniş fotoğrafta soldan sağa (yon 3: sağdan sola) yavaş süpürme + çok hafif yakınlaşma."""
+    pw, ph = im.size
+    p = v4.kolay(t / max(sure_, 0.01)) * 0.8 + (t / max(sure_, 0.01)) * 0.2
+    z = 1.0 + 0.04 * p
+    gh = ph / z; gw = gh * W / H
+    bas, son = (1.0, 0.0) if yon == 3 else (0.0, 1.0)
+    x0 = (pw - gw) * (bas + (son - bas) * p); y0 = (ph - gh) / 2
+    return im.resize((W, H), Image.BILINEAR, box=(x0, y0, x0 + gw, y0 + gh))
 
 def main():
     ap = argparse.ArgumentParser()
@@ -154,22 +185,22 @@ def main():
 
     # --- 2) fotoğraflar: indir + plan işlemleri ---
     onb = {}
-    def hazir_foto(url, islemler, merkez_x=None):
-        anahtar = (url, tuple(islemler or []))
+    def hazir_foto(url, islemler, merkez_x=None, kadraj="kirp"):
+        anahtar = (url, tuple(islemler or []), kadraj)
         if anahtar in onb: return onb[anahtar]
         ham = v4.indir(url, os.path.join(tmp, f"f{len(onb)}.jpg"))
-        islem = [x for x in (islemler or []) if x in ("dikey_duzelt", "ton_dengele", "netlestir", "buyut", "gurultu", "aydinlat", "karart", "kontrast", "beyaz_dengesi", "canli")]
+        islem = [x for x in (islemler or []) if x in ("dikey_duzelt", "ufuk_duzelt", "ton_dengele", "pus_gider", "golge_ac", "dogal_canli", "netlestir", "buyut", "gurultu", "aydinlat", "karart", "kontrast", "beyaz_dengesi", "canli")]
         if islemler is not None and not ({"buyut", "netlestir"} & set(islem)) and min(Image.open(ham).size) < 1700:
             islem = ["buyut"] + islem      # dikey kırpmada bulanık kalmasın: Real-ESRGAN ile büyüt
         yol = ham
         if islem:
             # iyileştirme kararını ölçerek ver: önerilen tam işlem / hafif işlem / sadece büyütme -> en iyi puanlı kalır
             ham_im = Image.open(ham)
-            geometri = [x for x in islem if x == "dikey_duzelt"]          # iç mekân: eğik duvar düzeltme her seçenekte
+            geometri = [x for x in islem if x in ("dikey_duzelt", "ufuk_duzelt")]          # iç mekân: eğik duvar düzeltme her seçenekte
             buyutme = [x for x in islem if x in ("buyut", "netlestir", "gurultu")]
             taban = foto_mod.uygula(ham_im, geometri + buyutme) if (buyutme or geometri) else ham_im      # Real-ESRGAN bir kez
             ton = [x for x in islem if x not in buyutme and x not in geometri]
-            hafif_ton = [x for x in ton if x in ("beyaz_dengesi", "aydinlat", "karart")]
+            hafif_ton = [x for x in ton if x in ("beyaz_dengesi", "aydinlat", "karart", "golge_ac")]
             secenek = {"tam": foto_mod.uygula(taban, ton + ["son_dokunus"])}
             if hafif_ton != ton: secenek["hafif"] = foto_mod.uygula(taban, hafif_ton + ["son_dokunus"])
             secenek["sadece_buyutme" if buyutme else "orijinal"] = foto_mod.uygula(taban, [])
@@ -181,11 +212,11 @@ def main():
             print("fotoğraf iyileştirme:", os.path.basename(url), islem, "->", kazanan, puanlar)
             yol = os.path.join(tmp, f"e{len(onb)}.jpg")
             secenek[kazanan].save(yol, quality=93)
-        onb[anahtar] = foto_hazirla_v6(yol, islenmis=bool(islem), merkez_x=merkez_x)
+        onb[anahtar] = foto_hazirla_v6(yol, islenmis=bool(islem), merkez_x=merkez_x, kadraj=kadraj)
         return onb[anahtar]
     for s in sahneler:
-        if s.get("foto"): s["_im"] = hazir_foto(s["foto"], s.get("islemler"), (s.get("yerlesim") or {}).get("kirpma_merkez_x"))
-        if s.get("foto2"): s["_im2"] = hazir_foto(s["foto2"], s.get("islemler2"), (s.get("yerlesim2") or {}).get("kirpma_merkez_x"))
+        if s.get("foto"): s["_im"] = hazir_foto(s["foto"], s.get("islemler"), (s.get("yerlesim") or {}).get("kirpma_merkez_x"), s.get("kadraj") or "kirp")
+        if s.get("foto2"): s["_im2"] = hazir_foto(s["foto2"], s.get("islemler2"), (s.get("yerlesim2") or {}).get("kirpma_merkez_x"), s.get("kadraj2") or s.get("kadraj") or "kirp")
     # derinlikli kamera hareketi (Depth Anything V2 Small): her sahne fotoğrafı için bir kez derinlik haritası
     derinlikler = {}
     if not os.environ.get("DERINLIK_KAPALI"):
@@ -194,12 +225,14 @@ def main():
             for s in sahneler:
                 for anahtar in ("_im", "_im2"):
                     im_ = s.get(anahtar)
-                    if im_ is not None and id(im_) not in derinlikler:
+                    if im_ is not None and id(im_) not in derinlikler and not im_.info.get("kadraj"):
                         derinlikler[id(im_)] = derinlik_mod.derinlik_haritasi(im_)
             print(f"derinlik haritası: {len(derinlikler)} fotoğraf")
         except Exception as e:
             print("derinlikli hareket atlandı:", e); derinlikler = {}
     def kamera(im_, yt_, sure_, yon_):
+        if im_.info.get("kadraj") == "panorama":
+            return panorama_kamera(im_, yt_, sure_, yon_)
         d_ = derinlikler.get(id(im_))
         return derinlik_mod.paralaks_kare(im_, d_, yt_, sure_, yon_) if d_ is not None else v4.ken_burns(im_, yt_, sure_, yon_)
     galeri = [hazir_foto(u, None) for u in (job.get("galeri") or [])[:6]]

@@ -148,6 +148,24 @@ def dikey_yerlesim(im):
 IC_ODALAR = {"salon", "mutfak", "yatak odası", "çocuk odası", "banyo", "antre", "koridor", "balkon", "teras", "havuz"}
 
 
+def _arsa_kadraj(im, konut):
+    """Arsa fotoğrafı: gökyüzü/zemin, pus, ufuk eğimi ve dikey kırpmada kalan zemin; önerilen kadraj ve düzeltmeler.
+    Konutta iç mekân 9:16 kırpmada iyi durduğu için yalnız ölçüm verilir, öneri kırpmadır."""
+    try:
+        import foto as foto_mod
+        o = foto_mod.arsa_olcum(np.asarray(im))
+    except Exception:
+        return {}
+    yatay = o["en_boy"] >= 1.15
+    kadraj = "kirp"
+    if not konut and yatay and o["dikeyde_kalan_zemin"] < 0.55:
+        kadraj = "tam"
+    duzelt = []
+    if abs(o["ufuk_egim"]) >= 0.8: duzelt.append("ufuk_duzelt")
+    if o["pus"] >= 0.30: duzelt.append("pus_gider")
+    return {"arsa_olcum": o, "onerilen_kadraj": kadraj, "onerilen_duzeltme": duzelt}
+
+
 def analiz_toplu(yollar, konut=False):
     """konut=True: daire/villa — gerçek iç mekân net tanınıyorsa "render" eşiği yükselir (modern iç mekân render sanılmasın)."""
     M = _model(); torch = M["torch"]
@@ -178,6 +196,7 @@ def analiz_toplu(yollar, konut=False):
             "oda": list(ODALAR)[int(np.argmax(oda_olas))], "oda_guveni": round(float(oda_olas.max()), 2),
             "ikinci_oda": list(ODALAR)[int(np.argsort(-oda_olas)[1])],
             **dikey_yerlesim(im),
+            **_arsa_kadraj(im, konut),
         })
         gomme.append(e[0].numpy())
     G = np.stack(gomme) if gomme else np.zeros((0, 512))

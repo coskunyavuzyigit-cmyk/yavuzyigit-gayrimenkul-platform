@@ -168,6 +168,87 @@ def ton_dengele(rgb):
     return cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
 
 
+# ---------------- arsa (dış mekân) düzeltmeleri — OpenCV, Apache-2.0; gerçekte olmayan bir şey eklenmez ----------------
+def arsa_olcum(rgb):
+    """Arsa fotoğrafı ölçümleri: gökyüzü / zemin oranı, pus, ufuk eğimi, dikey kırpmada zeminin ne kadarı kalıyor."""
+    h, w = rgb.shape[:2]
+    k = min(1.0, 800.0 / max(h, w))
+    sm = cv2.resize(rgb, (max(1, int(w * k)), max(1, int(h * k))), interpolation=cv2.INTER_AREA)
+    hsv = cv2.cvtColor(sm, cv2.COLOR_RGB2HSV)
+    H, S, V = hsv[..., 0].astype(np.float32), hsv[..., 1].astype(np.float32) / 255, hsv[..., 2].astype(np.float32) / 255
+    sh, sw = sm.shape[:2]
+    ust = np.zeros((sh, sw), bool); ust[: int(sh * 0.6)] = True
+    gok = ust & (((H >= 90) & (H <= 130) & (S > 0.12) & (V > 0.45)) | ((S < 0.12) & (V > 0.72)))   # mavi ya da beyaz/bulutlu gök
+    zemin = (~gok) & (((H >= 25) & (H <= 90) & (S > 0.15)) | ((H < 25) & (S > 0.18) & (V < 0.85)) | ((S < 0.25) & (V > 0.25) & (V < 0.7)))
+    gokyuzu_orani = float(gok.mean()); zemin_orani = float(zemin.mean())
+    # dikey (9:16) orta kırpmada kalan zemin oranı / tüm fotoğraftaki zemin
+    kw = min(sw, int(sh * 9 / 16)); x0 = (sw - kw) // 2
+    kirpik_zemin = float(zemin[:, x0:x0 + kw].sum()) / max(1.0, float(zemin.sum()))
+    # pus: dark channel prior ortalaması (yüksek = puslu / soluk)
+    karanlik = cv2.erode(sm.min(axis=2), np.ones((15, 15), np.uint8))
+    pus = float(karanlik.mean() / 255)
+    # ufuk eğimi: uzun, yataya yakın çizgilerin ağırlıklı açısı
+    g = cv2.cvtColor(sm, cv2.COLOR_RGB2GRAY)
+    cz = cv2.HoughLinesP(cv2.Canny(cv2.GaussianBlur(g, (5, 5), 0), 50, 150), 1, np.pi / 720, 80, minLineLength=int(0.30 * sw), maxLineGap=8)
+    ac, ag = [], []
+    if cz is not None:
+        for x1, y1, x2, y2 in cz.reshape(-1, 4).astype(float):
+            a = np.degrees(np.arctan2(y2 - y1, x2 - x1))
+            if abs(a) <= 8: ac.append(a); ag.append(np.hypot(x2 - x1, y2 - y1))
+    ufuk_egim = float(np.average(ac, weights=ag)) if len(ac) >= 2 else 0.0
+    return dict(en_boy=round(w / h, 2), gokyuzu_orani=round(gokyuzu_orani, 2), zemin_orani=round(zemin_orani, 2),
+                dikeyde_kalan_zemin=round(kirpik_zemin, 2), pus=round(pus, 2), ufuk_egim=round(ufuk_egim, 1))
+
+
+def ufuk_duzelt(rgb, aci=None):
+    """Yatık ufku/yolu düzeltir (0,5°-6° arası), dönüşten kalan köşe boşluğu kırpılır."""
+    if aci is None: aci = arsa_olcum(rgb)["ufuk_egim"]
+    if abs(aci) < 0.5 or abs(aci) > 6: return rgb
+    h, w = rgb.shape[:2]
+    M = cv2.getRotationMatrix2D((w / 2, h / 2), aci, 1.0)
+    don = cv2.warpAffine(rgb, M, (w, h), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT)
+    t = np.radians(abs(aci)); s = 1.0 / (np.cos(t) + max(w, h) / min(w, h) * np.sin(t))   # boşluksuz iç dikdörtgen
+    cw, ch = int(w * s), int(h * s); x0, y0 = (w - cw) // 2, (h - ch) // 2
+    return cv2.resize(don[y0:y0 + ch, x0:x0 + cw], (w, h), interpolation=cv2.INTER_CUBIC)
+
+
+def pus_gider(rgb, guc=0.55):
+    """Puslu / soluk dış mekân: dark channel prior (He vd. 2009) ile hafif pus giderme; guc < 1 doğal kalsın diye."""
+    f = rgb.astype(np.float32) / 255.0
+    dc = cv2.erode(f.min(axis=2), np.ones((15, 15), np.uint8))
+    n = max(1, int(dc.size * 0.001)); idx = np.argsort(dc.ravel())[-n:]
+    A = np.clip(f.reshape(-1, 3)[idx].mean(0), 0.6, 1.0)
+    t = 1 - 0.85 * cv2.erode((f / A).min(axis=2), np.ones((15, 15), np.uint8))
+    g = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32) / 255.0
+    try:
+        t = cv2.ximgproc.guidedFilter(g, t.astype(np.float32), 40, 1e-3)
+    except Exception:
+        t = cv2.bilateralFilter(t.astype(np.float32), 9, 0.1, 15)
+    t = np.clip(t, 0.35, 1.0)[..., None]
+    J = (f - A) / t + A
+    out = f * (1 - guc) + np.clip(J, 0, 1) * guc
+    return (np.clip(out, 0, 1) * 255).astype(np.uint8)
+
+
+def golge_ac(rgb):
+    """Karanlık ön plan / ağaç gölgesi: koyu tonları kaldırır, gökyüzünü patlatmaz."""
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
+    L = lab[..., 0].astype(np.float32) / 255.0
+    maske = np.clip((0.55 - cv2.GaussianBlur(L, (0, 0), 25)) / 0.55, 0, 1)
+    L = np.clip(L + maske * 0.18 * (1 - L), 0, 1)
+    lab[..., 0] = (L * 255).astype(np.uint8)
+    lab[..., 0] = cv2.createCLAHE(clipLimit=1.4, tileGridSize=(6, 6)).apply(lab[..., 0])
+    return cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+
+
+def dogal_canli(rgb):
+    """Vibrance: soluk renkleri daha çok, zaten doygun renkleri az artırır (yeşil fosforlu olmasın)."""
+    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+    s = hsv[..., 1] / 255.0
+    hsv[..., 1] = np.clip((s + 0.28 * s * (1 - s) * 2) * 255, 0, 255)
+    return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB)
+
+
 def uygula(im, islemler):
     rgb = np.asarray(im.convert('RGB')).copy()
     for i in islemler:
@@ -175,6 +256,14 @@ def uygula(im, islemler):
             rgb, _ = dikey_duzelt(rgb)
         elif i == 'ton_dengele':
             rgb = ton_dengele(rgb)
+        elif i == 'ufuk_duzelt':
+            rgb = ufuk_duzelt(rgb)
+        elif i == 'pus_gider':
+            rgb = pus_gider(rgb)
+        elif i == 'golge_ac':
+            rgb = golge_ac(rgb)
+        elif i == 'dogal_canli':
+            rgb = dogal_canli(rgb)
         elif i == 'gurultu':
             rgb = cv2.fastNlMeansDenoisingColored(rgb, None, 4, 4, 7, 21)
         elif i in ('buyut', 'netlestir'):

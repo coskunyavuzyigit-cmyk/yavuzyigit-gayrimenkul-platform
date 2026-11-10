@@ -78,10 +78,24 @@ def main():
     konut = bool(ilan.get("alt_tur")) or ilan.get("category") == "ev"
     IC = {"salon", "mutfak", "yatak odası", "çocuk odası", "banyo", "antre", "koridor", "boş oda", "balkon"}
     def konut_islem(no, islem):
-        if not konut: return islem
+        if not konut:   # arsa: ölçülen ufuk/pus düzeltmesi; sert "canli"/"aydinlat" yerine doğal karşılıkları (gökyüzü patlamasın, yeşil fosforlu olmasın)
+            ek = list((zeka.get(no) or {}).get("onerilen_duzeltme") or [])
+            esle = {"canli": "dogal_canli", "aydinlat": "golge_ac"}
+            return ek + [esle.get(x, x) for x in islem if esle.get(x, x) not in ek]
         oda = (zeka.get(no) or {}).get("oda")
         ek = (["dikey_duzelt"] if oda in IC | {"dış cephe", "bina girişi"} else []) + (["ton_dengele"] if oda in IC else [])
         return ek + [x for x in islem if x not in ek]
+
+    def kadraj_sec(istenen, z):
+        """Yönetmen kadraj yazdıysa o (kirp | tam | panorama); yazmadıysa arsada ölçüme göre (zemin dikey kırpmada kayboluyorsa "tam")."""
+        if istenen in ("kirp", "tam", "panorama"): return istenen
+        if konut: return "kirp"
+        k = (z or {}).get("onerilen_kadraj") or "kirp"
+        if k == "tam":                                # arsada çeşitlilik: geniş karelerde "tam" ile "panorama" sırayla
+            kadraj_sayac[0] += 1
+            if kadraj_sayac[0] % 2 == 0: k = "panorama"
+        return k
+    kadraj_sayac = [0]
 
     drone = plan.get("drone") or {}
     drone_var = bool(drone.get("kullan")) and bool(ilan.get("video_url")) and float(drone.get("bitis_sn", 0)) > float(drone.get("baslangic_sn", 0))
@@ -115,6 +129,7 @@ def main():
                 if konut and not s.get("oda") and z and z.get("oda") not in (None, "plan", "afiş", "render", "boş oda") and z.get("oda_guveni", 0) >= 0.6:
                     s["oda"] = z["oda"]                # konut: Yönetmen oda yazmadıysa ölçülen oda
                 if z: s["yerlesim"] = {k: z[k] for k in ("yazi_bandi", "bant_yukleri", "logo_kosesi", "kirpma_merkez_x") if k in z}
+                s["kadraj"] = kadraj_sec(s.get("kadraj"), z)
             n2 = ver_ikinci(s.get("ikinci_foto_no")) if s["tip"] in ("foto", "bilgi") else None
             s["ikinci_foto_no"] = n2
             if n2:                             # sahne ortasında farklı açıya kesme (plan 3 sn'den uzun kalmasın)
@@ -124,6 +139,7 @@ def main():
                 s["islemler2"] = konut_islem(n2, [x.translate(TR).lower() for x in ((bilgi.get(n2) or {}).get("islemler") or [])])
                 z2 = zeka.get(n2)
                 if z2: s["yerlesim2"] = {k: z2[k] for k in ("yazi_bandi", "bant_yukleri", "logo_kosesi", "kirpma_merkez_x") if k in z2}
+                s["kadraj2"] = kadraj_sec(s.get("kadraj2"), z2)
         if s.get("m2"): s["m2"] = "".join(ch for ch in str(s["m2"]) if ch.isdigit() or ch in ".,").strip(".,")
         if s.get("m2") and s["tip"] != "harita":             # aynı m² ekranda bir kez (her sahnede tekrar etmesin)
             if s["m2"] in gosterilen_m2: s["m2"] = ""
