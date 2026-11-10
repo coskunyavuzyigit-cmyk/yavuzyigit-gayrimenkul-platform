@@ -187,10 +187,10 @@ def notlar(kare, s, t, odak, fiyat_ekran):
         fy_ = y + yk.height - 10
         hedef = int("".join(ch for ch in (s.get("ekran") or "0") if ch.isdigit()) or 0)
         pp = kolay((t - 0.35) / 0.9)
-        deger = hedef if pp >= 1 else int(hedef * pp) // 10000 * 10000
-        metin = f"{deger:,}".replace(",", ".") + " TL"
-        pk = yazi_katmani([metin], font("BlackItalic", 132))
-        if pp > 0: katman.alpha_composite(pk, (80, fy_))
+        # fiyat sayaçla artmaz (ara karede yanlış fiyat görünmesin): doğru fiyat soldan sağa silinerek açılır
+        metin = f"{hedef:,}".replace(",", ".") + " TL"
+        pk = yazi_katmani([metin], font("BlackItalic", 132)); pk2 = silerek(pk, pp)
+        if pk2: katman.alpha_composite(pk2, (80, fy_))
         el_cizgisi(d, ok_noktalari(96, fy_ + pk.height + 4, 96 + pk.width - 40, fy_ + pk.height - 6, 0.03), (t - 1.3) / 0.5, SARI + (255,), 12)
     kare.alpha_composite(katman)
 

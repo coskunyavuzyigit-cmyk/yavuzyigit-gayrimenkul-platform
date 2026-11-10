@@ -130,6 +130,8 @@ def main():
             v = (s.get(alan) or "").strip()
             if len(v.split()) > enfazla or ":" in v or "m² ile" in v: v = ""
             s[alan] = (v[:1].upper() + v[1:]) if v else ""           # ilk harf büyük
+        rak = lambda v: re.sub(r"\D", "", str(v or ""))
+        if s.get("not") and rak(s.get("m2")) and rak(s.get("m2")) in rak(s["not"]): s["not"] = ""   # m² ekranda zaten var: tekrar yazma
         if s["tip"] == "drone" and not drone_var: s["tip"] = "foto"
         if s["tip"] == "fiyat" and konut and s.get("foto_no") in kullanilan and uygun(s.get("foto_no")):
             n = s["foto_no"]                   # konut: fiyat, yönetmenin seçtiği vitrin karesinde (zayıf yeni kare yerine tekrar)
