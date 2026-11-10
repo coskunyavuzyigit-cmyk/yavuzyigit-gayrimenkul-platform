@@ -406,7 +406,7 @@ def main():
             imar = (s.get("imar") or "").strip()
             # ekranda sadece kısa imar oranı ("%40" / "yüzde 40"); uzun açıklama seste söyleniyor
             imar = imar if re.fullmatch(r"(%|yüzde\s*)\d+.*", imar, re.I) and len(imar) <= 14 else ""
-            deniz = kisa_deniz(s.get("deniz") or "") or kisa_deniz(ilan.get("sea_distance") if "deniz" in s["soz"].lower() else "")
+            deniz = kisa_deniz(s.get("deniz") or "") or (kisa_deniz(ilan.get("sea_distance") if "deniz" in s["soz"].lower() else "") if not any(x.get("konum_karti") for x in sahneler) else "")
             merkez = (s.get("merkez") or "").strip()
             if merkez or (deniz and s.get("konum_karti")):
                 mesafe_kartlari(kare, deniz, merkez, yt)
