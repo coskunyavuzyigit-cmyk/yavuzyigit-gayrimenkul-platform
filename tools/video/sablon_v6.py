@@ -208,7 +208,9 @@ def main():
     kapak_kaynak = v4.indir(job["kapak_foto"], os.path.join(tmp, "kapak_kaynak.jpg")) if job.get("kapak_foto") else None
     konut = ilan.get("konut") or {}
     rozet = []
-    if konut.get("havuz"): rozet.append("Özel havuz")
+    havuz = konut.get("havuz")                      # panel: "yok" | "ozel" | "site" (eski kayıtlarda true)
+    if havuz is True or havuz == "ozel": rozet.append("Özel havuz")
+    elif havuz == "site": rozet.append("Site havuzu")
     if konut.get("deniz_mesafe"): rozet.append("Denize " + str(konut["deniz_mesafe"]))
     if konut.get("bina_yasi") == 0: rozet.append("Sıfır")
     if konut.get("esyali"): rozet.append("Eşyalı")
