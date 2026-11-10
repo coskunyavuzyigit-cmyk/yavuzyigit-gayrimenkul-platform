@@ -133,6 +133,7 @@ def main():
         rak = lambda v: re.sub(r"\D", "", str(v or ""))
         for alan in ("not", "baslik"):        # m² ekranda zaten büyük yazıyla var: başlıkta/notta tekrar yazma
             if s.get(alan) and rak(s.get("m2")) and rak(s.get("m2")) in rak(s[alan]): s[alan] = ""
+        if s.get("not") and s.get("baslik") and re.sub(r"\W", "", s["not"].lower()) == re.sub(r"\W", "", s["baslik"].lower()): s["not"] = ""   # başlıkla aynı not tekrar yazılmaz
         if s["tip"] == "drone" and not drone_var: s["tip"] = "foto"
         if s["tip"] == "fiyat" and konut and s.get("foto_no") in kullanilan and uygun(s.get("foto_no")):
             n = s["foto_no"]                   # konut: fiyat, yönetmenin seçtiği vitrin karesinde (zayıf yeni kare yerine tekrar)
