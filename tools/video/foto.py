@@ -241,6 +241,69 @@ def golge_ac(rgb):
     return cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
 
 
+def renk_uzmani(rgb):
+    """Renk uzmanı (son kat renk kalibrasyonu, tek seferde):
+    - yumuşak S-eğrisi (gölgeler hafif derin, parlaklar korunur)
+    - vibrance (soluk renkler öncelikli; zaten doygun olan az artar)
+    - soluk/beyazlamış gökyüzü: üst bölgedeki açık mavi/gri gök maviye doğru derinleşir (patlama olmaz)
+    - yeşillik: sarımsı yeşiller doğal çim yeşiline çekilir, fosforlaşmaz
+    Gerçekte olmayan bir şey eklenmez; aşırıya kaçarsa en_iyi_secenek karşılaştırması geri alır."""
+    h, w = rgb.shape[:2]
+    # 1) ton: yumuşak S-eğrisi (LAB L)
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
+    L = lab[..., 0].astype(np.float32) / 255.0
+    L = np.clip(L + 0.10 * np.sin((L - 0.5) * np.pi) * (1 - np.abs(L - 0.5) * 0.6), 0, 1)
+    lab[..., 0] = (L * 255).astype(np.uint8)
+    rgb = cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+    # 2) vibrance
+    hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
+    H_, S, V = hsv[..., 0], hsv[..., 1] / 255.0, hsv[..., 2] / 255.0
+    S2 = np.clip(S + 0.22 * S * (1 - S) * 2, 0, 1)
+    # 3) gökyüzü: üst %55'te açık ve az doygun mavi/gri alanlar
+    ust = np.zeros((h, w), np.float32); ust[: int(h * 0.55)] = 1.0
+    ust = cv2.GaussianBlur(ust, (0, 0), h / 20)
+    gok = ust * np.clip((V - 0.55) / 0.45, 0, 1) * np.clip((0.45 - S) / 0.45, 0, 1) \
+          * (((H_ >= 85) & (H_ <= 135)) | (S < 0.12)).astype(np.float32)
+    gok = cv2.GaussianBlur(gok, (0, 0), max(h, w) / 90)
+    H_ = np.where(gok > 0.05, H_ + (108 - H_) * 0.5 * gok, H_)          # griye kaçan gök maviye
+    S2 = np.clip(S2 + 0.30 * gok * (1 - S2), 0, 1)
+    V = np.clip(V - 0.07 * gok * np.clip((V - 0.75) / 0.25, 0, 1), 0, 1)  # beyaz patlamış gök hafif derinleşir
+    # 4) yeşillik: sarımsı yeşil (H 30-55) doğal çime (62) doğru, hafif
+    yesil = (((H_ >= 30) & (H_ <= 85)) & (S2 > 0.12)).astype(np.float32)
+    yesil = cv2.GaussianBlur(yesil, (0, 0), max(h, w) / 120)
+    H_ = np.where((H_ >= 30) & (H_ <= 55), H_ + (62 - H_) * 0.35 * yesil, H_)
+    hsv[..., 0] = np.clip(H_, 0, 179); hsv[..., 1] = S2 * 255; hsv[..., 2] = V * 255
+    return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB)
+
+
+def akilli_odak(rgb, oran=9 / 16):
+    """Boyutlandırma uzmanı: dikey kırpma penceresini (9:16) fotoğraf içinde kaydırıp
+    en dolu yeri seçer — kenar yoğunluğu + zemin/arazi örtüsü birlikte puanlanır,
+    sadece kenar merkezine bakan eski odak_x'ten daha isabetli. Dönen değer 0-1 arası merkez x."""
+    h, w = rgb.shape[:2]
+    kw = int(h * oran)
+    if kw >= w: return 0.5
+    k = min(1.0, 700.0 / max(h, w))
+    sm = cv2.resize(rgb, (max(1, int(w * k)), max(1, int(h * k))), interpolation=cv2.INTER_AREA)
+    sh, sw = sm.shape[:2]; skw = max(1, int(sh * oran))
+    gri = cv2.cvtColor(sm, cv2.COLOR_RGB2GRAY)
+    kenar = cv2.Canny(cv2.GaussianBlur(gri, (3, 3), 0), 60, 160).astype(np.float32) / 255.0
+    hsv = cv2.cvtColor(sm, cv2.COLOR_RGB2HSV)
+    Hh, S, V = hsv[..., 0].astype(np.float32), hsv[..., 1].astype(np.float32) / 255, hsv[..., 2].astype(np.float32) / 255
+    zemin = (((Hh >= 25) & (Hh <= 90) & (S > 0.15)) | ((Hh < 25) & (S > 0.18) & (V < 0.85))).astype(np.float32)
+    # kenar ve zemin kendi ortalamalarına bölünür: biri diğerini ezmesin (zemin her yerde çimse kenar karar verir)
+    kenar_c, zemin_c = kenar.sum(0), zemin.sum(0)
+    puan_sutun = kenar_c / max(kenar_c.mean(), 1e-3) + 0.8 * zemin_c / max(zemin_c.mean(), 1e-3)
+    birikim = np.concatenate([[0], np.cumsum(puan_sutun)])
+    en_iyi_x, en_iyi_p = sw // 2, -1.0
+    for x0 in range(0, sw - skw + 1, max(1, sw // 120)):
+        p = birikim[x0 + skw] - birikim[x0]
+        p *= 1.0 - 0.10 * abs((x0 + skw / 2) / sw - 0.5) * 2
+        if p > en_iyi_p: en_iyi_p, en_iyi_x = p, x0 + skw // 2
+    if en_iyi_p < 1e-5: return 0.5                      # düz/boş fotoğraf: ortala
+    return float(np.clip(en_iyi_x / sw, skw / 2 / sw, 1 - skw / 2 / sw))
+
+
 def dogal_canli(rgb):
     """Vibrance: soluk renkleri daha çok, zaten doygun renkleri az artırır (yeşil fosforlu olmasın)."""
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
@@ -264,6 +327,8 @@ def uygula(im, islemler):
             rgb = golge_ac(rgb)
         elif i == 'dogal_canli':
             rgb = dogal_canli(rgb)
+        elif i == 'renk_uzmani':
+            rgb = renk_uzmani(rgb)
         elif i == 'gurultu':
             rgb = cv2.fastNlMeansDenoisingColored(rgb, None, 4, 4, 7, 21)
         elif i in ('buyut', 'netlestir'):

@@ -18,6 +18,7 @@ Akış (her ilan için aynı):
 Kullanım: sablon_v6.py --is is.json --cikis video.mp4
 """
 import argparse, json, math, os, subprocess, sys, tempfile, glob, re
+import numpy as np
 BURADA = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, BURADA)
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 import sablon_v4 as v4
@@ -112,7 +113,8 @@ def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp"):
         arka.paste(on, (x, y), maske)
         arka.info["kadraj"] = "tam"
         return arka
-    odak = merkez_x if merkez_x is not None else foto_mod.analiz(im)["olcum"]["odak_x"]
+    # boyutlandırma uzmanı: kırpma penceresi kenar + zemin örtüsüne göre fotoğrafın en dolu yerine oturur
+    odak = merkez_x if merkez_x is not None else foto_mod.akilli_odak(np.asarray(im))
     return ImageOps.fit(im, (bw, bh), Image.LANCZOS, centering=(odak, 0.5))
 
 
@@ -189,7 +191,7 @@ def main():
         anahtar = (url, tuple(islemler or []), kadraj)
         if anahtar in onb: return onb[anahtar]
         ham = v4.indir(url, os.path.join(tmp, f"f{len(onb)}.jpg"))
-        islem = [x for x in (islemler or []) if x in ("dikey_duzelt", "ufuk_duzelt", "ton_dengele", "pus_gider", "golge_ac", "dogal_canli", "netlestir", "buyut", "gurultu", "aydinlat", "karart", "kontrast", "beyaz_dengesi", "canli")]
+        islem = [x for x in (islemler or []) if x in ("dikey_duzelt", "ufuk_duzelt", "ton_dengele", "pus_gider", "golge_ac", "dogal_canli", "renk_uzmani", "netlestir", "buyut", "gurultu", "aydinlat", "karart", "kontrast", "beyaz_dengesi", "canli")]
         if islemler is not None and not ({"buyut", "netlestir"} & set(islem)) and min(Image.open(ham).size) < 1700:
             islem = ["buyut"] + islem      # dikey kırpmada bulanık kalmasın: Real-ESRGAN ile büyüt
         yol = ham
@@ -201,8 +203,12 @@ def main():
             taban = foto_mod.uygula(ham_im, geometri + buyutme) if (buyutme or geometri) else ham_im      # Real-ESRGAN bir kez
             ton = [x for x in islem if x not in buyutme and x not in geometri]
             hafif_ton = [x for x in ton if x in ("beyaz_dengesi", "aydinlat", "karart", "golge_ac")]
-            secenek = {"tam": foto_mod.uygula(taban, ton + ["son_dokunus"])}
-            if hafif_ton != ton: secenek["hafif"] = foto_mod.uygula(taban, hafif_ton + ["son_dokunus"])
+            # renk uzmanı: her fotoğraf için son kat renk kalibrasyonu bir seçenek olarak yarışır;
+            # kötüleştirirse en_iyi_secenek zaten orijinali/diğerini seçer (tek seferde doğru, elle düzeltme yok)
+            ton_u = ton + (["renk_uzmani"] if "renk_uzmani" not in ton else [])
+            secenek = {"tam": foto_mod.uygula(taban, ton_u + ["son_dokunus"])}
+            if ton_u != ton: secenek["renksiz"] = foto_mod.uygula(taban, ton + ["son_dokunus"])
+            if hafif_ton != ton: secenek["hafif"] = foto_mod.uygula(taban, hafif_ton + ["renk_uzmani", "son_dokunus"])
             secenek["sadece_buyutme" if buyutme else "orijinal"] = foto_mod.uygula(taban, [])
             try:
                 import gorsel_zeka
