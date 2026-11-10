@@ -44,6 +44,21 @@ plan.sahneler = sahneler;
 const TR_ETIKET = [[/satilik/g, 'satılık'], [/ruhsatli/g, 'ruhsatlı'], [/imarli/g, 'imarlı'], [/denizeyakin/g, 'denizeyakın'], [/mustakil/g, 'müstakil'], [/yatirim/g, 'yatırım']];
 plan.hashtagler = Array.from(new Set((plan.hashtagler || []).map(t => { let x = '#' + String(t).replace(/^#+/, '').replace(/\s+/g, '').toLocaleLowerCase('tr-TR'); TR_ETIKET.forEach(([a, b2]) => { x = x.replace(a, b2); }); return x; }).filter(t => t.length > 2))).slice(0, 10);
 plan.aciklama = String(plan.aciklama || '').split(NL).filter(l => !/^\s*(#\S+\s*)+$/.test(l)).join(NL).trim();
+// 4b) METREKARE GÜVENCESİ: hiçbir sözde metrekare geçmiyorsa yazılım ekler (konutta oda + brüt m², arsada arsa m²)
+const yazi = n => { n = Math.round(Number(n) || 0); if (!n) return ''; const B = ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'], O = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'];
+  const uc = x => { const y = Math.floor(x / 100), o = Math.floor((x % 100) / 10), b2 = x % 10; return [y ? (y > 1 ? B[y] + ' ' : '') + 'yüz' : '', O[o], B[b2]].filter(Boolean).join(' '); };
+  const bin = Math.floor(n / 1000), kal = n % 1000; return [bin ? (bin > 1 ? uc(bin) + ' ' : '') + 'bin' : '', uc(kal)].filter(Boolean).join(' '); };
+const m2Var = sahneler.some(s => s.tip !== 'kapanis' && /metrekare|m²|m2\b/i.test(String(s.soz || '')));
+if (!m2Var) {
+  const kn = b.konut || {}; const konutMu = !!b.alt_tur || b.kategori === 'ev';
+  const m = konutMu ? (kn.brut_m2 || kn.net_m2 || b.ilan_m2) : b.ilan_m2;
+  if (m) {
+    const oda = konutMu && (kn.oda || b.oda_sayisi) ? String(kn.oda || b.oda_sayisi).split('+').map(x => yazi(x)).join(' artı ') + ', ' : '';
+    const ek = oda + yazi(m) + ' metrekare' + (konutMu ? ' brüt' : '');
+    const hedef = (konutMu ? sahneler.find(s => s.tip === 'bilgi') || sahneler.find((s, i) => i > 0 && s.tip === 'foto') : sahneler.find(s => s.tip === 'harita')) || sahneler.find((s, i) => i > 0 && s.tip !== 'fiyat' && s.tip !== 'kapanis');
+    if (hedef) { const eski = String(hedef.soz || '').trim(); hedef.soz = ek.charAt(0).toLocaleUpperCase('tr-TR') + ek.slice(1) + (eski ? '; ' + eski.charAt(0).toLocaleLowerCase('tr-TR') + eski.slice(1) : '.'); if (!hedef.m2) hedef.m2 = String(m); notlar.push('Sözde metrekare yoktu; yazılım ekledi: ' + ek); }
+  }
+}
 // 5) süre kararı ve kelime bütçesi: 30 sn → 42 kelime; yönetmen gerekirse 40 sn'ye kadar uzatabilir (+~1,9 kelime/sn); bütçe+4 üstü kısaltmaya gider
 plan.hedef_sure_sn = Math.max(30, Math.min(40, Math.round(Number(plan.hedef_sure_sn) || 30)));
 plan.kelime_butcesi = Math.round(42 + (plan.hedef_sure_sn - 30) * 1.9);
