@@ -23,7 +23,8 @@ const lat = merkez[1] * Math.PI / 180;
 const mx = Math.max(...dis.map(p => p[0])) - Math.min(...dis.map(p => p[0]));
 const my = Math.max(...dis.map(p => p[1])) - Math.min(...dis.map(p => p[1]));
 const enM = Math.max(mx * 111320 * Math.cos(lat), my * 110540, 25);
-const zSon = Math.min(18.6, Math.log2(156543.03 * Math.cos(lat) / (enM / 175)));
+// son karede parsel ekran genişliğinin ~%45'i (önce %32): ormanlık alanda bile parsel büyük ve net görünsün
+const zSon = Math.min(19.2, Math.log2(156543.03 * Math.cos(lat) / (enM / 240)));
 const zIlk = zSon - 6.2;
 
 const kolay = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -56,7 +57,7 @@ const sayfa = await tarayici.newPage({ viewport: { width: 540, height: 960 }, de
 sayfa.on('pageerror', e => console.error('sayfa hatası:', e.message));
 await sayfa.goto(`http://127.0.0.1:${port}/sahne.html`);
 const net = netYol ? { yol: netYol, bounds: JSON.parse(fs.readFileSync(path.join(kok, netYol, 'bilgi.json'), 'utf8')).bounds } : null;
-await sayfa.evaluate(([g, m, n]) => window.kur(g, { merkez: m, abarti: 1.3, net: n }), [cizgi, merkez, net]);
+await sayfa.evaluate(([g, m, n, h]) => window.kur(g, { merkez: m, abarti: 1.0, net: n, halka: h }), [cizgi, merkez, net, dis]);
 
 const konumlar = [];
 const N = Math.round(SURE * FPS);
@@ -65,14 +66,16 @@ for (let i = 0; i < N; i++) {
   const t = i / FPS;
   const k = kamera(t);
   const ciz = sinirla((t - 2.0) / 1.3);
-  const dolgu = 0.24 * sinirla((t - 3.2) / 0.6);
-  const ekran = await sayfa.evaluate(([k, m, ciz, dolgu]) => {
+  const dolgu = 0.20 * sinirla((t - 3.2) / 0.6);
+  const spot = 0.42 * sinirla((t - 2.6) / 1.0);
+  const ekran = await sayfa.evaluate(([k, m, ciz, dolgu, spot]) => {
     const h = window.harita;
     h.jumpTo({ center: m, zoom: k.zoom, pitch: k.pitch, bearing: k.bearing, padding: { top: 0, bottom: 120, left: 0, right: 0 } });
     window.cizim(ciz);
     h.setPaintProperty('dolgu', 'fill-opacity', dolgu);
+    h.setPaintProperty('spot', 'fill-opacity', spot);
     return window.bekle().then(() => { const p = h.project(m); return [p.x * 2, p.y * 2]; });
-  }, [k, merkez, ciz, dolgu]);
+  }, [k, merkez, ciz, dolgu, spot]);
   konumlar.push(ekran);
   await sayfa.locator('#map canvas').screenshot({ path: path.join(cikis, `k${String(i).padStart(4, '0')}.png`) });
   if (i % 30 === 0) console.log(`kare ${i}/${N} (${((Date.now() - bas) / 1000).toFixed(0)} sn)`);

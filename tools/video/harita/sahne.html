@@ -15,12 +15,14 @@ window.kur = function (parsel, ayar) {
       tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'] },
     dem2: { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, maxzoom: 15,
       tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'] },
-    parsel: { type: 'geojson', data: parsel, lineMetrics: true }
+    parsel: { type: 'geojson', data: parsel, lineMetrics: true },
+    spot: { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon',
+      coordinates: [[[-179, -85], [179, -85], [179, 85], [-179, 85], [-179, -85]], ayar.halka.slice().reverse()] } } }
   };
   const katmanlar = [
     { id: 'zemin', type: 'background', paint: { 'background-color': '#9fb7c9' } },
     { id: 'uydu', type: 'raster', source: 'uydu',
-      paint: { 'raster-saturation': 0.22, 'raster-contrast': 0.10, 'raster-resampling': 'linear' } }
+      paint: { 'raster-saturation': 0.18, 'raster-contrast': 0.12, 'raster-brightness-min': 0.03, 'raster-resampling': 'linear' } }
   ];
   if (ayar.net) {
     kaynaklar.net = { type: 'raster', tileSize: 256, minzoom: 19, maxzoom: 20, bounds: ayar.net.bounds,
@@ -32,13 +34,19 @@ window.kur = function (parsel, ayar) {
     { id: 'golge', type: 'hillshade', source: 'dem2',
       paint: { 'hillshade-exaggeration': 0.35, 'hillshade-shadow-color': 'rgba(20,30,20,0.55)',
                'hillshade-highlight-color': 'rgba(255,250,235,0.25)', 'hillshade-illumination-direction': 315 } },
+    // parsel dışı yavaşça kararır ve solar: ormanlık/karışık alanda parsel tek bakışta seçilsin (görüntü değiştirilmez, sadece ışık)
+    { id: 'spot', type: 'fill', source: 'spot', paint: { 'fill-color': '#0a0f1a', 'fill-opacity': 0 } },
     { id: 'dolgu', type: 'fill', source: 'parsel', filter: ['==', '$type', 'Polygon'], paint: { 'fill-color': KIRMIZI, 'fill-opacity': 0 } },
+    { id: 'parlama', type: 'line', source: 'parsel', filter: ['==', '$type', 'LineString'],
+      layout: { 'line-join': 'round', 'line-cap': 'round' },
+      paint: { 'line-width': 22, 'line-blur': 14, 'line-opacity': 0.75,
+               'line-gradient': ['step', ['line-progress'], KIRMIZI, 0, 'rgba(0,0,0,0)'] } },
     { id: 'hale', type: 'line', source: 'parsel', filter: ['==', '$type', 'LineString'],
       layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-width': 9, 'line-blur': 2, 'line-gradient': ['step', ['line-progress'], 'rgba(255,255,255,0.95)', 0, 'rgba(0,0,0,0)'] } },
+      paint: { 'line-width': 11, 'line-blur': 2, 'line-gradient': ['step', ['line-progress'], 'rgba(255,255,255,0.95)', 0, 'rgba(0,0,0,0)'] } },
     { id: 'sinir', type: 'line', source: 'parsel', filter: ['==', '$type', 'LineString'],
       layout: { 'line-join': 'round', 'line-cap': 'round' },
-      paint: { 'line-width': 4.5, 'line-gradient': ['step', ['line-progress'], KIRMIZI, 0, 'rgba(0,0,0,0)'] } }
+      paint: { 'line-width': 6, 'line-gradient': ['step', ['line-progress'], KIRMIZI, 0, 'rgba(0,0,0,0)'] } }
   );
   const map = new maplibregl.Map({
     container: 'map', interactive: false, attributionControl: false, fadeDuration: 0,
@@ -46,7 +54,7 @@ window.kur = function (parsel, ayar) {
     center: ayar.merkez, zoom: 11, pitch: 0, bearing: 0,
     style: {
       version: 8, sources: kaynaklar, layers: katmanlar,
-      terrain: { source: 'dem', exaggeration: ayar.abarti || 1.3 },
+      terrain: { source: 'dem', exaggeration: ayar.abarti || 1.0 },
       sky: { 'sky-color': '#6fa8dc', 'horizon-color': '#dfeaf2', 'fog-color': '#c9dbe8',
              'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.55, 'fog-ground-blend': 0.35, 'atmosphere-blend': 0.0 }
     }
@@ -56,6 +64,7 @@ window.kur = function (parsel, ayar) {
     const k = Math.max(0.0001, Math.min(1, p));
     map.setPaintProperty('sinir', 'line-gradient', ['step', ['line-progress'], KIRMIZI, k, 'rgba(0,0,0,0)']);
     map.setPaintProperty('hale', 'line-gradient', ['step', ['line-progress'], 'rgba(255,255,255,0.95)', k, 'rgba(0,0,0,0)']);
+    map.setPaintProperty('parlama', 'line-gradient', ['step', ['line-progress'], KIRMIZI, k, 'rgba(0,0,0,0)']);
   };
   return new Promise(r => map.once('load', () => r(true)));
 };
