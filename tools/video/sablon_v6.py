@@ -55,13 +55,13 @@ def kisa_deniz(s):
     return (m.group(1) + " " + m.group(2).lower()) if m else ""
 
 
-def mesafe_kartlari(kare, deniz, merkez, t):
+def mesafe_kartlari(kare, deniz, merkez, t, y_bas=None):
     """Konum avantajı: büyük mesafe kartları (Denize 3 km / Kocaali merkeze 7 km), sırayla soldan kayarak gelir."""
     satirlar = [x for x in (("DENİZE", deniz, (0, 150, 230)) if deniz else None, ("MERKEZE", merkez, (230, 170, 0)) if merkez else None) if x]
     if not satirlar: return
     kat = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(kat)
     f_bas, f_deger = font("Black", 44), font("BlackItalic", 92)
-    y = int(H * 0.36)
+    y = int(y_bas if y_bas is not None else H * 0.36)
     for i, (bas, deger, renk) in enumerate(satirlar):
         p = kolay((t - 0.15 - i * 0.45) / 0.5)
         if p <= 0: continue
@@ -106,7 +106,7 @@ def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp"):
         on = im.resize((on_w, int(im.height * on_w / im.width)), Image.LANCZOS)
         maske = Image.new("L", on.size, 0); ImageDraw.Draw(maske).rounded_rectangle([0, 0, on.width - 1, on.height - 1], 28, fill=255)
         golge = Image.new("RGBA", arka.size, (0, 0, 0, 0))
-        x, y = (bw - on.width) // 2, int(bh * 0.43 - on.height / 2)
+        x, y = (bw - on.width) // 2, int(bh * 0.60 - on.height / 2)      # fotoğraf alt-ortada; m², not, fiyat, mesafe kartları üstteki bulanık bantta
         ImageDraw.Draw(golge).rounded_rectangle([x + 6, y + 14, x + on.width + 6, y + on.height + 14], 30, fill=(0, 0, 0, 150))
         arka = Image.alpha_composite(arka.convert("RGBA"), golge.filter(ImageFilter.GaussianBlur(16))).convert("RGB")
         arka.paste(on, (x, y), maske)
@@ -381,6 +381,8 @@ def main():
         s = sahneler[i]
         bas_b, not_b = bantlar(s, yt)
         s["_not_y"] = BANT_Y[not_b] if s.get("baslik") else BANT_Y[bas_b]
+        if s.get("_im") is not None and s["_im"].info.get("kadraj") == "tam":
+            s["_not_y"] = int(H * 0.45)          # "tam" kadrajda yazı fotoğrafın üstünü örtmesin (imar rozeti üstte, m² altında)
         kare = _sahne_karesi(i, yt)
         if s.get("baslik") and s["tip"] != "kapanis":
             if s["tip"] != "harita": y0_baslik[0] = BANT_Y[bas_b]
@@ -444,7 +446,7 @@ def main():
             deniz = kisa_deniz(s.get("deniz") or "") or (kisa_deniz(ilan.get("sea_distance") if "deniz" in s["soz"].lower() else "") if not any(x.get("konum_karti") for x in sahneler) else "")
             merkez = (s.get("merkez") or "").strip()
             if merkez or (deniz and s.get("konum_karti")):
-                mesafe_kartlari(kare, deniz, merkez, yt)
+                mesafe_kartlari(kare, deniz, merkez, yt, H * 0.11 if (s.get("_im") is not None and s["_im"].info.get("kadraj") == "tam") else None)
             elif imar or deniz:
                 v5.notlar(kare, {"tip": "detay", "imar": imar, "deniz": deniz}, yt, (W / 2, H * 0.55), "")
             else:
