@@ -7,7 +7,7 @@ Planı olduğu gibi uygulamaz; denetler:
   - drone bölümü plan "kullan" demediyse ya da video yoksa drone sahnesi fotoğrafa döner
 Kullanım: plan_isi.py --yanit yonetmen.json --sesler sesler.json --ilan ilan.json --cikis is.json [--haric 3,5]
 """
-import argparse, json, re
+import argparse, json, os, re
 
 YASAK = ("afiş", "afis", "plan", "render", "çizim", "cizim", "kolaj", "logo", "yazı", "yazi", "görselleştirme", "gorsellestirme")
 
@@ -18,6 +18,7 @@ def main():
     ap.add_argument("--ilan", required=True); ap.add_argument("--cikis", required=True)
     ap.add_argument("--haric", default="")
     ap.add_argument("--zeka", default="", help="gorsel_zeka.py çıktısı (tür, estetik, benzerlik, yerleşim)")
+    ap.add_argument("--drone", default="", help="drone.py çıktısı drone_bilgi.json (temiz görüntü bandı, saniye puanları)")
     a = ap.parse_args()
     y = json.load(open(a.yanit)); plan = y["plan"]; fotolar = y["fotolar"]
     sesler = {int(k): v for k, v in json.load(open(a.sesler)).items()}
@@ -98,7 +99,21 @@ def main():
     kadraj_sayac = [0]
 
     drone = plan.get("drone") or {}
-    drone_var = bool(drone.get("kullan")) and bool(ilan.get("video_url")) and float(drone.get("bitis_sn", 0)) > float(drone.get("baslangic_sn", 0))
+    dbilgi = json.load(open(a.drone)) if a.drone and os.path.exists(a.drone) else {}
+    dsure = float(dbilgi.get("sure") or 0)
+    def bolum(b, e):
+        b, e = float(b or 0), float(e or 0)
+        if dsure: b, e = max(0.0, min(b, dsure - 0.5)), min(e, dsure)
+        return [round(b, 2), round(e, 2)] if e - b >= 1.0 else None
+    bolumler = [x for x in (bolum(drone.get("baslangic_sn"), drone.get("bitis_sn")),
+                            bolum(drone.get("ikinci_baslangic_sn"), drone.get("ikinci_bitis_sn"))) if x]
+    drone_var = bool(drone.get("kullan")) and bool(ilan.get("video_url")) and bool(bolumler)
+    # Yönetmen video varken drone sahnesi kurmadıysa: kanca dışındaki ilk foto sahnesi drone olur (gerçek havadan görüntü fotoğraftan güçlüdür)
+    if drone_var and not any(x.get("tip") == "drone" for x in plan.get("sahneler") or []):
+        for x in (plan.get("sahneler") or [])[1:]:
+            if x.get("tip") == "foto": x["tip"] = "drone"; break
+    if drone_var and len(bolumler) < 2 and sum(1 for x in plan.get("sahneler") or [] if x.get("tip") == "drone") > 1:
+        bolumler.append(bolumler[0])
     TR = str.maketrans("ıİçÇşŞğĞüÜöÖ", "iIcCsSgGuUoO")
     ilan_m2 = float(ilan.get("area_m2") or 0); tkgm_m2 = float((lp or {}).get("area_m2") or 0)
     m2_uyumsuz = bool(ilan_m2 and tkgm_m2 and abs(ilan_m2 - tkgm_m2) / tkgm_m2 > 0.10)
@@ -162,11 +177,15 @@ def main():
             if merkez_yazi and re.search(r"merkez", hedef.get("soz") or "", re.I): hedef["merkez"] = merkez_yazi
             if ilan.get("sea_distance") and not hedef.get("deniz"): hedef["deniz"] = str(ilan.get("sea_distance"))
     for s_ in sahneler:
-        if s_.get("merkez"): s_["konum_karti"] = True
+        if s_.get("merkez"):
+            s_["konum_karti"] = True
+            if mu.get("ilce") and not re.search(r"[A-Za-zÇĞİÖŞÜçğıöşü]{3,}", re.sub(r"\b(km|m)\b", "", s_["merkez"])):
+                s_["merkez"] = f"{mu['ilce']} merkeze {s_['merkez'].strip()}"
     job = {"ilan_id": y["ilan_id"], "ilan": {k: ilan.get(k) for k in ("title", "city", "region", "neighborhood", "category", "alt_tur", "konut", "room_count", "area_m2", "price", "sea_distance", "imar_status")},
            "kapak_foto": fotolar[kapak_no - 1] if kapak_no else None,
            "parsel": (lp or {}).get("geojson"), "galeri": galeri,
-           "drone": ({"video": ilan["video_url"], "baslangic_sn": drone["baslangic_sn"], "bitis_sn": drone["bitis_sn"]} if drone_var else None),
+           "drone": ({"video": ilan["video_url"], "baslangic_sn": bolumler[0][0], "bitis_sn": bolumler[0][1], "bolumler": bolumler,
+                      "bant": dbilgi.get("bant") if dbilgi.get("hazir_kurgu") else None} if drone_var else None),
            "uyarilar": (plan.get("uyarilar") or []) + [f"Eksik çekim: {x}" for x in (plan.get("eksik_cekimler") or [])],
            # Yönetmen V2: paylaşım yazısı ve rapor (site akışı, onay ekranı ve sosyal medya aynı metni kullanır)
            "aciklama": plan.get("aciklama") or "", "hashtagler": plan.get("hashtagler") or [], "youtube_baslik": plan.get("youtube_baslik") or "",

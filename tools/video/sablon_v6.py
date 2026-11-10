@@ -280,21 +280,37 @@ def main():
         harita_kareleri = sorted(glob.glob(os.path.join(kd, "k*.png")))
         harita_konum = json.load(open(os.path.join(kd, "konum.json")))["konumlar"]
 
-    # --- 4) drone bölümü (kareler bellekte değil, ffmpeg ile önceden 1080x1920'e) ---
-    drone_kareleri = []
-    ds = next((s for s in sahneler if s["tip"] == "drone"), None)
-    if ds is not None and job.get("drone"):
+    # --- 4) drone bölümleri (kareler bellekte değil, ffmpeg ile önceden 1080x1920'e) ---
+    # job["drone"]: {"video", "baslangic_sn", "bitis_sn", "bolumler": [[b, e], ...], "bant": [y0, y1] | None}
+    # "bant": hazır kurgu videoda yazısız temiz görüntü bandı (drone.py) — yazılar atılır, görüntü "tam" kadrajla
+    # (arkası bulanık, kendisi alt-ortada) gösterilir; bant yoksa video 9:16 doldurulur.
+    drone_kareleri = {}
+    dsler = [s for s in sahneler if s["tip"] == "drone"]
+    if dsler and job.get("drone"):
         dj = job["drone"]; vy = v4.indir(dj["video"], os.path.join(tmp, "drone_kaynak.mp4"))
-        bas, bit = float(dj.get("baslangic_sn", 0)), float(dj.get("bitis_sn", 0))
-        kaynak_sure = max(0.5, bit - bas); hiz = min(1.0, kaynak_sure / ds["_sure"])   # gerekirse yavaşlat
-        dd = os.path.join(tmp, "drone"); os.makedirs(dd)
-        calistir(["ffmpeg", "-v", "error", "-y", "-ss", str(bas), "-t", str(kaynak_sure), "-i", vy, "-vf",
-                  f"setpts=PTS/{hiz:.4f},fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},"
-                  "eq=saturation=1.25:contrast=1.06:brightness=0.02,unsharp=5:5:0.6",
-                  "-frames:v", str(int(ds["_sure"] * FPS) + 2), os.path.join(dd, "d%04d.jpg")])
-        drone_kareleri = sorted(glob.glob(os.path.join(dd, "d*.jpg")))
-    elif ds is not None:
-        ds["tip"] = "foto"   # drone videosu yoksa fotoğrafla devam
+        bolumler = dj.get("bolumler") or [[dj.get("baslangic_sn", 0), dj.get("bitis_sn", 0)]]
+        bant = dj.get("bant")
+        for k_, ds in enumerate(dsler):
+            bas, bit = map(float, bolumler[min(k_, len(bolumler) - 1)])
+            kaynak_sure = max(0.5, bit - bas); hiz = min(1.0, kaynak_sure / ds["_sure"])   # gerekirse yavaşlat
+            dd = os.path.join(tmp, f"drone{k_}"); os.makedirs(dd)
+            renk = "eq=saturation=1.18:contrast=1.05:brightness=0.02,unsharp=5:5:0.5"
+            if bant and (bant[1] - bant[0]) < 0.85 * 1920:
+                bh_ = bant[1] - bant[0]; on_h = int(H * 0.40) // 2 * 2
+                filtre = (f"[0:v]setpts=PTS/{hiz:.4f},fps={FPS},crop=iw:{bh_}:0:{bant[0]},split[a][b];"
+                          f"[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=28:2,eq=brightness=-0.12:saturation=0.9[bg];"
+                          f"[b]scale=-2:{on_h},crop='min(iw,{W})':{on_h},{renk}[fg];"
+                          f"[bg][fg]overlay=(W-w)/2:{int(H * 0.60) - on_h // 2}")
+                ds["_drone_tam"] = True
+                calistir(["ffmpeg", "-v", "error", "-y", "-ss", str(bas), "-t", str(kaynak_sure), "-i", vy, "-filter_complex", filtre,
+                          "-frames:v", str(int(ds["_sure"] * FPS) + 2), os.path.join(dd, "d%04d.jpg")])
+            else:
+                calistir(["ffmpeg", "-v", "error", "-y", "-ss", str(bas), "-t", str(kaynak_sure), "-i", vy, "-vf",
+                          f"setpts=PTS/{hiz:.4f},fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}," + renk,
+                          "-frames:v", str(int(ds["_sure"] * FPS) + 2), os.path.join(dd, "d%04d.jpg")])
+            drone_kareleri[id(ds)] = sorted(glob.glob(os.path.join(dd, "d*.jpg")))
+    for ds in dsler:
+        if not drone_kareleri.get(id(ds)): ds["tip"] = "foto"   # drone videosu yoksa fotoğrafla devam
 
     # --- 5) ses karışımı ---
     ses_cikis = os.path.join(tmp, "ses.m4a"); girdi, filtre = [], []
@@ -412,10 +428,11 @@ def main():
             ImageDraw.Draw(kat).text((W - 30, H - 30), "Uydu: © Esri • Yükselti: AWS Terrain • Parsel: TKGM", font=f_kaynak, fill=(255, 255, 255, 170), anchor="rs")
             kare.alpha_composite(kat)
             return kare
-        if tip == "drone" and drone_kareleri:
-            k = min(len(drone_kareleri) - 1, int(yt * FPS))
-            kare = Image.open(drone_kareleri[k]).convert("RGBA")
-            kare.alpha_composite(ust_g); not_yaz(kare, s.get("not"), yt, s.get("_not_y"))
+        if tip == "drone" and drone_kareleri.get(id(s)):
+            dk = drone_kareleri[id(s)]
+            k = min(len(dk) - 1, int(yt * FPS))
+            kare = Image.open(dk[k]).convert("RGBA")
+            kare.alpha_composite(ust_g); not_yaz(kare, s.get("not"), yt, int(H * 0.36) if s.get("_drone_tam") else s.get("_not_y"))
             return kare
         if tip == "kapanis":
             adim = 2.6; n = int(yt // adim); f = (yt % adim) / adim
