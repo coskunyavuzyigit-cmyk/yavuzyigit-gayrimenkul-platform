@@ -43,7 +43,7 @@ def main():
     kullanilan = []
     grup = lambda n: zeka.get(n, {}).get("benzer_grup", n)
     est = lambda n: float((zeka.get(n) or {}).get("estetik") or 0)
-    def ver(istenen):
+    def ver(istenen, hedef_oda=None):
         dolu = {grup(k) for k in kullanilan}
         # arsa: estetik puanı çok düşük (karanlık/dağınık) foto yerine kullanılmamış belirgin şekilde daha iyi foto (Coşkun Bey: "en kötü resmi kullanmış")
         if istenen and not konut and zeka and est(istenen) < 2.2:
@@ -56,7 +56,7 @@ def main():
             for n in sira:
                 if n not in kullanilan and grup(n) not in dolu and (zeka.get(n) or {}).get("oda") in ("dış cephe", "manzara", "teras", "balkon", "bahçe", "havuz", "site alanı"):
                     kullanilan.append(n); return n
-        oda = (zeka.get(istenen) or {}).get("oda") if istenen else None
+        oda = ((zeka.get(istenen) or {}).get("oda") if istenen else None) or (hedef_oda or "").lower() or None
         if oda:                            # konut: istenen foto kullanılamıyorsa AYNI odadan başka foto (söz-görüntü uyumu)
             for n in sira:
                 if n not in kullanilan and grup(n) not in dolu and (zeka.get(n) or {}).get("oda") == oda:
@@ -139,8 +139,12 @@ def main():
             s["foto"] = fotolar[n - 1]
             s["islemler"] = konut_islem(n, [x.translate(TR).lower() for x in ((bilgi.get(n) or {}).get("islemler") or [])])
         elif s["tip"] in ("foto", "bilgi", "fiyat"):
-            n = ver(s.get("foto_no"))
+            istenen_no = s.get("foto_no")
+            n = ver(istenen_no, s.get("oda") if konut else None)
             if n:
+                zo = (zeka.get(n) or {}).get("oda")
+                if konut and n != istenen_no and zo and zo not in ("plan", "afiş", "render", "boş oda") and zo != (s.get("oda") or "").lower():
+                    s["oda"] = zo[:1].upper() + zo[1:]   # foto değiştiyse etiket yeni fotoğrafa uysun (banyoya "Dış cephe" yazılmasın)
                 s["foto_no"] = n; s["foto"] = fotolar[n - 1]
                 s["islemler"] = konut_islem(n, [x.translate(TR).lower() for x in ((bilgi.get(n) or {}).get("islemler") or [])])
                 z = zeka.get(n)
