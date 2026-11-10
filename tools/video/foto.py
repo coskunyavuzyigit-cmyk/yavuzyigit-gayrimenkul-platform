@@ -304,6 +304,33 @@ def akilli_odak(rgb, oran=9 / 16):
     return float(np.clip(en_iyi_x / sw, skw / 2 / sw, 1 - skw / 2 / sw))
 
 
+def genis_aci(rgb, k=1.30):
+    """Geniş açı yardımcısı (her resim için geçerli): yatay fotoğrafı dikey kadraja hazırlar.
+    Merkez şerit BİREBİR korunur; üstteki gök ve alttaki zemin kenara doğru yumuşakça esnetilir
+    (aksiyon kamerası SuperView mantığı). Hiçbir şey uydurulmaz, yalnız gerçek kare esner —
+    böylece dikey kırpmada arazinin çok daha fazlası kadrajda kalır.
+    Üst/alt bantlar yoğunsa (bina, ağaç detayı) esneme otomatik azaltılır; eğri bozulma olmaz."""
+    h, w = rgb.shape[:2]
+    # bant yoğunluğu: üst/alt %18 kenar yoğunluğuna göre O TARAFIN esnemesi ayrı ayrı kısılır
+    # (sakin gök çok esner, binalı/eşyalı taraf az ya da hiç — yapı eğrilmez)
+    g = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
+    kenar = cv2.Canny(cv2.GaussianBlur(g, (3, 3), 0), 60, 160).astype(np.float32) / 255.0
+    bant = max(1, int(h * 0.18))
+    sakin = lambda e: float(np.clip(1.0 - (e - 0.015) / 0.045, 0.0, 1.0))
+    k_ust = 1.0 + (k - 1.0) * sakin(kenar[:bant].mean())
+    k_alt = 1.0 + (k - 1.0) * sakin(kenar[-bant:].mean())
+    if k_ust <= 1.03 and k_alt <= 1.03: return rgb
+    h2 = int(round(h * (k_ust + k_alt) / 2))
+    # çıkış satırı u (0-1) -> kaynak satırı s(u): merkezde satırlar birebire yakın, kenara doğru esner;
+    # üst ve alt yarının esneme katsayısı ayrı (asimetrik SuperView)
+    u = (np.arange(h2, dtype=np.float32) + 0.5) / h2 - 0.5
+    kk = np.where(u < 0, k_ust, k_alt).astype(np.float32)
+    s = 0.5 + u * kk + 4.0 * (1.0 - kk) * u ** 3
+    map_y = np.clip(s * h - 0.5, 0, h - 1).astype(np.float32)[:, None].repeat(w, 1)
+    map_x = np.tile(np.arange(w, dtype=np.float32), (h2, 1))
+    return cv2.remap(rgb, map_x, map_y, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+
+
 def dogal_canli(rgb):
     """Vibrance: soluk renkleri daha çok, zaten doygun renkleri az artırır (yeşil fosforlu olmasın)."""
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
