@@ -79,7 +79,7 @@ def sahne_denetle(yol, soz):
     for k in a:
         if len(k) < 3 or k in hb: continue
         en_iyi = max((difflib.SequenceMatcher(None, k, hb[i:i + len(k)]).ratio() for i in range(max(1, len(hb) - len(k) + 1))), default=0)
-        if en_iyi < 0.7: eksik.append(k)
+        if en_iyi < (0.66 if len(k) <= 4 else 0.7): eksik.append(k)   # kısa kelimede tek harf farkı (cam/can) Whisper hatasıdır
     # senaryodaki kelimeleri (doğru yazımıyla) Whisper zamanlarına yay → altyazı için
     zaman = []
     ks = soz.split()
