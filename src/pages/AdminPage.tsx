@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
 import {
   LogIn,
   LogOut,
@@ -68,7 +69,7 @@ export default function AdminPage() {
   useEffect(() => {
     // Only accounts with the server-assigned admin role may open the panel.
     // The database enforces the same rule; this keeps non-admins out of the UI.
-    const isAdminSession = (s: { user?: { app_metadata?: { role?: unknown } } } | null) =>
+    const isAdminSession = (s: Session | null) =>
       !!s && s.user?.app_metadata?.role === 'admin';
     supabase.auth.getSession().then(({ data }) => setSession(isAdminSession(data.session)));
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(isAdminSession(s)));
