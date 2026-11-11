@@ -43,6 +43,11 @@
         "protocol": "https",
         "hostname": "yavuzyigitgayrimenkul.com",
         "pathname": "/api/public/**"
+      },
+      {
+        "protocol": "https",
+        "hostname": "jtguowhsagoihxdqqshf.supabase.co",
+        "pathname": "/storage/v1/object/public/gunluk-video/**"
       }
     ]
   }
