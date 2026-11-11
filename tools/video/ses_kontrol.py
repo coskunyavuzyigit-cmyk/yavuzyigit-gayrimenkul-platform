@@ -75,11 +75,12 @@ def sahne_denetle(yol, soz):
     a, b = sade(soz), sade(rakamlari_yaz(duyulan))
     ha, hb = "".join(a), "".join(b)
     benzerlik = difflib.SequenceMatcher(None, ha, hb).ratio()
-    eksik = []
+    eksik = []; agir = []
     for k in a:
         if len(k) < 3 or k in hb: continue
         en_iyi = max((difflib.SequenceMatcher(None, k, hb[i:i + len(k)]).ratio() for i in range(max(1, len(hb) - len(k) + 1))), default=0)
         if en_iyi < (0.66 if len(k) <= 4 else 0.7): eksik.append(k)   # kısa kelimede tek harf farkı (cam/can) Whisper hatasıdır
+        if en_iyi < 0.6: agir.append(k)                               # gerçekten okunmamış kelime (karasu/karısı gibi yakın duyumlar değil)
     # senaryodaki kelimeleri (doğru yazımıyla) Whisper zamanlarına yay → altyazı için
     zaman = []
     ks = soz.split()
@@ -88,12 +89,12 @@ def sahne_denetle(yol, soz):
             j = min(len(kelimeler) - 1, int(i * len(kelimeler) / len(ks)))
             j2 = min(len(kelimeler) - 1, int((i + 1) * len(kelimeler) / len(ks)) - 1)
             zaman.append({"w": k, "b": kelimeler[j]["b"], "e": kelimeler[max(j, j2)]["e"]})
-    return {"duyulan": duyulan, "benzerlik": round(benzerlik, 3), "eksik": eksik, "kelimeler": zaman}
+    return {"duyulan": duyulan, "benzerlik": round(benzerlik, 3), "eksik": eksik, "agir_eksik": agir, "kelimeler": zaman}
 
 
 def sorunlu_mu(r):
     """Gerçek eksik: harf benzerliği düşük ya da senaryodan en az 2 kelime duyulmamış."""
-    return r["benzerlik"] < 0.80 or len(r["eksik"]) >= 2
+    return r["benzerlik"] < 0.80 or len(r.get("agir_eksik", r["eksik"])) >= 2 or len(r["eksik"]) >= 4
 
 
 def main():
