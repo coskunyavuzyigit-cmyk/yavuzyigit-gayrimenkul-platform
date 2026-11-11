@@ -1,4 +1,5 @@
-name: ilan-video-v6
+name: gunluk-video-ilan-v6
+# (Ad "gunluk-video" ile başlamalı: gunluk-yukle yalnız bu adlı iş akışlarının kimlik belgesini kabul ediyor.)
 # İlan videosu (v6 şablon) GitHub'da üretilir — aynı anda birden çok video.
 # tools/video/render_kuyruk/<is_id>/is.json gönderilince (plan + Manus sesleri + foto adresleri hazır),
 # her iş ayrı makinede çizilir, otomatik kontrol edilir ve sitelerde "onay bekliyor" olarak arşive yüklenir.
