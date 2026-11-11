@@ -113,8 +113,13 @@ def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp"):
         arka.paste(on, (x, y), maske)
         arka.info["kadraj"] = "tam"
         return arka
-    # boyutlandırma uzmanı: kırpma penceresi kenar + zemin örtüsüne göre fotoğrafın en dolu yerine oturur
-    odak = merkez_x if merkez_x is not None else foto_mod.akilli_odak(np.asarray(im))
+    # boyutlandırma uzmanı: yatay fotoğrafta önce geniş açı (gök/zemin esner, merkez birebir; hiçbir şey
+    # uydurulmaz), sonra kırpma penceresi kenar + zemin örtüsüne göre fotoğrafın en dolu yerine oturur
+    rgb = np.asarray(im)
+    if im.width > im.height * 1.05:
+        rgb = foto_mod.genis_aci(rgb)
+        im = Image.fromarray(rgb)
+    odak = merkez_x if merkez_x is not None else foto_mod.akilli_odak(rgb)
     return ImageOps.fit(im, (bw, bh), Image.LANCZOS, centering=(odak, 0.5))
 
 
