@@ -122,8 +122,14 @@ jobs:
           JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
           for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json"; do
             set -- $P
-            curl -sS --fail-with-body -X POST -H "Authorization: Bearer $JETON" --data-binary "@$2" \
-              "https://jtguowhsagoihxdqqshf.supabase.co/functions/v1/gunluk-yukle?dosya=$1&is=${{ matrix.is }}"
+            ls -la "$2"
+            ok=0
+            for d in 1 2 3 4 5; do   # Supabase ara sıra 502 veriyor: 5 deneme, artan bekleme
+              if curl -sS --fail -o /tmp/yanit.txt -X POST -H "Authorization: Bearer $JETON" --data-binary "@$2" \
+                   "https://jtguowhsagoihxdqqshf.supabase.co/functions/v1/gunluk-yukle?dosya=$1&is=${{ matrix.is }}"; then ok=1; break; fi
+              echo " deneme $d başarısız, bekleniyor"; sleep $((d * 20))
+            done
+            [ $ok = 1 ] || { echo "$1 yüklenemedi"; exit 1; }
             echo " ${{ matrix.is }} $1 yüklendi"
           done
   temizle:
