@@ -11,9 +11,8 @@ on:
 permissions:
   contents: write
   id-token: write
-concurrency:
-  group: ilan-video-v6-liste
-  cancel-in-progress: false
+# Çalışmalar birbirini beklemez (her push kendi listesini başlatır); aynı iş iki kez çizilmez:
+# iş başına concurrency + "zaten arşivde mi?" kontrolü.
 jobs:
   liste:
     runs-on: ubuntu-latest
