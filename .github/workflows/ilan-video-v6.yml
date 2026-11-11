@@ -1,0 +1,135 @@
+name: ilan-video-v6
+# İlan videosu (v6 şablon) GitHub'da üretilir — aynı anda birden çok video.
+# tools/video/render_kuyruk/<is_id>/is.json gönderilince (plan + Manus sesleri + foto adresleri hazır),
+# her iş ayrı makinede çizilir, otomatik kontrol edilir ve sitelerde "onay bekliyor" olarak arşive yüklenir.
+# İş bitince klasör kuyruktan silinir (video depoya hiç girmez).
+on:
+  push:
+    branches: [main]
+    paths: ["tools/video/render_kuyruk/**/is.json"]
+  workflow_dispatch:
+permissions:
+  contents: write
+  id-token: write
+concurrency:
+  group: ilan-video-v6-liste
+  cancel-in-progress: false
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    outputs:
+      isler: ${{ steps.l.outputs.isler }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: l
+        run: |
+          ISLER=$(ls -d tools/video/render_kuyruk/*/ 2>/dev/null | xargs -r -n1 basename | python3 -c "import sys,json;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))")
+          echo "isler=$ISLER" >> "$GITHUB_OUTPUT"; echo "Kuyruk: $ISLER"
+  uret:
+    needs: liste
+    if: needs.liste.outputs.isler != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        is: ${{ fromJson(needs.liste.outputs.isler) }}
+    concurrency:
+      group: ilan-video-v6-${{ matrix.is }}
+      cancel-in-progress: false
+    env:
+      KLASOR: tools/video/render_kuyruk/${{ matrix.is }}
+      HF_HOME: /home/runner/.cache/huggingface
+      WHISPER_MODEL: small
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zaten arşivde mi?
+        id: var
+        run: |
+          K=$(curl -s -o /dev/null -w "%{http_code}" -I "https://jtguowhsagoihxdqqshf.supabase.co/storage/v1/object/public/gunluk-video/arsiv/${{ matrix.is }}.mp4")
+          if [ "$K" = "200" ]; then echo "Bu video zaten arşivde, atlanıyor"; echo "atla=1" >> "$GITHUB_OUTPUT"; else echo "atla=0" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-python@v5
+        if: steps.var.outputs.atla == '0'
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        if: steps.var.outputs.atla == '0'
+        with:
+          node-version: "20"
+      - name: Önbellek (modeller, pip, tarayıcı)
+        if: steps.var.outputs.atla == '0'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/huggingface
+            ~/.cache/ms-playwright
+            tools/video/modeller
+          key: ilan-video-v6-arac-1
+      - name: Araçlar
+        if: steps.var.outputs.atla == '0'
+        run: |
+          sudo apt-get update -y -qq && sudo apt-get install -y -qq ffmpeg
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "transformers<5" faster-whisper opencv-python-headless pillow numpy
+          cd tools/video/harita && npm install --no-audit --no-fund -q && npx playwright install --with-deps chromium >/dev/null
+      - name: Modeller
+        if: steps.var.outputs.atla == '0'
+        run: |
+          mkdir -p tools/video/modeller && cd tools/video/modeller
+          [ -s RealESRGAN_x4plus.pth ] || curl -sSL --fail -o RealESRGAN_x4plus.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
+          [ -s realesr-general-x4v3.pth ] || curl -sSL --fail -o realesr-general-x4v3.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth
+          ls -la
+      - name: Videoyu üret
+        if: steps.var.outputs.atla == '0'
+        run: |
+          cd "$KLASOR"
+          python ../../sablon_v6.py --is is.json --cikis video.mp4 2>&1 | tail -40
+          test -s video.mp4
+      - name: Otomatik kontrol
+        if: steps.var.outputs.atla == '0'
+        id: kontrol
+        continue-on-error: true
+        run: cd "$KLASOR" && python ../../video_kontrol.py video.mp4 is.json 2>&1 | tail -15
+      - name: Arşive yükle (onay bekliyor)
+        if: steps.var.outputs.atla == '0'
+        env:
+          KONTROL: ${{ steps.kontrol.outcome }}
+        run: |
+          cd "$KLASOR"
+          [ -f video-kapak.jpg ] && cp video-kapak.jpg kapak.jpg || ffmpeg -v error -y -ss 1 -i video.mp4 -frames:v 1 -q:v 3 kapak.jpg
+          python3 - <<'PY'
+          import json, os
+          j = json.load(open("is.json")); r = {}
+          try: r = json.load(open("video-rapor.json"))
+          except Exception: pass
+          uy = list(j.get("uyarilar") or [])
+          if os.environ.get("KONTROL") not in ("success", ""):
+              uy.insert(0, "Otomatik son kontrol sorun buldu; yayınlamadan önce videoyu izleyin.")
+          json.dump({"ilan_id": j.get("ilan_id", ""), "baslik": j.get("youtube_baslik") or (j.get("ilan") or {}).get("title", ""),
+                     "aciklama": j.get("aciklama", ""), "hashtagler": j.get("hashtagler") or [], "kapak": True,
+                     "sure_sn": r.get("sure_sn"), "sablon": "v6", "uyarilar": uy}, open("kayit.json", "w"), ensure_ascii=False)
+          PY
+          JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+          for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json"; do
+            set -- $P
+            curl -sS --fail-with-body -X POST -H "Authorization: Bearer $JETON" --data-binary "@$2" \
+              "https://jtguowhsagoihxdqqshf.supabase.co/functions/v1/gunluk-yukle?dosya=$1&is=${{ matrix.is }}"
+            echo " ${{ matrix.is }} $1 yüklendi"
+          done
+  temizle:
+    needs: [liste, uret]
+    if: always() && needs.liste.outputs.isler != '[]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Arşive giren işleri kuyruktan sil
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for K in tools/video/render_kuyruk/*/; do
+            ID=$(basename "$K")
+            C=$(curl -s -o /dev/null -w "%{http_code}" -I "https://jtguowhsagoihxdqqshf.supabase.co/storage/v1/object/public/gunluk-video/arsiv/$ID.mp4")
+            [ "$C" = "200" ] && git rm -rq "$K" && echo "silindi: $ID" || echo "bekliyor/başarısız: $ID"
+          done
+          git diff --cached --quiet || { git commit -qm "Render kuyruğu: arşive giren işler silindi"; git pull -q --rebase && git push -q; }

@@ -14,10 +14,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - name: Arşive yükle
         run: |
           JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
-          for KLASOR in tools/video/elle_ekle/*/; do
+          # yalnız bu gönderide eklenen/değişen klasörler (eski videolar tekrar yüklenmez)
+          DEGISEN=$(git diff --name-only HEAD~1 HEAD -- tools/video/elle_ekle | cut -d/ -f4 | sort -u)
+          [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ] && DEGISEN=$(ls tools/video/elle_ekle)
+          for D in $DEGISEN; do KLASOR="tools/video/elle_ekle/$D/"; [ -d "$KLASOR" ] || continue
             IS_ID=$(basename "$KLASOR")
             for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json"; do
               set -- $P
