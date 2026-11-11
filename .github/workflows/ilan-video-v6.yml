@@ -32,7 +32,7 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 20
       matrix:
         is: ${{ fromJson(needs.liste.outputs.isler) }}
     concurrency:
