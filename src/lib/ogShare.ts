@@ -6,18 +6,12 @@ function publicSiteOrigin(): string {
   return import.meta.env.VITE_PUBLIC_SITE_URL ?? '';
 }
 
-// Builds the edge function URL that serves OG metadata + preview image.
-// Social crawlers (WhatsApp, Facebook, Telegram, Twitter) fetch this URL
-// and read the Open Graph meta tags to render the preview card.
-// The `site` param tells the edge function where the actual SPA is hosted,
-// so it can redirect human visitors to the real listing page.
+// The URL whose Open Graph tags social crawlers (WhatsApp, Facebook,
+// Telegram, Twitter) read to render the preview card. /ilan/<slug> is served
+// by the on-origin edge function (api/ilan.ts) with the listing's photo card,
+// so every share button uses the same listing URL — no separate preview URL.
 export function buildOgPreviewUrl(listing: Listing): string {
-  // Listings mirrored from the main site have no preview function here;
-  // share the listing page itself.
-  if (listing.import_source === 'yavuzyigitgayrimenkul.com') return buildListingAppUrl(listing);
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-  const siteOrigin = publicSiteOrigin();
-  return `${supabaseUrl}/functions/v1/listing-og?id=${encodeURIComponent(listing.id)}&site=${encodeURIComponent(siteOrigin)}`;
+  return buildListingAppUrl(listing);
 }
 
 // Builds the direct SPA listing URL (where the user lands after clicking

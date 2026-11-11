@@ -22,6 +22,11 @@
       "destination": "/api/ilan?slug=:slug"
     },
     {
+      "source": "/videolar",
+      "has": [{ "type": "query", "key": "v" }],
+      "destination": "/api/video"
+    },
+    {
       "source": "/((?!api/|assets/|.*\\.[a-zA-Z0-9]+$).*)",
       "destination": "/index.html"
     }
