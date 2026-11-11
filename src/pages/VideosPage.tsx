@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { optimizedImage } from '@/lib/img';
 import { ExternalLink, Loader2, MessageCircle, Share2, Volume2, VolumeX } from 'lucide-react';
 import { navigate } from '@/lib/router';
 import { whatsappUrl } from '@/lib/format';
@@ -77,18 +78,28 @@ export default function VideosPage() {
 }
 
 function Kart({ v, ses }: { v: Video; ses: boolean }) {
+  const kutu = useRef<HTMLElement>(null);
   const ref = useRef<HTMLVideoElement>(null);
   const [acik, setAcik] = useState(false);
   const [bilgi] = useState<string | null>(null);
+  // Telefon donmasın: <video> yalnız ekrandaki kart ile bir üstü/altı için kurulur; uzaktakiler
+  // yalnız küçültülmüş kapak gösterir. (Eskiden 37 videonun hepsi açılışta hazırlanıyordu.)
+  const [yakin, setYakin] = useState(false);
+  const [gorunur, setGorunur] = useState(false);
+  useEffect(() => {
+    const el = kutu.current; if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') { setYakin(true); return; }
+    const y = new IntersectionObserver(([e]) => setYakin(!!e?.isIntersecting), { rootMargin: '100% 0px' });
+    const g = new IntersectionObserver(([e]) => setGorunur(!!e && e.isIntersecting && e.intersectionRatio > 0.6), { threshold: [0, 0.6, 1] });
+    y.observe(el); g.observe(el);
+    return () => { y.disconnect(); g.disconnect(); };
+  }, []);
   useEffect(() => {
     const el = ref.current; if (!el) return;
-    const g = new IntersectionObserver(([e]) => {
-      if (!e) return;
-      if (e.isIntersecting && e.intersectionRatio > 0.6) void el.play().catch(() => undefined); else el.pause();
-    }, { threshold: [0, 0.6, 1] });
-    g.observe(el); return () => g.disconnect();
-  }, []);
-  useEffect(() => { if (ref.current) ref.current.muted = !ses; }, [ses]);
+    if (gorunur) void el.play().catch(() => undefined); else el.pause();
+  }, [gorunur, yakin]);
+  useEffect(() => { if (ref.current) ref.current.muted = !ses; }, [ses, yakin]);
+  const kapak = v.kapak_yolu ? optimizedImage(DEPO + v.kapak_yolu, 828) : undefined;
 
   const ilan = v.listings;
   const ilanYolu = ilan?.slug ? `/ilan/${encodeURIComponent(ilan.slug)}` : null;
@@ -99,10 +110,16 @@ function Kart({ v, ses }: { v: Video; ses: boolean }) {
   const paylas = () => setPaylasAcik(true);
 
   return (
-    <section id={`video-${v.id}`} className="relative flex h-full w-full snap-start items-center justify-center">
-      <video ref={ref} src={DEPO + v.video_yolu} poster={v.kapak_yolu ? DEPO + v.kapak_yolu : undefined}
-        className="h-full w-full max-w-[min(100vw,56.25vh)] object-cover" playsInline loop muted preload="metadata"
-        onClick={(e) => { const el = e.currentTarget; if (el.paused) void el.play(); else el.pause(); }} />
+    <section ref={kutu} id={`video-${v.id}`} className="relative flex h-full w-full snap-start items-center justify-center">
+      {yakin ? (
+        <video ref={ref} src={DEPO + v.video_yolu} poster={kapak}
+          className="h-full w-full max-w-[min(100vw,56.25vh)] object-cover" playsInline loop muted={!ses} preload="metadata"
+          onClick={(e) => { const el = e.currentTarget; if (el.paused) void el.play(); else el.pause(); }} />
+      ) : kapak ? (
+        <img src={kapak} alt="" loading="lazy" decoding="async" className="h-full w-full max-w-[min(100vw,56.25vh)] object-cover" />
+      ) : (
+        <div className="h-full w-full max-w-[min(100vw,56.25vh)] bg-black" />
+      )}
       <div className="absolute bottom-40 right-3 z-10 flex flex-col items-center gap-4">
         {ilanYolu && (
           <a href={ilanYolu} className="flex flex-col items-center gap-1 text-xs font-semibold">

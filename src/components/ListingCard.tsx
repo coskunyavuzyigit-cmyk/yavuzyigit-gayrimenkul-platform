@@ -1,19 +1,19 @@
 import { optimizedImage, optimizedSrcSet } from '@/lib/img';
 import {
   MapPin, Plane, Share2, Check, TrendingUp, Images, PlayCircle,
-  ArrowUpRight, Building2, Sparkles, Loader2, Ruler, Landmark, Hash,
+  ArrowUpRight, Building2, Sparkles, Loader2,
 } from 'lucide-react';
 import { useState } from 'react';
 import type { Listing } from '@/lib/supabase';
 import {
-  formatTRY, formatNumber, pricePerM2, hasValidCoordinates, normalizeZoningCoefficient,
+  formatTRY, pricePerM2, hasValidCoordinates,
   whatsappUrl, listingWhatsAppMessage, DEFAULT_WHATSAPP_PHONE,
 } from '@/lib/format';
-import { INFRA_LABELS, type InfraKey } from '@/lib/descriptionParser';
 import { navigate, listingKey } from '@/lib/router';
 import { shareListing } from '@/lib/ogShare';
 import { useShowcaseImage } from '@/lib/showcaseImage';
 import { CATEGORY_LABELS } from '@/lib/mainSource';
+import SpecChips from '@/components/SpecChips';
 
 interface ListingCardProps {
   listing: Listing;
@@ -23,50 +23,7 @@ interface ListingCardProps {
 
 const NEW_LISTING_DAYS = 14;
 
-// Short labels for the chips on the card; full names stay on the detail page.
-const INFRA_SHORT: Partial<Record<InfraKey, string>> = {
-  electricity: 'Elektrik',
-  water: 'Su',
-  road: 'Yolu Açık',
-  gas: 'Doğalgaz',
-  sewerage: 'Kanalizasyon',
-  single_parcel: 'Tek Tapu',
-  soil_study: 'Zemin Etüdü',
-  fenced: 'Çitli',
-};
 
-function zoningLabel(l: Listing): string {
-  const z = (l.zoning_status ?? '').trim();
-  const lower = z.toLocaleLowerCase('tr');
-  if (!z) return 'Belirtilmemiş';
-  if (lower.includes('konut') || lower.includes('villa')) return 'Konut';
-  if (lower.includes('turizm') || lower.includes('konaklama')) return 'Turizm';
-  if (lower.includes('ticari')) return 'Ticari';
-  if (lower.includes('sanayi')) return 'Sanayi';
-  if (lower.includes('tarım') || lower.includes('tarla')) return 'Tarla';
-  return z.length > 14 ? `${z.slice(0, 13)}…` : z;
-}
-
-function featureChips(l: Listing): string[] {
-  const chips: string[] = [];
-  const kaks = normalizeZoningCoefficient(l.kaks_emsal);
-  if (kaks) chips.push(`Emsal ${formatNumber(kaks, 2)}`);
-  const kat = (l.gabari ?? '').match(/(\d+)\s*kat/i);
-  if (kat) chips.push(`${kat[1]} Kat İzni`);
-  const infra = l.infrastructure ?? {};
-  (Object.keys(INFRA_SHORT) as InfraKey[]).forEach((k) => {
-    if (infra[k]) chips.push(INFRA_SHORT[k] ?? INFRA_LABELS[k]);
-  });
-  // Extra details from the main site's listings.
-  if (l.sea_view) chips.unshift('Deniz Manzaralı');
-  const sea = (l.sea_distance ?? '').trim();
-  if (sea && !/^(yok|-)$/i.test(sea)) chips.unshift(`Denize ${sea.replace(/\s+/g, ' ').replace(/kilometre/i, 'km').replace(/metre/i, 'm')}`);
-  for (const b of l.badges ?? []) {
-    const label = b.charAt(0).toLocaleUpperCase('tr') + b.slice(1);
-    if (!chips.some((c) => c.toLocaleLowerCase('tr') === label.toLocaleLowerCase('tr'))) chips.push(label);
-  }
-  return chips;
-}
 
 function isNew(createdAt: string): boolean {
   const t = Date.parse(createdAt);
@@ -90,21 +47,19 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
   const [shareState, setShareState] = useState<'idle' | 'copied' | 'shared' | 'failed'>('idle');
   const [imgError, setImgError] = useState(false);
 
-  // Kapak: hazırlanmış fiyatlı kart varsa o (1200x630, yazısı kesilmesin diye kendi oranında), yoksa fotoğraf.
+  // Kapak: ana sitedeki ilan kartı gibi 3:4 dik fotoğraf. Fiyatlı paylaşım kartı (1200x630, yatay)
+  // dik alanda yazısı kesileceği için yalnız hiç fotoğraf yoksa ve sığdırılarak gösterilir.
   const priceCard = listing.price_card_image || null;
-  const photo = priceCard || listing.cover_image || listing.gallery_images?.[0] || null;
-  const showCard = !!priceCard && !imgError;
+  const realPhoto = listing.cover_image || listing.gallery_images?.[0] || null;
+  const photo = realPhoto || priceCard;
+  const showCard = !realPhoto && !!priceCard && !imgError;
   const photoCount = new Set([listing.cover_image, ...(listing.gallery_images ?? [])].filter(Boolean)).size;
   const videoCount = listing.gallery_videos?.length ?? 0;
   const ppm2 = pricePerM2(listing.price, listing.area_m2);
   const roi = listing.estimated_roi_percentage != null && listing.estimated_roi_percentage > 0
     ? listing.estimated_roi_percentage : null;
   const canFly = hasValidCoordinates(listing.latitude, listing.longitude);
-  const chips = featureChips(listing);
-  const shownChips = chips.slice(0, 3);
-  const extraChips = chips.length - shownChips.length;
   const location = [listing.district, listing.neighborhood].filter(Boolean).join(' · ');
-  const adaParsel = listing.ada || listing.parsel ? `${listing.ada ?? '–'} / ${listing.parsel ?? '–'}` : '–';
 
   const openDetail = () => navigate({ name: 'listing', id: listingKey(listing) });
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
@@ -129,7 +84,7 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
       className="group relative flex cursor-pointer flex-col overflow-hidden rounded-[22px] border border-white/[0.07] bg-gradient-to-b from-slate-900 to-slate-950 p-2 shadow-[0_24px_48px_-28px_rgba(0,0,0,0.9)] transition duration-300 hover:-translate-y-1 hover:border-amber-400/35 hover:shadow-[0_28px_56px_-28px_rgba(245,158,11,0.35)] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
     >
       {/* ── Photo ─────────────────────────────────────────────── */}
-      <div className={`relative overflow-hidden rounded-2xl bg-slate-800 ${showCard ? 'aspect-[1200/630]' : 'aspect-[4/3]'}`}>
+      <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-slate-800">
         <div className="h-full w-full transition-transform duration-700 ease-out group-hover:scale-[1.04]">
           {photo && !imgError ? (
             <img
@@ -140,7 +95,7 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
               loading="lazy"
               decoding="async"
               onError={() => setImgError(true)}
-              className="h-full w-full object-cover"
+              className={`h-full w-full ${showCard ? 'bg-slate-950 object-contain' : 'object-cover'}`}
             />
           ) : (
             <GeneratedCover listing={listing} />
@@ -238,42 +193,8 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
           {listing.title}
         </h3>
 
-        {/* key facts */}
-        <dl className="mt-2.5 grid grid-cols-3 divide-x divide-white/[0.06] rounded-xl border border-white/[0.06] bg-white/[0.025]">
-          <div className="px-2.5 py-1.5">
-            <dt className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">
-              <Ruler className="h-3 w-3" /> Alan
-            </dt>
-            <dd className="truncate text-sm font-bold text-white">
-              {listing.area_m2 > 0 ? `${formatNumber(listing.area_m2)} m²` : '–'}
-            </dd>
-          </div>
-          <div className="px-2.5 py-1.5">
-            <dt className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">
-              <Landmark className="h-3 w-3" /> İmar
-            </dt>
-            <dd className="truncate text-sm font-bold text-white">{zoningLabel(listing)}</dd>
-          </div>
-          <div className="px-2.5 py-1.5">
-            <dt className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">
-              <Hash className="h-3 w-3" /> Ada/Parsel
-            </dt>
-            <dd className="truncate text-sm font-bold text-white">{adaParsel}</dd>
-          </div>
-        </dl>
 
-        {shownChips.length > 0 && (
-          <ul className="mt-2 flex flex-wrap gap-1">
-            {shownChips.map((c) => (
-              <li key={c} className="inline-flex items-center gap-1 rounded-full bg-slate-800/70 px-2 py-0.5 text-[11px] font-medium text-slate-300">
-                <Check className="h-3 w-3 text-amber-400" /> {c}
-              </li>
-            ))}
-            {extraChips > 0 && (
-              <li className="rounded-full bg-slate-800/70 px-2 py-0.5 text-[11px] font-medium text-slate-400">+{extraChips}</li>
-            )}
-          </ul>
-        )}
+        <SpecChips listing={listing} max={8} rows={2} className="mt-2" />
 
         {/* actions */}
         <div className="mt-auto flex items-center gap-2 pt-3">

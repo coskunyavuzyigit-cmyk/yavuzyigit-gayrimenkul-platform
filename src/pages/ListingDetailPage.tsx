@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import SpecChips from '@/components/SpecChips';
 import {
   ArrowLeft,
   MapPin,
@@ -154,6 +155,7 @@ export default function ListingDetailPage({ id }: { id: string }) {
                 </span>
               </div>
               <h1 className="heading-1 mt-3 !text-xl sm:!text-3xl md:!text-4xl">{listing.title}</h1>
+              <SpecChips listing={listing} className="mt-2.5" />
               <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-400">
                 <span className="flex items-center gap-1.5">
                   <Maximize className="h-4 w-4 text-amber-500" />

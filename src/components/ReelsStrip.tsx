@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Play } from 'lucide-react';
 import { navigate } from '@/lib/router';
+import { optimizedImage } from '@/lib/img';
 
 // Ana sayfa Reels şeridi: ana sitenin onaylı ilan videoları (veritabanı kuralı yalnız onaylı + ilanı yayında olanları verir).
 // Görünen kart sessiz oynar; dokununca /videolar akışı o videodan açılır. Video yoksa bölüm çıkmaz.
@@ -51,22 +52,23 @@ export default function ReelsStrip() {
 }
 
 function Kart({ v, onAc }: { v: Video; onAc: () => void }) {
-  const ref = useRef<HTMLVideoElement>(null);
+  const kutu = useRef<HTMLButtonElement>(null);
+  // Video yalnız kart ekranda iken kurulur ve oynar; ekrandan çıkınca kaldırılır (bellek boşalır).
+  // Kapak küçültülmüş (WebP) gelir; eskiden 12 tam boy kapak (~0,5 MB) birden iniyordu.
+  const [oyna, setOyna] = useState(false);
   useEffect(() => {
-    const el = ref.current;
+    const el = kutu.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([e]) => {
-      if (!e) return;
-      if (e.intersectionRatio >= 0.7) void el.play().catch(() => undefined);
-      else el.pause();
-    }, { threshold: [0, 0.7] });
+    const io = new IntersectionObserver(([e]) => setOyna(!!e && e.intersectionRatio >= 0.7), { threshold: [0, 0.7] });
     io.observe(el);
     return () => io.disconnect();
   }, []);
+  const kapak = v.kapak_yolu ? optimizedImage(DEPO + v.kapak_yolu, 480) : undefined;
   const baslik = v.baslik || v.listings?.title || 'İlan videosu';
   return (
-    <button onClick={onAc} aria-label={baslik} className="relative block aspect-[9/16] w-full overflow-hidden rounded-xl border border-white/10 bg-black text-left">
-      <video ref={ref} src={DEPO + v.video_yolu} poster={v.kapak_yolu ? DEPO + v.kapak_yolu : undefined} muted loop playsInline preload="none" className="absolute inset-0 h-full w-full object-cover" />
+    <button ref={kutu} onClick={onAc} aria-label={baslik} className="relative block aspect-[9/16] w-full overflow-hidden rounded-xl border border-white/10 bg-black text-left">
+      {kapak && <img src={kapak} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
+      {oyna && <video src={DEPO + v.video_yolu} poster={kapak} autoPlay muted loop playsInline preload="metadata" className="absolute inset-0 h-full w-full object-cover" />}
       <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/80 to-transparent" />
       <span className="pointer-events-none absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-black/55 text-white">
         <Play className="h-4 w-4 fill-white" />

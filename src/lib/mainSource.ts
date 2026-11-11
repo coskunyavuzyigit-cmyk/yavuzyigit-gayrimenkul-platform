@@ -41,6 +41,8 @@ const MAIN_COLUMNS = [
   'id', 'slug', 'title', 'category', 'status', 'featured', 'region', 'neighborhood', 'area_m2', 'price',
   'image', 'images', 'og_image', 'video_url', 'badges', 'summary', 'verified', 'is_real', 'imar_status', 'tapu_status',
   'building_permission', 'sea_distance', 'sea_view', 'ada', 'parsel', 'lat', 'lng', 'offer_type', 'created_at', 'sort_order',
+  // Structured details for the spec chips (same source the main site's chips use).
+  'alt_tur', 'konut', 'arsa', 'room_count', 'floor_info', 'heating', 'building_age',
 ].join(',');
 
 type MainRow = Record<string, unknown>;
@@ -90,6 +92,8 @@ function withParcel(l: Listing, p: Parcel | undefined): Listing {
 
 const KNOWN_DISTRICTS = ['Karasu', 'Kocaali', 'Kaynarca', 'Ferizli', 'Sapanca', 'Serdivan', 'Adapazarı', 'Erenler', 'Akçakoca', 'Söğütlü'];
 
+const asRecord = (v: unknown): Record<string, unknown> | null =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 const str = (v: unknown): string => (typeof v === 'string' ? v.trim() : v == null ? '' : String(v).trim());
 const num = (v: unknown): number => {
   const n = Number(String(v ?? '').replace(/[^\d.,-]/g, '').replace(',', '.'));
@@ -203,6 +207,14 @@ export function mapMainRow(row: MainRow): Listing {
     badges,
     sea_distance: str(row.sea_distance) || null,
     sea_view: row.sea_view === true,
+    alt_tur: str(row.alt_tur) || null,
+    konut: asRecord(row.konut),
+    arsa: asRecord(row.arsa),
+    room_count: str(row.room_count) || null,
+    floor_info: str(row.floor_info) || null,
+    heating: str(row.heating) || null,
+    building_age: str(row.building_age) || null,
+    tapu_status: str(row.tapu_status) || null,
   };
 }
 
