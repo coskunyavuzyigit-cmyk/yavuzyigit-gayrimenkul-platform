@@ -1,0 +1,350 @@
+{
+ "ilan_id": "ig_18138387106646391",
+ "ilan": {
+  "title": "Akçakoca Uğurlu 799 m² İmarlı Hisseli Arsa",
+  "city": "Düzce",
+  "region": "Akçakoca",
+  "neighborhood": "Uğurlu",
+  "category": "arsa",
+  "alt_tur": null,
+  "konut": {},
+  "room_count": "",
+  "area_m2": 799,
+  "price": 1000000,
+  "sea_distance": "4 kilometre",
+  "imar_status": "İmarlı"
+ },
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18138387106646391/1793959874829-lyfefm.jpg",
+ "parsel": {
+  "type": "Feature",
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      30.98681,
+      41.02503
+     ],
+     [
+      30.98692,
+      41.02506
+     ],
+     [
+      30.98682,
+      41.02525
+     ],
+     [
+      30.98673,
+      41.02543
+     ],
+     [
+      30.98656,
+      41.02542
+     ],
+     [
+      30.98624,
+      41.02537
+     ],
+     [
+      30.98602,
+      41.0253
+     ],
+     [
+      30.98577,
+      41.02517
+     ],
+     [
+      30.98606,
+      41.0249
+     ],
+     [
+      30.98607,
+      41.02488
+     ],
+     [
+      30.98614,
+      41.0248
+     ],
+     [
+      30.98621,
+      41.02483
+     ],
+     [
+      30.98631,
+      41.02488
+     ],
+     [
+      30.98637,
+      41.0249
+     ],
+     [
+      30.9865,
+      41.02494
+     ],
+     [
+      30.98654,
+      41.02495
+     ],
+     [
+      30.98681,
+      41.02503
+     ]
+    ]
+   ]
+  },
+  "properties": {}
+ },
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18138387106646391/1793959874829-lyfefm.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18138387106646391/1793959879177-ew4i5y.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18138387106646391/1793959872813-90nx2g.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18138387106646391/1793959877701-jftbuk.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18138387106646391/1793959884114-09o88a.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18138387106646391/1793959880698-ebwail.jpg"
+ ],
+ "drone": {
+  "video": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18138387106646391/1794307064933-62vv77.mp4",
+  "baslangic_sn": 0.0,
+  "bitis_sn": 14.0,
+  "bolumler": [
+   [
+    0.0,
+    14.0
+   ]
+  ],
+  "bant": [
+   114,
+   720
+  ]
+ },
+ "uyarilar": [
+  "Tapu türü hisseli, bağımsız tapu avantajı yok.",
+  "Ruhsat hazır değil, sadece imarlı.",
+  "Eksik çekim: Parsel sınırlarının uydu haritası üzerinde net çizimi",
+  "Eksik çekim: Yol cephesinden yakın çekim",
+  "Eksik çekim: Elektrik-su altyapısının göstergesi (direk, vana)"
+ ],
+ "aciklama": "Konut imarlı, altyapısı hazır, düz zeminli arsa fırsatı! 📍 Akçakoca Uğurlu Mahallesi\n📐 799 m²\n📄 İmarlı, altyapı hazır\n🌊 Denize 4 km, Akçakoca merkeze 18 km\n💰 1.000.000 TL\n👇 Detaylar için yoruma ARSA yazın, size özel mesajla gönderelim!\nWhatsApp 📲 0532 627 61 94\n🌐 https://yavuzyigitgayrimenkul.com/ilanlar/akcakoca-ugurlu-799-m-imarli-hisseli-arsa-646391",
+ "hashtagler": [
+  "#akçakoca",
+  "#düzce",
+  "#uğurlu",
+  "#satılıkarsa",
+  "#imarlıarsa",
+  "#denizeyakın",
+  "#emlak",
+  "#gayrimenkul"
+ ],
+ "youtube_baslik": "Akçakoca Uğurlu 799 m² İmarlı Arsa | 1.000.000 TL",
+ "altyazi": true,
+ "hedef_sure_sn": 30,
+ "sure_gerekce": "",
+ "kalite": {
+  "puan": 7,
+  "gerekce": "Drone görüntüsüyle genel alan iyi anlatılmış, konum ve avantajlar net; ancak görsellerin estetik seviyesi düşük ve sınır/parsel çizimi eksik. Hisseli tapu olması yatırımcı için kısmi dezavantaj."
+ },
+ "eksik_cekimler": [
+  "Parsel sınırlarının uydu haritası üzerinde net çizimi",
+  "Yol cephesinden yakın çekim",
+  "Elektrik-su altyapısının göstergesi (direk, vana)"
+ ],
+ "yardimci_program_onerileri": [
+  "Leaflet.js (BSD-2) - harita üstünde parsel sınırı çizimi ve animasyon",
+  "rembg (Apache 2.0) - drone karelerinde istenmeyen yazı veya kişi silme"
+ ],
+ "sahneler": [
+  {
+   "no": 1,
+   "tip": "drone",
+   "foto_no": null,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Konut imarlı, düz zeminli yedi yüz doksan dokuz metrekare arsa.",
+   "baslik": "Yatırım Fırsatı",
+   "yer": "",
+   "m2": "799",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/GqZoWykCFg5wz5DA88XsEZ/sandbox/BJftSYpen6OcRfw3inUO5G_1794415449888_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9hcnNhLXNlc2xlbmRpcm1lL3NhaG5lLTE.mp3?Expires=1794588269&Signature=MEUCIH85pKZgERf8iWOnnG3XUFZBI0IuUYbKxDtVSF4B2fLzAiEA6otioJQD4qGQuMA6nUBCacm1zFrRYLmG~aJFK7KG5SM_&Key-Pair-Id=K1K5N5YNBUUMMN"
+  },
+  {
+   "no": 2,
+   "tip": "harita",
+   "foto_no": null,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kaydirma",
+   "soz": "Uğurlu Mahallesi'nde, denize dört kilometre, Akçakoca merkeze on sekiz kilometre uzaklıkta.",
+   "baslik": "Konum Avantajı",
+   "yer": "Akçakoca / Uğurlu",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "4 km",
+   "merkez": "Akçakoca merkeze 18 km",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/GqZoWykCFg5wz5DA88XsEZ/sandbox/BJftSYpen6OcRfw3inUO5G_1794415449872_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9hcnNhLXNlc2xlbmRpcm1lL3NhaG5lLTI.mp3?Expires=1794588269&Signature=MEQCIGIDCIDo5E51VlYILgxUeYOWX6qZypNJUrLIgv80p~S8AiAa~oMc3o6sKcPlSjFDgIHC~7knCT3P9Xp6y3CdZ5NYgA__&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "harita_etiket": "Ana parsel",
+   "konum_karti": true
+  },
+  {
+   "no": 3,
+   "tip": "foto",
+   "foto_no": 3,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Mahalle içinde, ulaşımı kolay, çevresi yerleşimle çevrili.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "Yerleşim içinde",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/GqZoWykCFg5wz5DA88XsEZ/sandbox/BJftSYpen6OcRfw3inUO5G_1794415449893_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9hcnNhLXNlc2xlbmRpcm1lL3NhaG5lLTM.mp3?Expires=1794588269&Signature=MEUCIBsgnQyNBldSQiyaPLOjzOM2I3ktxsyH~j63D6Fb6GqqAiEAmr744oV2ddZbJB1WrCY8qMUV8UDw92-u1VMf~SFC6fk_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18138387106646391/1793959874829-lyfefm.jpg",
+   "islemler": [
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.165,
+     "orta": 0.225,
+     "alt": 0.188
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.371
+   }
+  },
+  {
+   "no": 4,
+   "tip": "foto",
+   "foto_no": 6,
+   "ikinci_foto_no": null,
+   "hareket": "saga_kay",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Altyapısı hazır, su ve elektrik mevcut.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "Altyapı hazır",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/GqZoWykCFg5wz5DA88XsEZ/sandbox/BJftSYpen6OcRfw3inUO5G_1794415449866_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9hcnNhLXNlc2xlbmRpcm1lL3NhaG5lLTQ.mp3?Expires=1794588269&Signature=MEUCIQC6EM8oqp~x658Rhg3FYfAuEiNURQWegfcsVYHLMHQaLgIgew8vnnpWS07JmVyoUEXesaRwAV-XmI76iPWlRJybElE_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18138387106646391/1793959879177-ew4i5y.jpg",
+   "islemler": [
+    "pus_gider",
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.118,
+     "orta": 0.143,
+     "alt": 0.066
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.629
+   }
+  },
+  {
+   "no": 5,
+   "tip": "bilgi",
+   "foto_no": 2,
+   "ikinci_foto_no": null,
+   "hareket": "sola_kay",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Düz zemin, ev yapımına uygun arsa.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "Düz zemin",
+   "imar": "Konut imarlı",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/GqZoWykCFg5wz5DA88XsEZ/sandbox/BJftSYpen6OcRfw3inUO5G_1794415451017_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9hcnNhLXNlc2xlbmRpcm1lL3NhaG5lLTU.mp3?Expires=1794588269&Signature=MEQCICX-LAh5deQPF~jEG9sCn8Hc8nx8Tfz6WxgM88Q3MCsgAiAQ~ZsxgcBcRcfhDmkV4eEy6~nO1bKXZ0ZVfUZVyjk9sA__&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18138387106646391/1793959872813-90nx2g.jpg",
+   "islemler": [
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.196,
+     "orta": 0.255,
+     "alt": 0.213
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.371
+   }
+  },
+  {
+   "no": 6,
+   "tip": "fiyat",
+   "foto_no": 5,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "yumusak",
+   "soz": "Bir milyon lira fiyatla yatırımcıya uygun.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "1.000.000 TL",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/GqZoWykCFg5wz5DA88XsEZ/sandbox/BJftSYpen6OcRfw3inUO5G_1794415451215_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9hcnNhLXNlc2xlbmRpcm1lL3NhaG5lLTY.mp3?Expires=1794588269&Signature=MEUCIQCJcGgEmot6X1QtBMIY5WUnVeVBh1tJ~wBcZoo1G8jeiwIgTVo3F~9tdxlD~Yj0K8EqyfvUpWFUKqmkPDG1jAD9PP0_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18138387106646391/1793959877701-jftbuk.jpg",
+   "islemler": [
+    "pus_gider",
+    "gurultu",
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.052,
+     "orta": 0.08,
+     "alt": 0.084
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.629
+   }
+  },
+  {
+   "tip": "kapanis",
+   "foto_no": null,
+   "soz": "Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+   "gecis": "yumusak",
+   "no": 7,
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/GqZoWykCFg5wz5DA88XsEZ/sandbox/BJftSYpen6OcRfw3inUO5G_1794415451528_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9hcnNhLXNlc2xlbmRpcm1lL3NhaG5lLTc.mp3?Expires=1794588269&Signature=MEUCIQDqBDd5twPBjvElx26yyccYgskfpG19P-iV7MqdvAHWHAIgTWU1C52tFYvhrlySfGsjF19G~qjB1rqLkNXoyEpAOp8_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "not": "",
+   "baslik": ""
+  }
+ ]
+}
