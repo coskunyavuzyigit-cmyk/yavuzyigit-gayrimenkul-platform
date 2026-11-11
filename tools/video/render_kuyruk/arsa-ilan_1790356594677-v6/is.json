@@ -1,0 +1,339 @@
+{
+ "ilan_id": "ilan_1790356594677",
+ "ilan": {
+  "title": "Kocaali Demiraçma 430 m² Proje Ruhsatlı İmarlı Arsa",
+  "city": "Sakarya",
+  "region": "Kocaali",
+  "neighborhood": "Demiraçma",
+  "category": "arsa",
+  "alt_tur": null,
+  "konut": {},
+  "room_count": "",
+  "area_m2": 430,
+  "price": 1750000,
+  "sea_distance": "2 km",
+  "imar_status": "Yüzde 40"
+ },
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1790356594677/1793960503485-z3oohy.jpg",
+ "parsel": {
+  "type": "Feature",
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      30.92669,
+      41.0479
+     ],
+     [
+      30.92713,
+      41.04702
+     ],
+     [
+      30.92722,
+      41.04716
+     ],
+     [
+      30.92727,
+      41.0473
+     ],
+     [
+      30.9273,
+      41.04742
+     ],
+     [
+      30.92733,
+      41.04747
+     ],
+     [
+      30.92726,
+      41.04755
+     ],
+     [
+      30.9271,
+      41.04781
+     ],
+     [
+      30.9269,
+      41.04799
+     ],
+     [
+      30.92669,
+      41.0479
+     ]
+    ]
+   ]
+  },
+  "properties": {}
+ },
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1790356594677/1793960491145-96cthx.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1790356594677/1793960502034-j3e7nl.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1790356594677/1793960496472-1dv83z.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1790356594677/1793960503485-z3oohy.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1790356594677/1793960500712-9gi260.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1790356594677/1793960504803-3ru9p6.jpg"
+ ],
+ "drone": null,
+ "uyarilar": [
+  "Eksik çekim: Yerden yol cephesi yakın plan",
+  "Eksik çekim: Elektrik-su altyapı kutusu yakın plan",
+  "Eksik çekim: Arsa sınırında tabela veya giriş"
+ ],
+ "aciklama": "Proje ruhsatı hazır, hemen inşaata başlayabileceğiniz arsa!\n📍 Kocaali Demiraçma Mahallesi\n📐 430 m², kat irtifaklı bağımsız tapu\n📄 Yüzde 40 konut imarı, ruhsat hazır\n🚗 Asfalt yol cepheli, altyapı hazır\n🌊 Denize 2 km\n💰 1.750.000 TL\n👇 Detaylar için yoruma ARSA yazın ya da hemen arayın!\nWhatsApp 📲 0532 627 61 94\n🌐 https://yavuzyigitgayrimenkul.com/ilanlar/kocaali-demiracma-430-m-proje-ruhsatli-imarli-arsa-ilan_1790356594677",
+ "hashtagler": [
+  "#kocaali",
+  "#sakarya",
+  "#demiracma",
+  "#satılıkarsa",
+  "#ruhsatlıarsa",
+  "#imarlıarsa",
+  "#denizeyakın",
+  "#emlak",
+  "#gayrimenkul"
+ ],
+ "youtube_baslik": "Kocaali Demiraçma 430 m² Ruhsatlı Arsa | 1.750.000 TL",
+ "altyazi": true,
+ "hedef_sure_sn": 30,
+ "sure_gerekce": "",
+ "kalite": {
+  "puan": 7,
+  "gerekce": "Gerçek ve net drone fotoğrafları mevcut, arsanın konumu ve yol cephesi iyi gösteriliyor. Harita çizimi ve alan sınırı avantajı var. Farklı açılardan yeterli görüntü var ancak yakın plan ve altyapı detayları eksik."
+ },
+ "eksik_cekimler": [
+  "Yerden yol cephesi yakın plan",
+  "Elektrik-su altyapı kutusu yakın plan",
+  "Arsa sınırında tabela veya giriş"
+ ],
+ "yardimci_program_onerileri": [
+  "PySceneDetect (BSD-3) - video otomatik sahne kesme",
+  "Segment Anything (Apache 2.0) - arsa sınırının otomatik vurgulanması"
+ ],
+ "sahneler": [
+  {
+   "no": 1,
+   "tip": "foto",
+   "foto_no": 2,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Proje ruhsatı hazır, hemen inşaata başlayabileceğiniz arsa.",
+   "baslik": "Ruhsat Hazır",
+   "yer": "",
+   "m2": "430",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/AafvpU53nEFXUr5A6DftuS/sandbox/zFdSz7JL09Kf5unoPjj9Ub_1794415890439_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9zZXNsZW5kaXJtZS9zYWhuZS0x.mp3?Expires=1794588718&Signature=MEYCIQCawIUjlzlFYm5XVntPyuxazddJFgNJSTzwl2s-RwJLNAIhAJx-xfQOYF8CZcoUR8~elI7fiIr5GaiaK9KsOMpjUVxE&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1790356594677/1793960491145-96cthx.jpg",
+   "islemler": [
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.283,
+     "orta": 0.315,
+     "alt": 0.426
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.156
+   }
+  },
+  {
+   "no": 2,
+   "tip": "harita",
+   "foto_no": null,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kaydirma",
+   "soz": "Kocaali Demiraçma’da, denize iki kilometre mesafede.",
+   "baslik": "Ana parsel",
+   "yer": "Kocaali / Demiraçma",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "2 km",
+   "merkez": "Kocaali merkeze 11 km",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/AafvpU53nEFXUr5A6DftuS/sandbox/zFdSz7JL09Kf5unoPjj9Ub_1794415890460_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9zZXNsZW5kaXJtZS9zYWhuZS0y.mp3?Expires=1794588718&Signature=MEUCIQCU7gCTS-4iOCeE2KRqkaepSuXefxkfnTsPik0bG~AjRwIgHNBWG4EYUER-TZdAjO4rYrHez4m~ocxBcJzwMxSLwcc_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "harita_etiket": "Ana parsel",
+   "konum_karti": true
+  },
+  {
+   "no": 3,
+   "tip": "foto",
+   "foto_no": 9,
+   "ikinci_foto_no": 5,
+   "hareket": "saga_kay",
+   "kadraj": "panorama",
+   "gecis": "kesme",
+   "soz": "Kat irtifaklı, bağımsız tapulu dört yüz otuz metrekare arsa.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "Bağımsız tapu",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/AafvpU53nEFXUr5A6DftuS/sandbox/zFdSz7JL09Kf5unoPjj9Ub_1794415890449_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9zZXNsZW5kaXJtZS9zYWhuZS0z.mp3?Expires=1794588718&Signature=MEQCIH0a8UStrq9n5yfhceQo-labkXKat-ewJQ~TeqN4kq~6AiBDrF9Jd2BP0BMHTles1PmOmTf2UNMnEwA6vFTfFTGwgA__&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1790356594677/1793960502034-j3e7nl.jpg",
+   "islemler": [
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "orta",
+    "bant_yukleri": {
+     "ust": 0.287,
+     "orta": 0.142,
+     "alt": 0.184
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.484
+   },
+   "foto2": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1790356594677/1793960496472-1dv83z.jpg",
+   "islemler2": [
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim2": {
+    "yazi_bandi": "orta",
+    "bant_yukleri": {
+     "ust": 0.451,
+     "orta": 0.217,
+     "alt": 0.275
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.844
+   },
+   "kadraj2": "tam"
+  },
+  {
+   "no": 4,
+   "tip": "foto",
+   "foto_no": 10,
+   "ikinci_foto_no": null,
+   "hareket": "sola_kay",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Asfalt yol cepheli, altyapısı hazır.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "Asfalt yol",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/AafvpU53nEFXUr5A6DftuS/sandbox/zFdSz7JL09Kf5unoPjj9Ub_1794415890454_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9zZXNsZW5kaXJtZS9zYWhuZS00.mp3?Expires=1794588718&Signature=MEUCIQDZ5y3v8gf2-wyTeKo~cocy0qZEFACkfaQWvyLs9AfydQIgG1mp3nfEYo7mlOGTbY132rA3tBjPCI6ZIuzhj4eXuFM_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1790356594677/1793960503485-z3oohy.jpg",
+   "islemler": [
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "orta",
+    "bant_yukleri": {
+     "ust": 0.466,
+     "orta": 0.186,
+     "alt": 0.243
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.789
+   }
+  },
+  {
+   "no": 5,
+   "tip": "foto",
+   "foto_no": 8,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Yüzde kırk konut imarıyla, hayalinizdeki evi inşa edebilirsiniz.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "Yüzde 40 imar",
+   "imar": "%40",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/AafvpU53nEFXUr5A6DftuS/sandbox/zFdSz7JL09Kf5unoPjj9Ub_1794415892067_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9zZXNsZW5kaXJtZS9zYWhuZS01.mp3?Expires=1794588718&Signature=MEQCIHP5Wlyf2zULnFLuqQIwWI4a4U5Tl2m2WFDLEJE7b4vQAiAP59rjBYevJEJZk2VCKdLJLjF6Qv~7ftIwVB9eu7ne~w__&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1790356594677/1793960500712-9gi260.jpg",
+   "islemler": [
+    "gurultu",
+    "kontrast",
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "orta",
+    "bant_yukleri": {
+     "ust": 0.461,
+     "orta": 0.252,
+     "alt": 0.338
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.844
+   }
+  },
+  {
+   "no": 6,
+   "tip": "fiyat",
+   "foto_no": 11,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "yumusak",
+   "soz": "Bir milyon yedi yüz elli bin lira.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "1.750.000",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/AafvpU53nEFXUr5A6DftuS/sandbox/zFdSz7JL09Kf5unoPjj9Ub_1794415892147_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9zZXNsZW5kaXJtZS9zYWhuZS02.mp3?Expires=1794588718&Signature=MEYCIQD1jwJuRK7J34LC8oQjRPR7mkcOfJBbI3bCyaKMjzzNIgIhALQAAmdZtfQN7m0LY4E89XpxUcqHUwCu~~opCOrKoo9-&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1790356594677/1793960504803-3ru9p6.jpg",
+   "islemler": [
+    "buyut",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.288,
+     "orta": 0.335,
+     "alt": 0.416
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.152
+   }
+  },
+  {
+   "tip": "kapanis",
+   "foto_no": null,
+   "soz": "Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+   "gecis": "yumusak",
+   "no": 7,
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/AafvpU53nEFXUr5A6DftuS/sandbox/zFdSz7JL09Kf5unoPjj9Ub_1794415892156_na1fn_L2hvbWUvdWJ1bnR1L291dHB1dC9zZXNsZW5kaXJtZS9zYWhuZS03.mp3?Expires=1794588718&Signature=MEUCIQC8jBV-MULgo-5Yy1c3u449SNkNYHCc24au5lvDr23iFwIgTMTqzDjdMZc4Wd~m8Fx2hmGWjUTp0KKgD7U6pjZm7n0_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "not": "",
+   "baslik": ""
+  }
+ ]
+}
