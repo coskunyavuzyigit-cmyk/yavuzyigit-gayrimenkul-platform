@@ -1,0 +1,279 @@
+{
+ "ilan_id": "ig_18099754940250313",
+ "ilan": {
+  "title": "Karasu Denizköy 326 m² Proje Ruhsatlı Arsa",
+  "city": "Sakarya",
+  "region": "Karasu",
+  "neighborhood": "Denizköy",
+  "category": "arsa",
+  "alt_tur": null,
+  "konut": {},
+  "room_count": "",
+  "area_m2": 326,
+  "price": 1750000,
+  "sea_distance": "500 metre",
+  "imar_status": "Yüzde 40"
+ },
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18099754940250313/1793956710423-u10fsr.jpg",
+ "parsel": {
+  "type": "Feature",
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      30.53117,
+      41.12486
+     ],
+     [
+      30.53117,
+      41.12502
+     ],
+     [
+      30.531,
+      41.12505
+     ],
+     [
+      30.53054,
+      41.12512
+     ],
+     [
+      30.53051,
+      41.12502
+     ],
+     [
+      30.53049,
+      41.12493
+     ],
+     [
+      30.53049,
+      41.1249
+     ],
+     [
+      30.53117,
+      41.12486
+     ]
+    ]
+   ]
+  },
+  "properties": {}
+ },
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18099754940250313/1793956708179-6qvxe8.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18099754940250313/1793956710423-u10fsr.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18099754940250313/1793956711847-f8hmgr.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18099754940250313/1793956713273-urny9e.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18099754940250313/1793956714687-axdi9o.jpg"
+ ],
+ "drone": null,
+ "uyarilar": [
+  "Eksik çekim: Yol cephesinden yerden çekim",
+  "Eksik çekim: Arsanın sınırlarını gösteren net bir işaretleme",
+  "Eksik çekim: Elektrik direği ve su vanası yakın plan"
+ ],
+ "aciklama": "Proje ruhsatı hazır, hemen inşaata başlayabileceğiniz arsa!\n📍 Karasu Denizköy\n📐 326 m²\n📄 Kat irtifaklı, bağımsız tapu\n🌊 Denize 500 metre\n🛣️ Asfalt yol cepheli, altyapı hazır\n💰 1.750.000 TL\n👇 Detaylar için yoruma ARSA yazın ya da hemen arayın! WhatsApp: 0532 627 61 94\n🌐 https://yavuzyigitgayrimenkul.com/ilanlar/karasu-denizkoy-326-m-proje-ruhsatli-arsa-250313",
+ "hashtagler": [
+  "#karasu",
+  "#sakarya",
+  "#denizkoy",
+  "#satılıkarsa",
+  "#ruhsatlarsa",
+  "#denizeyakın",
+  "#emlak",
+  "#gayrimenkul"
+ ],
+ "youtube_baslik": "Karasu Denizköy 326 m² Ruhsatlı Arsa | 1.750.000 TL",
+ "altyazi": true,
+ "hedef_sure_sn": 30,
+ "sure_gerekce": "",
+ "kalite": {
+  "puan": 7,
+  "gerekce": "Gerçek, geniş ve net drone fotoğrafları mevcut; harita çizimiyle konum avantajı vurgulanabiliyor. Ancak, arsanın sınırlarını gösteren yakın plan veya yol cephesinden yerden çekim eksik. Görsel çeşitliliği yeterli, fakat dikey kadrajda alan kaybı yaşanıyor."
+ },
+ "eksik_cekimler": [
+  "Yol cephesinden yerden çekim",
+  "Arsanın sınırlarını gösteren net bir işaretleme",
+  "Elektrik direği ve su vanası yakın plan"
+ ],
+ "yardimci_program_onerileri": [
+  "Leaflet.js (BSD-2) - harita sahnesinde 3B parsel sınırı animasyonu için",
+  "PhotoDemon (MPL-2.0) - toplu fotoğraf iyileştirme ve dikey kırpma otomasyonu"
+ ],
+ "sahneler": [
+  {
+   "no": 1,
+   "tip": "foto",
+   "foto_no": 2,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Proje ruhsatı hazır, hemen inşaata başlayabileceğiniz üç yüz yirmi altı metrekare arsa.",
+   "baslik": "Ruhsat Hazır",
+   "yer": "",
+   "m2": "326",
+   "not": "Denize yakın",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/CmkvqPbaQUNqVXCqojvH4v/sandbox/PhTcVgpTyDsUmBadLyM8sB_1794416976602_na1fn_L2hvbWUvdWJ1bnR1L3Nlcy9tcDMvc2FobmUtMQ.mp3?Expires=1794589800&Signature=MEQCIHiL5qbrtGvQHoWya~ZjwJ1gtnkCT9m6qn3qaYiR4SV8AiAzDLpZjBVfiqmwg6~-ONrYhXN~SnZzfoC1XaF~WDfIpg__&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18099754940250313/1793956708179-6qvxe8.jpg",
+   "islemler": [
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.209,
+     "orta": 0.422,
+     "alt": 0.303
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.844
+   }
+  },
+  {
+   "no": 2,
+   "tip": "harita",
+   "foto_no": null,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kaydirma",
+   "soz": "Denizköy Mahallesi'nde, kat irtifaklı bağımsız tapulu arsa.",
+   "baslik": "Kat İrtifaklı Tapu",
+   "yer": "Karasu / Denizköy",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/CmkvqPbaQUNqVXCqojvH4v/sandbox/PhTcVgpTyDsUmBadLyM8sB_1794416976606_na1fn_L2hvbWUvdWJ1bnR1L3Nlcy9tcDMvc2FobmUtMg.mp3?Expires=1794589800&Signature=MEYCIQC3SPPzckwc~ysce1DFqBN0gIP~iMHhCMG1J0hgu3EQIQIhANvJpfI8uMGM3q~9jN2YcvdXcs8YEOt3SMtQ~XJ4ZqYl&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "harita_etiket": "Ana parsel"
+  },
+  {
+   "no": 3,
+   "tip": "foto",
+   "foto_no": 3,
+   "ikinci_foto_no": null,
+   "hareket": "saga_kay",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Düz zeminli, asfalt yol cepheli ve altyapısı hazır.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "Asfalt yol",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/CmkvqPbaQUNqVXCqojvH4v/sandbox/PhTcVgpTyDsUmBadLyM8sB_1794416976596_na1fn_L2hvbWUvdWJ1bnR1L3Nlcy9tcDMvc2FobmUtMw.mp3?Expires=1794589800&Signature=MEYCIQDk1hk5knwy1rrjTpZxaMuPuvh5ylRvx5xy4pU5N-FLzwIhAKwZmTIumFICBKwVc0CPk~msWNbiK8TJ17sydhWe48WW&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18099754940250313/1793956710423-u10fsr.jpg",
+   "islemler": [
+    "beyaz_dengesi",
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.159,
+     "orta": 0.321,
+     "alt": 0.224
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.844
+   }
+  },
+  {
+   "no": 4,
+   "tip": "bilgi",
+   "foto_no": 4,
+   "ikinci_foto_no": null,
+   "hareket": "sola_kay",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Denize beş yüz metre, Karasu merkeze on beş kilometre.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "500 metre",
+   "merkez": "Karasu merkeze 15 km",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/CmkvqPbaQUNqVXCqojvH4v/sandbox/PhTcVgpTyDsUmBadLyM8sB_1794416976611_na1fn_L2hvbWUvdWJ1bnR1L3Nlcy9tcDMvc2FobmUtNA.mp3?Expires=1794589800&Signature=MEYCIQCJjQ8kIeDkJ3vpL49jsqqCRPDRWFuO2ZEqAaHPDAwtYQIhAKu7hKr5xkXQwpv8afmC03WKnGkuDighNoSWO3bAXg7o&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18099754940250313/1793956711847-f8hmgr.jpg",
+   "islemler": [
+    "gurultu",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.358,
+     "orta": 0.462,
+     "alt": 0.345
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.156
+   },
+   "konum_karti": true
+  },
+  {
+   "no": 5,
+   "tip": "fiyat",
+   "foto_no": 5,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "yumusak",
+   "soz": "Fiyatı bir milyon yedi yüz elli bin lira.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "1.750.000 TL",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/CmkvqPbaQUNqVXCqojvH4v/sandbox/PhTcVgpTyDsUmBadLyM8sB_1794416977493_na1fn_L2hvbWUvdWJ1bnR1L3Nlcy9tcDMvc2FobmUtNQ.mp3?Expires=1794589799&Signature=MEUCICwIqsuU5jGLEA1vifBn7MLkrvM3B9~ncA0UK1Eom-BqAiEA4ooyn0Z7bLqVzJLxJlerz6l8uKRO5lTrBFYfh59QNAI_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18099754940250313/1793956713273-urny9e.jpg",
+   "islemler": [
+    "gurultu",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "orta",
+    "bant_yukleri": {
+     "ust": 0.257,
+     "orta": 0.163,
+     "alt": 0.238
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.156
+   }
+  },
+  {
+   "tip": "kapanis",
+   "foto_no": null,
+   "soz": "Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+   "gecis": "yumusak",
+   "no": 6,
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/CmkvqPbaQUNqVXCqojvH4v/sandbox/PhTcVgpTyDsUmBadLyM8sB_1794416977920_na1fn_L2hvbWUvdWJ1bnR1L3Nlcy9tcDMvc2FobmUtNg.mp3?Expires=1794589800&Signature=MEUCIQCaUMSNBvvxDgoGj7DapNDHDBJz6SEisX0a1gCYK3XuVAIgF5Mx8UeI2mDs7sNdr6FiYXXIqKSBbl9c-vQSs7-aSr8_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "not": "",
+   "baslik": ""
+  }
+ ]
+}
