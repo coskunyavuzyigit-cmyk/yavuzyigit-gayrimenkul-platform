@@ -1,0 +1,250 @@
+{
+ "ilan_id": "ig_18145660090511146",
+ "ilan": {
+  "title": "Karasu Denizköy 277 m² Proje Ruhsatlı İmarlı Arsa",
+  "city": "Sakarya",
+  "region": "Karasu",
+  "neighborhood": "Denizköy",
+  "category": "arsa",
+  "alt_tur": null,
+  "konut": {},
+  "room_count": "",
+  "area_m2": 277,
+  "price": 1850000,
+  "sea_distance": "Denize yürüme mesafesinde",
+  "imar_status": "İmarlı"
+ },
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18145660090511146/1793984690726-f9k4z8.jpg",
+ "parsel": null,
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18145660090511146/1793984690726-f9k4z8.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18145660090511146/1793984678941-xvbkuv.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18145660090511146/1793984682986-5a28xx.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18145660090511146/1793984680655-adpr6a.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18145660090511146/1793984673637-8ja87k.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18145660090511146/1793984686205-vfm6p8.jpg"
+ ],
+ "drone": null,
+ "uyarilar": [
+  "Eksik çekim: Drone ile arsanın genel çekimi",
+  "Eksik çekim: Arsanın sınırlarını gösteren yakın plan",
+  "Eksik çekim: Elektrik-su altyapı detayı"
+ ],
+ "aciklama": "Proje ruhsatı hazır, hemen inşaata başlayabileceğiniz imarlı arsa!\n📍 Karasu Denizköy\n📐 277 m²\n📄 Ruhsat hazır, imarlı\n🌊 Denize yürüme mesafesi\n💰 1.850.000 TL\n👇 Detaylar için yoruma ARSA yazın ya da hemen arayın.\nWhatsApp 📲 0532 627 61 94\n🌐 https://yavuzyigitgayrimenkul.com/ilanlar/karasu-denizkoy-277-m-proje-ruhsatli-imarli-arsa-511146",
+ "hashtagler": [
+  "#karasu",
+  "#sakarya",
+  "#denizkoy",
+  "#satılıkarsa",
+  "#ruhsatlıarsa",
+  "#imarlıarsa",
+  "#denizeyakın",
+  "#emlak",
+  "#gayrimenkul"
+ ],
+ "youtube_baslik": "Karasu Denizköy 277 m² Ruhsatlı Arsa | 1.850.000 TL",
+ "altyazi": true,
+ "hedef_sure_sn": 30,
+ "sure_gerekce": "",
+ "kalite": {
+  "puan": 7,
+  "gerekce": "Fotoğraflar net ve alanı iyi gösteriyor, yol cephesi ve çevre avantajı var; drone veya harita eksikliği ve gökyüzü puslu, ancak satışa güçlü hizmet eder."
+ },
+ "eksik_cekimler": [
+  "Drone ile arsanın genel çekimi",
+  "Arsanın sınırlarını gösteren yakın plan",
+  "Elektrik-su altyapı detayı"
+ ],
+ "yardimci_program_onerileri": [
+  "PySceneDetect (BSD-3) - fotoğraf sıralaması ve video sahne kesme otomasyonu"
+ ],
+ "sahneler": [
+  {
+   "no": 1,
+   "tip": "foto",
+   "foto_no": 11,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Proje ruhsatı hazır, hemen inşaata başlayabileceğiniz imarlı arsa, iki yüz yetmiş yedi metrekare.",
+   "baslik": "Ruhsat Hazır",
+   "yer": "",
+   "m2": "277",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/5Cdc4umFCyEQ8wckMTxvJF/sandbox/SdoTwM23NwWo6C0O88EH93_1794415466487_na1fn_L2hvbWUvdWJ1bnR1L3ZvL291dC9zYWhuZS0x.mp3?Expires=1794588365&Signature=MEYCIQCkHEzCc3RhfufPVTfUodMsHhD3VQjbg83hIiAxu~MBeQIhAIc6pFgNPqAbZPaHjCMBk3Z4yWF1xwfGQjwJFM~GmWN4&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18145660090511146/1793984690726-f9k4z8.jpg",
+   "islemler": [
+    "pus_gider"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.099,
+     "orta": 0.124,
+     "alt": 0.053
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.605
+   }
+  },
+  {
+   "no": 2,
+   "tip": "foto",
+   "foto_no": 4,
+   "ikinci_foto_no": null,
+   "hareket": "saga_kay",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Mahalle içinde, çevrede yeni evlerle birlikte, huzurlu bir ortam.",
+   "baslik": "Mahalle İçi",
+   "yer": "Denizköy Mahallesi",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/5Cdc4umFCyEQ8wckMTxvJF/sandbox/SdoTwM23NwWo6C0O88EH93_1794415466491_na1fn_L2hvbWUvdWJ1bnR1L3ZvL291dC9zYWhuZS0y.mp3?Expires=1794588365&Signature=MEQCIESzhsTEWdpANcWjEcGnuoOylLT~K-9BKMYvO1w7v~6IAiB1aM~7U5bIcRhF9-BJh-EJs0kj4m0SB8cgq3jzDH4H-w__&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18145660090511146/1793984678941-xvbkuv.jpg",
+   "islemler": [
+    "pus_gider",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.032,
+     "orta": 0.11,
+     "alt": 0.107
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.371
+   }
+  },
+  {
+   "no": 3,
+   "tip": "foto",
+   "foto_no": 6,
+   "ikinci_foto_no": null,
+   "hareket": "saga_kay",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Asfalt yol cepheli arsa, elektrik hattı hemen yanında.",
+   "baslik": "Yol Cepheli",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/5Cdc4umFCyEQ8wckMTxvJF/sandbox/SdoTwM23NwWo6C0O88EH93_1794415466473_na1fn_L2hvbWUvdWJ1bnR1L3ZvL291dC9zYWhuZS0z.mp3?Expires=1794588365&Signature=MEUCIQCJJv6g-I~1ASRzbGpgDTK9s0Xo5E0fVAj8ynzZPGNbbQIgQvHMxd3ZoDKOxFPoDnIJPrBReGYWvK6AezuPxTR4h7o_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18145660090511146/1793984682986-5a28xx.jpg",
+   "islemler": [
+    "pus_gider",
+    "gurultu",
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.093,
+     "orta": 0.134,
+     "alt": 0.056
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.371
+   }
+  },
+  {
+   "no": 4,
+   "tip": "bilgi",
+   "foto_no": 5,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Denize yürüme mesafesinde, imarlı ve proje ruhsatı hazır.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "Denize yürüme mesafesi",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/5Cdc4umFCyEQ8wckMTxvJF/sandbox/SdoTwM23NwWo6C0O88EH93_1794415466480_na1fn_L2hvbWUvdWJ1bnR1L3ZvL291dC9zYWhuZS00.mp3?Expires=1794588365&Signature=MEQCIGsWBeURZwfzgeofhe~BcRIhbF7JYoznRw-XeHpqZRsgAiAqsPZCyAnvWLD1xg5Lh20fiLwhnCcTTUzW7q5BT3soDA__&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18145660090511146/1793984680655-adpr6a.jpg",
+   "islemler": [
+    "pus_gider"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.071,
+     "orta": 0.121,
+     "alt": 0.109
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.629
+   },
+   "konum_karti": true
+  },
+  {
+   "no": 5,
+   "tip": "fiyat",
+   "foto_no": 1,
+   "ikinci_foto_no": null,
+   "hareket": "uzaklas",
+   "kadraj": "kirp",
+   "gecis": "yumusak",
+   "soz": "Fiyat bir milyon sekiz yüz elli bin lira.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "1.850.000 TL",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/5Cdc4umFCyEQ8wckMTxvJF/sandbox/SdoTwM23NwWo6C0O88EH93_1794415468161_na1fn_L2hvbWUvdWJ1bnR1L3ZvL291dC9zYWhuZS01.mp3?Expires=1794588365&Signature=MEUCIQDYU-5iMEgY-5bF0c3aUZM~o-t3FJwBxNWCrLM9fOcA2QIgTTAVyEA4s6~tfMB2jMMmA2~~4BBZWxPB8oJeln972rw_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ig_18145660090511146/1793984673637-8ja87k.jpg",
+   "islemler": [
+    "pus_gider",
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.026,
+     "orta": 0.058,
+     "alt": 0.098
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.629
+   }
+  },
+  {
+   "tip": "kapanis",
+   "foto_no": null,
+   "soz": "Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+   "gecis": "yumusak",
+   "no": 6,
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/5Cdc4umFCyEQ8wckMTxvJF/sandbox/SdoTwM23NwWo6C0O88EH93_1794415468214_na1fn_L2hvbWUvdWJ1bnR1L3ZvL291dC9zYWhuZS02.mp3?Expires=1794588365&Signature=MEUCIQD4fvLoRLKg84TbE6gHaFfNuuBaWh6TIZmaG0M3ZRrKDwIgd9hc4wIdFcgEpywejp5kegpUb9HuhIjamegSRzpocwc_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "not": "",
+   "baslik": ""
+  }
+ ]
+}
