@@ -19,6 +19,15 @@ def sh(cmd, **kw):
     log("$", cmd if isinstance(cmd, str) else " ".join(cmd)[:200])
     subprocess.run(cmd, check=True, shell=isinstance(cmd, str), **kw)
 
+# 0) ÖN KONTROL: ilan bilgisinde soru varsa üretim başlamaz (hata baştan yakalanır)
+import on_kontrol
+ok = on_kontrol.ilan_denetle(ilan)
+json.dump(ok, open("on_kontrol.json", "w"), ensure_ascii=False, indent=1)
+for u in ok["uyarilar"]: log("UYARI:", u)
+if ok["sorular"] and not os.environ.get("ON_KONTROL_ATLA"):
+    for q in ok["sorular"]: log("SORU:", q)
+    raise SystemExit("ÖN KONTROL: ilan bilgisi netleşmeden video üretilmez")
+
 # 1) fotoğraflar (Yönetmen ilk 12'yi görür)
 os.makedirs("foto", exist_ok=True)
 fotolar = [u for u in ilan["images"] if isinstance(u, str) and u.lower().split("?")[0].rsplit(".", 1)[-1] in ("jpg", "jpeg", "png", "webp")][:12]
@@ -56,6 +65,11 @@ if not os.path.exists("yanit.json"):
     json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
 y = json.load(open("yanit.json"))
 plan = y["plan"]; n = len(plan["sahneler"])
+# 4b) ÖN KONTROL: plan ilanla tutarlı mı (render'dan önce)
+ph = on_kontrol.plan_denetle(ilan, plan, json.load(open("zeka.json")))
+if ph:
+    for q in ph: log("PLAN HATASI:", q)
+    if not os.environ.get("ON_KONTROL_ATLA"): raise SystemExit("ÖN KONTROL: plan hatalı, render yapılmadı")
 log("plan:", n, "sahne;", [s.get("tip") for s in plan["sahneler"]], "drone:", plan.get("drone"))
 
 # 5) sesler
