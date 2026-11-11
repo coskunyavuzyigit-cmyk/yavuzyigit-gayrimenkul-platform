@@ -6,7 +6,7 @@ import {
 import type { Listing } from '@/lib/supabase';
 import { listingSpecs, type SpecIcon } from '@/lib/listingSpecs';
 
-const ICONS: Record<SpecIcon, LucideIcon> = {
+export const ICONS: Record<SpecIcon, LucideIcon> = {
   rooms: BedDouble,
   bath: Bath,
   area: Ruler,

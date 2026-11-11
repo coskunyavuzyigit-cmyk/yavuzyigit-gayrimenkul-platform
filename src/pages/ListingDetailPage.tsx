@@ -42,7 +42,6 @@ import {
   listingWhatsAppMessage,
   hasValidCoordinates,
   normalizeZoningCoefficient,
-  CONTACT_PERSON,
 } from '@/lib/format';
 import type { Listing } from '@/lib/supabase';
 import ShareListingModal from '@/components/ShareListingModal';
@@ -351,7 +350,7 @@ export default function ListingDetailPage({ id }: { id: string }) {
       </div>
 
       {showAppt && <AppointmentModal listing={listing} whatsappPhone={waPhone} phoneDisplay={settings.phone_display} phoneTel={settings.phone_tel} onClose={() => setShowAppt(false)} />}
-      {showShareModal && <ShareListingModal listing={listing} brandName={CONTACT_PERSON} phoneDisplay={settings.phone_display} onClose={() => setShowShareModal(false)} />}
+      {showShareModal && <ShareListingModal listing={listing} onClose={() => setShowShareModal(false)} />}
     </div>
   );
 }

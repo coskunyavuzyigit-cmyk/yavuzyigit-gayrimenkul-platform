@@ -1,6 +1,6 @@
 import { optimizedImage, optimizedSrcSet } from '@/lib/img';
 import {
-  MapPin, Plane, Share2, Check, TrendingUp, Images, PlayCircle,
+  MapPin, Plane, Share2, TrendingUp, Images, PlayCircle,
   ArrowUpRight, Building2, Sparkles, Loader2,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -10,7 +10,7 @@ import {
   whatsappUrl, listingWhatsAppMessage, DEFAULT_WHATSAPP_PHONE,
 } from '@/lib/format';
 import { navigate, listingKey } from '@/lib/router';
-import { shareListing } from '@/lib/ogShare';
+import ShareListingModal from '@/components/ShareListingModal';
 import { useShowcaseImage } from '@/lib/showcaseImage';
 import { CATEGORY_LABELS } from '@/lib/mainSource';
 import SpecChips from '@/components/SpecChips';
@@ -44,7 +44,7 @@ function GeneratedCover({ listing }: { listing: Listing }) {
 }
 
 export default function ListingCard({ listing, onFlyTo, whatsappPhone }: ListingCardProps) {
-  const [shareState, setShareState] = useState<'idle' | 'copied' | 'shared' | 'failed'>('idle');
+  const [sharing, setSharing] = useState(false);
   const [imgError, setImgError] = useState(false);
 
   // Kapak: ana sitedeki ilan kartı gibi 3:4 dik fotoğraf. Fiyatlı paylaşım kartı (1200x630, yatay)
@@ -64,11 +64,9 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
   const openDetail = () => navigate({ name: 'listing', id: listingKey(listing) });
   const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
-  const handleShare = async (e: React.MouseEvent) => {
+  const handleShare = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const result = await shareListing(listing);
-    setShareState(result);
-    setTimeout(() => setShareState('idle'), 2600);
+    setSharing(true);
   };
 
   const iconBtn =
@@ -140,9 +138,7 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
             <Plane className="h-4 w-4" />
           </button>
           <button type="button" onClick={handleShare} className={iconBtn} aria-label="İlanı paylaş" title="Paylaş">
-            {shareState === 'copied' || shareState === 'shared'
-              ? <Check className="h-4 w-4 text-emerald-400" />
-              : <Share2 className="h-4 w-4" />}
+            <Share2 className="h-4 w-4" />
           </button>
         </div>
 
@@ -220,6 +216,7 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
           </a>
         </div>
       </div>
+      {sharing && <ShareListingModal listing={listing} onClose={() => setSharing(false)} />}
     </article>
   );
 }
