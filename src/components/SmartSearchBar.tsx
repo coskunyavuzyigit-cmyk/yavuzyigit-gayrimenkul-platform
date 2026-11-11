@@ -1,5 +1,5 @@
-import { useMemo, useState, useRef, useEffect } from 'react';
-import { Sparkles, Search, X, ArrowRight, MapPin, Waves, Building2, Wallet, Loader2 } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Sparkles, Search, X, ArrowRight, MapPin, Waves, Building2, Wallet } from 'lucide-react';
 import type { Listing } from '@/lib/supabase';
 import { formatTRY, formatM2 } from '@/lib/format';
 import { parseQuery, scoreListings, explainQuery, type ParsedQuery, type ScoredListing } from '@/lib/smartSearch';

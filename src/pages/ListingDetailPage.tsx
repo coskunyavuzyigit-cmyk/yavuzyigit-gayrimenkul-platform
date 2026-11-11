@@ -9,7 +9,6 @@ import {
   Calendar,
   MessageCircle,
   Download,
-  Phone,
   Maximize,
   Layers,
   Ruler,
@@ -111,7 +110,6 @@ export default function ListingDetailPage({ id }: { id: string }) {
   const waMessage = listingWhatsAppMessage(listing.title, listing.ada, listing.parsel);
   const waPhone = settings.whatsapp_phone;
 
-  const zoningPlain = describeZoningPlain(listing);
   const infraSummary = describeInfraSummary(listing);
   const distanceSummary = describeDistanceSummary(listing);
   const tapuStatus = listing.zoning_status ?? 'Belirtilmemiş';

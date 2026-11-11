@@ -1,0 +1,24 @@
+# Site kodu için güvenlik ağı: yalnızca pull request'lerde çalışır.
+# Hiçbir şey yayınlamaz, secret kullanmaz, video iş akışlarına dokunmaz.
+name: Kontrol (tip + derleme)
+on:
+  pull_request:
+    paths-ignore:
+      - "tools/**"
+      - "data/**"
+      - "**/*.md"
+permissions:
+  contents: read
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run build

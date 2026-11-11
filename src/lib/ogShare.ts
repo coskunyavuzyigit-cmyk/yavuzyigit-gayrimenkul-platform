@@ -46,7 +46,6 @@ export function buildShareText(listing: Listing): string {
 export async function shareListing(
   listing: Listing,
 ): Promise<'shared' | 'copied' | 'failed'> {
-  const ogUrl = buildOgPreviewUrl(listing);
   const text = buildShareText(listing);
   const shareUrl = buildListingAppUrl(listing);
 

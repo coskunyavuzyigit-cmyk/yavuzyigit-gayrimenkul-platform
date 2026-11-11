@@ -3,7 +3,6 @@
 // deterministik ofset üreterek parselin yaklaşık konumunu hesaplar.
 // Gerçek kadastral API (TAKBİS) anahtarı varsa onu kullanır; yoksa tahmini verir.
 
-import type { ParcelGeometry } from '@/lib/cesiumGoogle3DTiles';
 
 export interface ParcelLookupResult {
   latitude: number;
@@ -46,11 +45,6 @@ function hashOffset(ada: string, parsel: string): { dLat: number; dLng: number }
   return { dLat: r1 - 0.5, dLng: r2 - 0.5 };
 }
 
-// Meters per degree of latitude (~constant) and longitude (varies with lat).
-const METERS_PER_DEG_LAT = 111320;
-function metersPerDegLng(lat: number): number {
-  return METERS_PER_DEG_LAT * Math.cos((lat * Math.PI) / 180);
-}
 
 export function isValidDistrict(district: string): boolean {
   return district in DISTRICT_CENTERS;

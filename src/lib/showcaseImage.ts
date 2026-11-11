@@ -10,7 +10,7 @@
 
 import type { Listing } from '@/lib/supabase';
 import { formatTRY, formatM2, pricePerM2 } from '@/lib/format';
-import { INFRA_OPTIONS, INFRA_LABELS, type InfraKey } from '@/lib/descriptionParser';
+import { INFRA_OPTIONS, INFRA_LABELS } from '@/lib/descriptionParser';
 
 export type ShowcaseFormat = 'story916' | 'feed45' | 'link';
 

@@ -71,10 +71,10 @@ export default function MiniTestViewer({ listing, apiKey, height = '360px' }: Mi
         infoBox: false,
         selectionIndicator: false,
       });
-      // @ts-ignore Cesium runtime
+      // Cesium runtime
       viewer.scene.globe.enableLighting = true;
       try {
-        // @ts-ignore Cesium runtime
+        // Cesium runtime
         // Flat ellipsoid — no Ion terrain token required.
         viewer.terrainProvider = new Cesium.EllipsoidTerrainProvider();
       } catch { /* terrain optional */ }
@@ -136,8 +136,6 @@ export default function MiniTestViewer({ listing, apiKey, height = '360px' }: Mi
   useEffect(() => {
     if (status !== 'ready' || !viewerRef.current || !window.Cesium) return;
     const Cesium = window.Cesium;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const viewer: any = (window as any).__miniViewer ?? null;
     void Cesium;
     // Clear previous parcel
     parcelRef.current?.remove();
