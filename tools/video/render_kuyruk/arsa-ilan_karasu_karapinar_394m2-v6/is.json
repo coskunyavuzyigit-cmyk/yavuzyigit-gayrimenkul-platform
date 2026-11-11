@@ -1,0 +1,326 @@
+{
+ "ilan_id": "ilan_karasu_karapinar_394m2",
+ "ilan": {
+  "title": "Karasu Karapınar 394 m² Proje ve Ruhsatı Hazır Arsa",
+  "city": "Sakarya",
+  "region": "Karasu",
+  "neighborhood": "Karapınar",
+  "category": "arsa",
+  "alt_tur": null,
+  "konut": {},
+  "room_count": "",
+  "area_m2": 394,
+  "price": 1850000,
+  "sea_distance": "4 km",
+  "imar_status": "Projesi ve ruhsatı hazır"
+ },
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_karasu_karapinar_394m2/1794265072077-u6wsmg.jpg",
+ "parsel": {
+  "type": "Feature",
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      30.62341,
+      41.05175
+     ],
+     [
+      30.62359,
+      41.05172
+     ],
+     [
+      30.62376,
+      41.05169
+     ],
+     [
+      30.62388,
+      41.05238
+     ],
+     [
+      30.62384,
+      41.05239
+     ],
+     [
+      30.62356,
+      41.05245
+     ],
+     [
+      30.62353,
+      41.05246
+     ],
+     [
+      30.62341,
+      41.05175
+     ]
+    ]
+   ]
+  },
+  "properties": {}
+ },
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_karasu_karapinar_394m2/1794265075146-4t8sm5.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_karasu_karapinar_394m2/1794265072077-u6wsmg.jpg"
+ ],
+ "drone": null,
+ "uyarilar": [
+  "İlanda mevcut ev veya anahtar teslim ev seçeneği yok, render görseller kullanılmaz.",
+  "Gerçek arsa fotoğrafı yetersiz, bahçe fotoğrafı başka bir mülke ait olabilir.",
+  "Eksik çekim: Arsanın yerden, yol cephesinden güncel çekimi",
+  "Eksik çekim: Asfalt yol ve altyapı detay yakın planı",
+  "Eksik çekim: Elektrik-su altyapı göstergesi"
+ ],
+ "aciklama": "Projesi ve ruhsatı hazır, hemen inşaata başlayabileceğiniz arsa!\n📍 Karasu Karapınar Mahallesi\n📐 394 m², kat irtifaklı bağımsız tapu\n📄 Proje ve ruhsat hazır, konut imarlı\n🚗 Asfalt yola cephe, altyapı hazır\n🌊 Denize 4 km, Karasu merkeze 13 km\n💰 1.850.000 TL\n👇 Detaylar için yoruma ARSA yazın, size özel mesajla gönderelim!\nWhatsApp 📲 0532 627 61 94\n🌐 https://yavuzyigitgayrimenkul.com/ilanlar/karasu-karapinar-394-m2-proje-ruhsatli-arsa",
+ "hashtagler": [
+  "#karasu",
+  "#sakarya",
+  "#karapinar",
+  "#satılıkarsa",
+  "#ruhsatlarsa",
+  "#projehazir",
+  "#denizeyakın",
+  "#emlak",
+  "#gayrimenkul"
+ ],
+ "youtube_baslik": "Karasu Karapınar 394 m² Ruhsatlı Arsa | 1.850.000 TL",
+ "altyazi": true,
+ "hedef_sure_sn": 30,
+ "sure_gerekce": "",
+ "kalite": {
+  "puan": 7,
+  "gerekce": "Gerçek arsa fotoğrafı ve güçlü harita sahnesi var, avantajlar net aktarılıyor; ancak render görselleri kullanılamıyor, malzeme sınırlı."
+ },
+ "eksik_cekimler": [
+  "Arsanın yerden, yol cephesinden güncel çekimi",
+  "Asfalt yol ve altyapı detay yakın planı",
+  "Elektrik-su altyapı göstergesi"
+ ],
+ "yardimci_program_onerileri": [
+  "Mapbox GL JS (BSD) - 3B harita animasyonu ve parsel sınırı çizimi için",
+  "rembg (Apache 2.0) - Fotoğraflardaki istenmeyen yazı/afiş alanlarını temizlemek için"
+ ],
+ "sahneler": [
+  {
+   "no": 1,
+   "tip": "foto",
+   "foto_no": 4,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Ruhsatı hazır, hemen inşaata başlanabilir arsa.",
+   "baslik": "Ruhsat Hazır",
+   "yer": "",
+   "m2": "394",
+   "not": "Kat irtifaklı tapu",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/Gf6cmVNaHeeK6BSmq7jePq/sandbox/4LmSayPc2RATmr0Qhg37H2_1794416006340_na1fn_L2hvbWUvdWJ1bnR1L3R0cy9zZXNsZW5kaXJtZS9zYWhuZS0x.mp3?Expires=1794588835&Signature=MEUCIQD-IWSuPuhS7PWDhO3JnCpeMOw12oBBLDkDt1Y4l~PMKQIgCS-DIGdgLYoWri6X467a7Fceul9qAyJmgJQ9xbhXnZs_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_karasu_karapinar_394m2/1794265075146-4t8sm5.jpg",
+   "islemler": [
+    "gurultu",
+    "buyut",
+    "kontrast",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.361,
+     "orta": 0.247,
+     "alt": 0.202
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.328
+   }
+  },
+  {
+   "no": 2,
+   "tip": "harita",
+   "foto_no": 4,
+   "ikinci_foto_no": null,
+   "hareket": "uzaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Karasu Karapınar Mahallesi’nde, üç yüz doksan dört metrekare arsa.",
+   "baslik": "Karapınar",
+   "yer": "Karasu / Karapınar",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/Gf6cmVNaHeeK6BSmq7jePq/sandbox/4LmSayPc2RATmr0Qhg37H2_1794416006334_na1fn_L2hvbWUvdWJ1bnR1L3R0cy9zZXNsZW5kaXJtZS9zYWhuZS0y.mp3?Expires=1794588835&Signature=MEQCIG6GhGZZ3kogR65m8CICwBtoJp2N~5hElIIY1ZLwltQLAiAt9V8aJN5asUWi2C~G4orXDsuCnfmkyy4RLmm~wt1f2g__&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "harita_etiket": "Ana parsel"
+  },
+  {
+   "no": 3,
+   "tip": "bilgi",
+   "foto_no": 2,
+   "ikinci_foto_no": null,
+   "hareket": "saga_kay",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Asfalt yola cepheli, altyapısı hazır, düz zeminli arsa.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "Asfalt yol",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/Gf6cmVNaHeeK6BSmq7jePq/sandbox/4LmSayPc2RATmr0Qhg37H2_1794416006344_na1fn_L2hvbWUvdWJ1bnR1L3R0cy9zZXNsZW5kaXJtZS9zYWhuZS0z.mp3?Expires=1794588835&Signature=MEUCIQDvQR-X~OIpxrCorxhYAmpYBoN5Yze0d0i69P-Kk9henQIgaWnKtHnHl0n0wEtDu4260vb~CUPwlMSN7Wx149u6Ebs_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_karasu_karapinar_394m2/1794265072077-u6wsmg.jpg",
+   "islemler": [
+    "buyut",
+    "golge_ac",
+    "beyaz_dengesi",
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.025,
+     "orta": 0.131,
+     "alt": 0.125
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.5
+   }
+  },
+  {
+   "no": 4,
+   "tip": "bilgi",
+   "foto_no": 2,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Kat irtifaklı, bağımsız tapulu, konut imarlı.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "Konut imarlı",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/Gf6cmVNaHeeK6BSmq7jePq/sandbox/4LmSayPc2RATmr0Qhg37H2_1794416006352_na1fn_L2hvbWUvdWJ1bnR1L3R0cy9zZXNsZW5kaXJtZS9zYWhuZS00.mp3?Expires=1794588835&Signature=MEYCIQDjNYL647cvgRvTBR0zhFAYTUCqXHDHVynl7DBY3OQTWAIhANy1rAs~U6mW-jMxQerwKLDxTklTnN8ML1PQ~SBOXKQH&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_karasu_karapinar_394m2/1794265072077-u6wsmg.jpg",
+   "islemler": [
+    "buyut",
+    "golge_ac",
+    "beyaz_dengesi",
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.025,
+     "orta": 0.131,
+     "alt": 0.125
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.5
+   }
+  },
+  {
+   "no": 5,
+   "tip": "bilgi",
+   "foto_no": 2,
+   "ikinci_foto_no": null,
+   "hareket": "uzaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Denize dört, merkeze on üç kilometre mesafede.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "4 km",
+   "merkez": "Karasu merkeze 13 km",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/Gf6cmVNaHeeK6BSmq7jePq/sandbox/4LmSayPc2RATmr0Qhg37H2_1794416007192_na1fn_L2hvbWUvdWJ1bnR1L3R0cy9zZXNsZW5kaXJtZS9zYWhuZS01.mp3?Expires=1794588835&Signature=MEUCIC8rR-09vpS98Z2ZI73FPqNocbdU2ifYePLJc5gLylLWAiEAtF0PhNQX8b~i7MRrmlbUYJAYO4IS0E0LKCoGFViV~~Y_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_karasu_karapinar_394m2/1794265072077-u6wsmg.jpg",
+   "islemler": [
+    "buyut",
+    "golge_ac",
+    "beyaz_dengesi",
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.025,
+     "orta": 0.131,
+     "alt": 0.125
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.5
+   },
+   "konum_karti": true
+  },
+  {
+   "no": 6,
+   "tip": "fiyat",
+   "foto_no": 2,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "yumusak",
+   "soz": "Satış fiyatı bir milyon sekiz yüz elli bin lira.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "1.850.000 TL",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/Gf6cmVNaHeeK6BSmq7jePq/sandbox/4LmSayPc2RATmr0Qhg37H2_1794416007749_na1fn_L2hvbWUvdWJ1bnR1L3R0cy9zZXNsZW5kaXJtZS9zYWhuZS02.mp3?Expires=1794588835&Signature=MEUCIDFdUkqazjml7-dAPpBvi7RA4UZLOqYO1OA3Sh-UyhkGAiEAkX3skW1HIVANs7aSMj5s5VGuMjveFJQiibFIu9lYmZw_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_karasu_karapinar_394m2/1794265072077-u6wsmg.jpg",
+   "islemler": [
+    "buyut",
+    "golge_ac",
+    "beyaz_dengesi",
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.025,
+     "orta": 0.131,
+     "alt": 0.125
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.5
+   }
+  },
+  {
+   "tip": "kapanis",
+   "foto_no": null,
+   "soz": "Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+   "gecis": "yumusak",
+   "no": 7,
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/Gf6cmVNaHeeK6BSmq7jePq/sandbox/4LmSayPc2RATmr0Qhg37H2_1794416008112_na1fn_L2hvbWUvdWJ1bnR1L3R0cy9zZXNsZW5kaXJtZS9zYWhuZS03.mp3?Expires=1794588835&Signature=MEUCIQDofCoBApClFLDGUAQ7szruGbOzm5pnIVoZO84aqI425AIgcgVEwVps4w74LjHSxfvxqL2qtcRPE1CmAhtQ5LKZbt0_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "not": "",
+   "baslik": ""
+  }
+ ]
+}
