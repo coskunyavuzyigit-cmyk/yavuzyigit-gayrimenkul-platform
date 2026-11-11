@@ -1,0 +1,291 @@
+{
+ "ilan_id": "ilan_015",
+ "ilan": {
+  "title": "Kocaali Kadıköy 380 m² Proje Ruhsatlı Arsa",
+  "city": "Sakarya",
+  "region": "Kocaali",
+  "neighborhood": "Kadıköy",
+  "category": "arsa",
+  "alt_tur": null,
+  "konut": {},
+  "room_count": "",
+  "area_m2": 380,
+  "price": 2250000,
+  "sea_distance": "Denize yürüme mesafesinde",
+  "imar_status": "Mahalle içi imarlı, proje ruhsatı hazır"
+ },
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_015/1793955963980-rryngb.jpg",
+ "parsel": {
+  "type": "Feature",
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      30.91468,
+      41.05608
+     ],
+     [
+      30.91447,
+      41.05606
+     ],
+     [
+      30.91372,
+      41.05598
+     ],
+     [
+      30.91371,
+      41.05583
+     ],
+     [
+      30.91372,
+      41.05574
+     ],
+     [
+      30.91393,
+      41.05576
+     ],
+     [
+      30.9143,
+      41.05578
+     ],
+     [
+      30.91456,
+      41.05581
+     ],
+     [
+      30.9147,
+      41.05583
+     ],
+     [
+      30.91469,
+      41.05602
+     ],
+     [
+      30.91468,
+      41.05608
+     ]
+    ]
+   ]
+  },
+  "properties": {}
+ },
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_015/1793955963980-rryngb.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_015/1793955977095-svkc2j.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_015/1793955984046-6vl5q1.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_015/1793955981601-4bpxom.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_015/1793955968343-qg6juy.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_015/1793955979393-e9120s.jpg"
+ ],
+ "drone": null,
+ "uyarilar": [
+  "Eksik çekim: Parsel sınırlarını gösteren net çizimli harita veya uydu görüntüsü",
+  "Eksik çekim: Yol cephesinden yerden çekim",
+  "Eksik çekim: Elektrik direği ve su altyapısı yakın plan"
+ ],
+ "aciklama": "Proje ruhsatı hazır, hemen inşaata başlayabileceğiniz arsa! 380 m², kat irtifaklı bağımsız tapu, villa imarlı, elektrik ve su altyapısı hazır, denize yürüme mesafesi, 2.250.000 TL. Detaylar için yoruma ARSA yazın ya da hemen arayın. WhatsApp 0532 627 61 94 https://yavuzyigitgayrimenkul.com/ilanlar/kocaali-kadikoy-380-m-proje-ruhsatli-arsa-015",
+ "hashtagler": [
+  "#kocaali",
+  "#sakarya",
+  "#kadıköy",
+  "#satılıkarsa",
+  "#ruhsatlıarsa",
+  "#denizeyakın",
+  "#emlak",
+  "#gayrimenkul"
+ ],
+ "youtube_baslik": "Kocaali Kadıköy 380 m² Proje Ruhsatlı Arsa | 2.250.000 TL",
+ "altyazi": true,
+ "hedef_sure_sn": 30,
+ "sure_gerekce": "",
+ "kalite": {
+  "puan": 7,
+  "gerekce": "Gerçek ve geniş drone fotoğrafları mevcut, sınırlar net değil ama arsanın genel konumu ve yol cephesi iyi gösteriliyor. Harita sahnesi için net bir çizim yok, ancak uygun drone açılarıyla bu eksik kısmen telafi ediliyor. Görsellerde hafif pus ve gürültü var, ancak satışa engel değil."
+ },
+ "eksik_cekimler": [
+  "Parsel sınırlarını gösteren net çizimli harita veya uydu görüntüsü",
+  "Yol cephesinden yerden çekim",
+  "Elektrik direği ve su altyapısı yakın plan"
+ ],
+ "yardimci_program_onerileri": [
+  "Mapbox Static Images API (BSD-3) - harita sahnesi için uydu/parsel görseli otomatik çekme"
+ ],
+ "sahneler": [
+  {
+   "no": 1,
+   "tip": "foto",
+   "foto_no": 2,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Proje ruhsatı hazır, hemen inşaata başlayabileceğiniz arsa.",
+   "baslik": "Proje ruhsatlı arsa",
+   "yer": "",
+   "m2": "380",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/jdKrhqCspRnqHHEzzxX7nJ/sandbox/NcUHTIbFIx1BdfaVKIi8BW_1794416539004_na1fn_L2hvbWUvdWJ1bnR1L3NhaG5lLXNlc2xlbmRpcm1lL3NhaG5lLTE.mp3?Expires=1794589359&Signature=MEYCIQCSsxufSQ60G4v1sdwyaxze22rUxIeIFN4~TjJwHL0znQIhALPu25WPrAkN8gNOZ-AhiSEtiD0oDiiCIxXDxZ3CMHfd&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_015/1793955963980-rryngb.jpg",
+   "islemler": [
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.408,
+     "orta": 0.549,
+     "alt": 0.302
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.617
+   }
+  },
+  {
+   "no": 2,
+   "tip": "harita",
+   "foto_no": 3,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Kat irtifaklı bağımsız tapulu, villa imarlı üç yüz seksen metrekare arsa.",
+   "baslik": "Kat irtifaklı tapu",
+   "yer": "Kocaali / Kadıköy",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/jdKrhqCspRnqHHEzzxX7nJ/sandbox/NcUHTIbFIx1BdfaVKIi8BW_1794416538994_na1fn_L2hvbWUvdWJ1bnR1L3NhaG5lLXNlc2xlbmRpcm1lL3NhaG5lLTI.mp3?Expires=1794589359&Signature=MEUCIQCfJBk9M3JRtHN1JU0ZJPo0k5XcECMogrAWifGOVedwaAIgLXnR3OG~Rw4LBbri5VP5WC0SNvCrlQ7xHWqGuwyiZPw_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "harita_etiket": "Ana parsel"
+  },
+  {
+   "no": 3,
+   "tip": "foto",
+   "foto_no": 7,
+   "ikinci_foto_no": null,
+   "hareket": "saga_kay",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Asfalt yol cepheli, elektrik ve su altyapısı hazır.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "Yol cepheli",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/jdKrhqCspRnqHHEzzxX7nJ/sandbox/NcUHTIbFIx1BdfaVKIi8BW_1794416539013_na1fn_L2hvbWUvdWJ1bnR1L3NhaG5lLXNlc2xlbmRpcm1lL3NhaG5lLTM.mp3?Expires=1794589359&Signature=MEUCIAiD1ogIbOPGaI8EDbfgGGKer-zYM1ZN~DX4ImBTjlgbAiEAiNQFlA4Np718Hc89HEqFb5X2QM8Wkjh0IUqoqjNhjYM_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_015/1793955977095-svkc2j.jpg",
+   "islemler": [
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.486,
+     "orta": 0.514,
+     "alt": 0.325
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.656
+   }
+  },
+  {
+   "no": 4,
+   "tip": "bilgi",
+   "foto_no": 10,
+   "ikinci_foto_no": null,
+   "hareket": "uzaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Denize yürüme mesafesinde, Kocaali merkeze dokuz kilometre.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "yürüme mesafesi",
+   "merkez": "Kocaali merkeze 9 km",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/jdKrhqCspRnqHHEzzxX7nJ/sandbox/NcUHTIbFIx1BdfaVKIi8BW_1794416539018_na1fn_L2hvbWUvdWJ1bnR1L3NhaG5lLXNlc2xlbmRpcm1lL3NhaG5lLTQ.mp3?Expires=1794589359&Signature=MEUCICOfOV5r9TIOFdefxXJCStKE2RlwEWwhRgaV3u9bprLIAiEAuYYH3BGjzmT0us0rprJq2ZIaEp2SNLW2sTM1P81D8-Q_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_015/1793955984046-6vl5q1.jpg",
+   "islemler": [
+    "gurultu",
+    "kontrast",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.239,
+     "orta": 0.271,
+     "alt": 0.38
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.844
+   },
+   "konum_karti": true
+  },
+  {
+   "no": 5,
+   "tip": "fiyat",
+   "foto_no": 9,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "yumusak",
+   "soz": "Fiyatı iki milyon iki yüz elli bin lira.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "2.250.000 TL",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/jdKrhqCspRnqHHEzzxX7nJ/sandbox/NcUHTIbFIx1BdfaVKIi8BW_1794416540145_na1fn_L2hvbWUvdWJ1bnR1L3NhaG5lLXNlc2xlbmRpcm1lL3NhaG5lLTU.mp3?Expires=1794589359&Signature=MEUCIGS9Bz~ApfFiv4K-l6Sc-km3SSlZWqwng2foXcQ2eazkAiEAihY04cpViK5mlz4sNundzDawjp0Kn5eAKBCPqWZhGM0_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_015/1793955981601-4bpxom.jpg",
+   "islemler": [
+    "gurultu",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.333,
+     "orta": 0.471,
+     "alt": 0.46
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.156
+   }
+  },
+  {
+   "tip": "kapanis",
+   "foto_no": null,
+   "soz": "Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+   "gecis": "yumusak",
+   "no": 6,
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/jdKrhqCspRnqHHEzzxX7nJ/sandbox/NcUHTIbFIx1BdfaVKIi8BW_1794416540373_na1fn_L2hvbWUvdWJ1bnR1L3NhaG5lLXNlc2xlbmRpcm1lL3NhaG5lLTY.mp3?Expires=1794589359&Signature=MEYCIQD53j2sm79K1POvmIGWrAZRIpRjo66LvYDlyxUy7HAl2QIhAJh1IAq49wPurtofJTGUwKGetxL4wr3nqgjCKy7IxUyd&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "not": "",
+   "baslik": ""
+  }
+ ]
+}
