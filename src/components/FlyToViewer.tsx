@@ -144,25 +144,25 @@ export default function FlyToViewer({ listing, pois = DEFAULT_POIS, className = 
         infoBox: false,
         selectionIndicator: false,
       });
-      // @ts-ignore Cesium runtime API — real-time solar positioning + dynamic shadows
+      // Cesium runtime API — real-time solar positioning + dynamic shadows
       viewer.scene.globe.enableLighting = true;
-      // @ts-ignore Cesium runtime API — terrain depth testing so buildings/trees occlude correctly
+      // Cesium runtime API — terrain depth testing so buildings/trees occlude correctly
       viewer.scene.globe.depthTestAgainstTerrain = true;
 
       // Photorealistic atmosphere & fog for realistic horizon rendering.
       try {
-        // @ts-ignore Cesium runtime API
+        // Cesium runtime API
         viewer.scene.skyAtmosphere.show = true;
-        // @ts-ignore Cesium runtime API — boost atmospheric scattering intensity
+        // Cesium runtime API — boost atmospheric scattering intensity
         viewer.scene.skyAtmosphere.hueShift = -0.4;
         viewer.scene.skyAtmosphere.saturationShift = 0.1;
         viewer.scene.skyAtmosphere.brightnessShift = -0.1;
       } catch { /* skyAtmosphere optional */ }
       try {
-        // @ts-ignore Cesium runtime API — enable fog for depth perception at horizon
+        // Cesium runtime API — enable fog for depth perception at horizon
         viewer.scene.fog.enabled = true;
         viewer.scene.fog.density = 2.0e-4;
-        // @ts-ignore Cesium runtime API — blend fog with screen space error for soft transition
+        // Cesium runtime API — blend fog with screen space error for soft transition
         viewer.scene.fog.screenSpaceErrorFactor = 2.0;
       } catch { /* fog optional */ }
       try {
@@ -258,8 +258,7 @@ export default function FlyToViewer({ listing, pois = DEFAULT_POIS, className = 
           };
           orbitState.tick = tick;
           // Drive the orbit from the Cesium clock so it syncs with rendering.
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const removeFn = viewer.clock.onTick.addEventListener((_clock: any) => tick());
+          const removeFn = viewer.clock.onTick.addEventListener(() => tick());
           // Store cleanup on the state object so cancelFlight can unhook it.
           orbitState.cleanup = () => {
             orbitState.active = false;
@@ -439,7 +438,7 @@ export default function FlyToViewer({ listing, pois = DEFAULT_POIS, className = 
     viewer.cancelFlight();
     setFlightState('flying');
 
-    const { orbitAlt, maxDim } = parcelCameraParams();
+    const { orbitAlt } = parcelCameraParams();
     const center = parcelCenter();
 
     // Stage 1 — region view: ~3km up, shows district + surroundings + roads.
@@ -720,7 +719,6 @@ function escapeHtml(str: string): string {
 function buildOsm(listing: Listing): string {
   // Include ada/parsel in the marker label so the 2D fallback still
   // identifies the parcel even without 3D rendering.
-  const label = encodeURIComponent(`${listing.district} • Ada ${listing.ada ?? '-'} / Parsel ${listing.parsel ?? '-'}`);
   return `https://www.openstreetmap.org/export/embed.html?bbox=${listing.longitude - 0.008},${listing.latitude - 0.008},${listing.longitude + 0.008},${listing.latitude + 0.008}&layer=satellite&marker=${listing.latitude},${listing.longitude}`;
 }
 

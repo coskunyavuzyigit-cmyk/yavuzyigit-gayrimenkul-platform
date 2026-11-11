@@ -225,9 +225,6 @@ function AdminDashboard({ onSignOut }: { onSignOut: () => void }) {
     () => listings.map((l) => ({ listing: l, health: computeListingHealth(l) })),
     [listings],
   );
-  const avgHealth = healthData.length
-    ? Math.round(healthData.reduce((a, h) => a + h.health.score, 0) / healthData.length)
-    : 0;
   const draftCount = listings.filter((l) => l.status === 'draft').length;
   const publishedCount = listings.filter((l) => l.status === 'published').length;
   const verifiedCount = listings.filter((l) => l.status === 'published' && l.is_verified).length;

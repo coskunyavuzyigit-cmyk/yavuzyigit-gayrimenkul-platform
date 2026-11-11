@@ -79,7 +79,7 @@ export default function VideosPage() {
 function Kart({ v, ses }: { v: Video; ses: boolean }) {
   const ref = useRef<HTMLVideoElement>(null);
   const [acik, setAcik] = useState(false);
-  const [bilgi, setBilgi] = useState<string | null>(null);
+  const [bilgi] = useState<string | null>(null);
   useEffect(() => {
     const el = ref.current; if (!el) return;
     const g = new IntersectionObserver(([e]) => {

@@ -118,9 +118,9 @@ export default function GlobeMap({
         infoBox: false,
         selectionIndicator: false,
       });
-      // @ts-ignore Cesium runtime API theming
+      // Cesium runtime API theming
       viewer.scene.globe.enableLighting = true;
-      // @ts-ignore Cesium runtime API
+      // Cesium runtime API
       viewer.scene.skyAtmosphere.show = true;
       try {
         // Flat ellipsoid — no Ion terrain token required.

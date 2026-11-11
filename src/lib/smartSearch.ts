@@ -32,26 +32,6 @@ const WORD_TO_NUM: Record<string, number> = {
   altı: 6, alti: 6, yedi: 7, sekiz: 8, dokuz: 9, on: 10,
 };
 
-function parseTurkishNumber(text: string): number | null {
-  const cleaned = text.toLowerCase().trim();
-  // "2 milyon" / "2.5 milyon" / "2,5m"
-  const mMatch = cleaned.match(/(\d+(?:[.,]\d+)?)\s*(m|milyon|mn)/);
-  if (mMatch) return parseFloat(mMatch[1].replace(',', '.')) * 1_000_000;
-  // "500 bin"
-  const binMatch = cleaned.match(/(\d+(?:[.,]\d+)?)\s*bin/);
-  if (binMatch) return parseFloat(binMatch[1].replace(',', '.')) * 1_000;
-  // plain number
-  const plain = cleaned.replace(/[^\d]/g, '');
-  if (plain) return parseInt(plain, 10);
-  return null;
-}
-
-function parseArea(text: string): number | null {
-  const m2Match = text.match(/(\d+(?:[.,]\d+)?)\s*(m2|m²|metrekare|metre kare)/i);
-  if (m2Match) return parseFloat(m2Match[1].replace(',', '.'));
-  return null;
-}
-
 export function parseQuery(input: string): ParsedQuery {
   const raw = normalizeTurkishText(input);
   const result: ParsedQuery = {
