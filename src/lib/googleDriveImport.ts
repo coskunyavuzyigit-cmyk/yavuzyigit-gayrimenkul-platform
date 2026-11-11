@@ -2,6 +2,9 @@ import { supabase } from '@/lib/supabase';
 // Google Drive'dan dosya seçmek için Google Identity Services + Picker kullanır.
 // Yönetim panelinden çağrılır. OAuth istemci kimliği Sistem Ayarları'ndan alınır.
 
+// Google Identity Services / Picker resmî tip paketi olmadan çalışma anında yüklenir;
+// bu yüzden global nesneler bilinçli olarak tipsiz bırakılır.
+/* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
   interface Window {
     google?: any;
@@ -9,6 +12,11 @@ declare global {
     tokenClient?: any;
   }
 }
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+interface GoogleTokenResponse { access_token?: string }
+interface GoogleError { message?: string }
+interface PickerResult { action: string; docs?: { id?: string; name?: string }[] }
 
 export interface PickedDriveFile {
   fileId: string;
@@ -72,11 +80,11 @@ function requestAccessToken(clientId: string): Promise<string> {
     const client = window.google.accounts.oauth2.initTokenClient({
       client_id: clientId,
       scope: PICKER_SCOPE,
-      callback: (resp: any) => {
+      callback: (resp: GoogleTokenResponse) => {
         if (resp?.access_token) resolve(resp.access_token);
         else reject(new Error("Google erişim belirteci alınamadı."));
       },
-      error_callback: (err: any) =>
+      error_callback: (err: GoogleError) =>
         reject(new Error(err?.message ?? "Google izni reddedildi.")),
     });
     client.requestAccessToken();
@@ -96,7 +104,7 @@ function openPicker(token: string, appId: string): Promise<{ id: string; name: s
       .addView(docsView)
       .addView(window.google.picker.ViewId.FOLDERS)
       .setTitle("Google Drive'dan arşiv seçin (ZIP, klasör, CSV/Excel veya HTML)")
-      .setCallback((data: any) => {
+      .setCallback((data: PickerResult) => {
         if (data.action === window.google.picker.Action.PICKED) {
           const doc = data.docs?.[0];
           if (doc?.id) resolve({ id: doc.id, name: doc.name ?? "arsiv" });
