@@ -6,14 +6,14 @@ import {
 import { useState } from 'react';
 import type { Listing } from '@/lib/supabase';
 import {
-  formatTRY, formatNumber, pricePerM2, hasValidCoordinates, normalizeZoningCoefficient,
+  formatTRY, formatNumber, pricePerM2, hasValidCoordinates,
   whatsappUrl, listingWhatsAppMessage, DEFAULT_WHATSAPP_PHONE,
 } from '@/lib/format';
-import { INFRA_LABELS, type InfraKey } from '@/lib/descriptionParser';
 import { navigate, listingKey } from '@/lib/router';
 import { shareListing } from '@/lib/ogShare';
 import { useShowcaseImage } from '@/lib/showcaseImage';
 import { CATEGORY_LABELS } from '@/lib/mainSource';
+import SpecChips from '@/components/SpecChips';
 
 interface ListingCardProps {
   listing: Listing;
@@ -22,18 +22,6 @@ interface ListingCardProps {
 }
 
 const NEW_LISTING_DAYS = 14;
-
-// Short labels for the chips on the card; full names stay on the detail page.
-const INFRA_SHORT: Partial<Record<InfraKey, string>> = {
-  electricity: 'Elektrik',
-  water: 'Su',
-  road: 'Yolu Açık',
-  gas: 'Doğalgaz',
-  sewerage: 'Kanalizasyon',
-  single_parcel: 'Tek Tapu',
-  soil_study: 'Zemin Etüdü',
-  fenced: 'Çitli',
-};
 
 function zoningLabel(l: Listing): string {
   const z = (l.zoning_status ?? '').trim();
@@ -47,26 +35,6 @@ function zoningLabel(l: Listing): string {
   return z.length > 14 ? `${z.slice(0, 13)}…` : z;
 }
 
-function featureChips(l: Listing): string[] {
-  const chips: string[] = [];
-  const kaks = normalizeZoningCoefficient(l.kaks_emsal);
-  if (kaks) chips.push(`Emsal ${formatNumber(kaks, 2)}`);
-  const kat = (l.gabari ?? '').match(/(\d+)\s*kat/i);
-  if (kat) chips.push(`${kat[1]} Kat İzni`);
-  const infra = l.infrastructure ?? {};
-  (Object.keys(INFRA_SHORT) as InfraKey[]).forEach((k) => {
-    if (infra[k]) chips.push(INFRA_SHORT[k] ?? INFRA_LABELS[k]);
-  });
-  // Extra details from the main site's listings.
-  if (l.sea_view) chips.unshift('Deniz Manzaralı');
-  const sea = (l.sea_distance ?? '').trim();
-  if (sea && !/^(yok|-)$/i.test(sea)) chips.unshift(`Denize ${sea.replace(/\s+/g, ' ').replace(/kilometre/i, 'km').replace(/metre/i, 'm')}`);
-  for (const b of l.badges ?? []) {
-    const label = b.charAt(0).toLocaleUpperCase('tr') + b.slice(1);
-    if (!chips.some((c) => c.toLocaleLowerCase('tr') === label.toLocaleLowerCase('tr'))) chips.push(label);
-  }
-  return chips;
-}
 
 function isNew(createdAt: string): boolean {
   const t = Date.parse(createdAt);
@@ -100,9 +68,7 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
   const roi = listing.estimated_roi_percentage != null && listing.estimated_roi_percentage > 0
     ? listing.estimated_roi_percentage : null;
   const canFly = hasValidCoordinates(listing.latitude, listing.longitude);
-  const chips = featureChips(listing);
-  const shownChips = chips.slice(0, 3);
-  const extraChips = chips.length - shownChips.length;
+  const isHome = listing.category === 'ev' || listing.category === 'isyeri';
   const location = [listing.district, listing.neighborhood].filter(Boolean).join(' · ');
   const adaParsel = listing.ada || listing.parsel ? `${listing.ada ?? '–'} / ${listing.parsel ?? '–'}` : '–';
 
@@ -238,8 +204,8 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
           {listing.title}
         </h3>
 
-        {/* key facts */}
-        <dl className="mt-2.5 grid grid-cols-3 divide-x divide-white/[0.06] rounded-xl border border-white/[0.06] bg-white/[0.025]">
+        {/* key facts (land); homes show the same details as spec chips below */}
+        {!isHome && <dl className="mt-2.5 grid grid-cols-3 divide-x divide-white/[0.06] rounded-xl border border-white/[0.06] bg-white/[0.025]">
           <div className="px-2.5 py-1.5">
             <dt className="flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-slate-500">
               <Ruler className="h-3 w-3" /> Alan
@@ -260,20 +226,9 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
             </dt>
             <dd className="truncate text-sm font-bold text-white">{adaParsel}</dd>
           </div>
-        </dl>
+        </dl>}
 
-        {shownChips.length > 0 && (
-          <ul className="mt-2 flex flex-wrap gap-1">
-            {shownChips.map((c) => (
-              <li key={c} className="inline-flex items-center gap-1 rounded-full bg-slate-800/70 px-2 py-0.5 text-[11px] font-medium text-slate-300">
-                <Check className="h-3 w-3 text-amber-400" /> {c}
-              </li>
-            ))}
-            {extraChips > 0 && (
-              <li className="rounded-full bg-slate-800/70 px-2 py-0.5 text-[11px] font-medium text-slate-400">+{extraChips}</li>
-            )}
-          </ul>
-        )}
+        <SpecChips listing={listing} max={8} rows={2} skip={isHome ? [] : ['area']} className="mt-2" />
 
         {/* actions */}
         <div className="mt-auto flex items-center gap-2 pt-3">

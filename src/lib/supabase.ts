@@ -60,6 +60,15 @@ export interface Listing {
   badges?: string[];
   sea_distance?: string | null;
   sea_view?: boolean;
+  // Structured home / land details entered in the main site's panel (for spec chips).
+  alt_tur?: string | null;
+  konut?: Record<string, unknown> | null;
+  arsa?: Record<string, unknown> | null;
+  room_count?: string | null;
+  floor_info?: string | null;
+  heating?: string | null;
+  building_age?: string | null;
+  tapu_status?: string | null;
   reserved?: boolean;
   slug?: string | null;
   offer_type?: string | null;
