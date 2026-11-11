@@ -14,7 +14,7 @@ import {
   Smartphone,
 } from 'lucide-react';
 import type { Listing } from '@/lib/supabase';
-import { buildListingAppUrl, buildOgPreviewUrl, buildShareText } from '@/lib/ogShare';
+import { buildOgPreviewUrl, buildShareText, buildShortShareUrl } from '@/lib/ogShare';
 import {
   generateShowcaseImage,
   SHOWCASE_FORMATS,
@@ -46,7 +46,7 @@ export default function ShareListingModal({
   const [shareError, setShareError] = useState('');
   const previewCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
-  const shareUrl = buildListingAppUrl(listing);
+  const shareUrl = buildShortShareUrl(listing, 'cihaz');
   const shareText = buildShareText(listing);
   const ogUrl = buildOgPreviewUrl(listing);
   const settings: ShowcaseSettings = { brandName, phoneDisplay };
@@ -196,7 +196,7 @@ export default function ShareListingModal({
   const currentPreview = previews[selectedFormat];
 
   // WhatsApp Status share — opens WhatsApp with pre-filled text
-  const whatsappStatusUrl = `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${shareUrl}`)}`;
+  const whatsappStatusUrl = `https://wa.me/?text=${encodeURIComponent(`${shareText}\n${buildShortShareUrl(listing, 'whatsapp')}`)}`;
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/85 p-3 backdrop-blur-sm sm:p-4" onClick={onClose}>

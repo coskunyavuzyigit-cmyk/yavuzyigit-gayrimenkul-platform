@@ -23,15 +23,24 @@ export function buildListingAppUrl(listing: Listing): string {
   return origin ? `${origin}/ilan/${key}` : `/ilan/${key}`;
 }
 
+// Short share link (/i/<kod>, see api/kisa.ts): one line in WhatsApp; it
+// redirects to /ilan/<slug>, whose photo preview card the crawler reads.
+// <kod> = end of the listing id, same rule as the main site's shortKey.
+export function buildShortShareUrl(listing: Listing, kanal = 'cihaz'): string {
+  if (typeof window === 'undefined') return '';
+  const tail = String(listing.id).split('_').pop() ?? String(listing.id);
+  const kod = tail.length > 6 ? tail.slice(-6) : tail;
+  return `${publicSiteOrigin()}/i/${encodeURIComponent(kod)}?k=${kanal}`;
+}
+
 // Builds the share text used with the native Web Share API.
 // This is what appears in the share sheet's text field — it includes
 // the OG preview URL so platforms that don't crawl OG tags still show
 // a link, and platforms that DO crawl will show the rich preview.
+// Kept short (title · price): photo, m² and place are already on the preview card.
 export function buildShareText(listing: Listing): string {
   const title = listing.title || 'İlan';
-  const price = formatTRY(listing.price);
-  const location = `${listing.district} / ${listing.neighborhood}`;
-  return `${title} — ${location} • ${price}`;
+  return Number(listing.price) > 0 ? `${title} · ${formatTRY(listing.price)}` : title;
 }
 
 // Shares a listing via the native device share sheet with the OG preview URL,
@@ -41,7 +50,7 @@ export async function shareListing(
   listing: Listing,
 ): Promise<'shared' | 'copied' | 'failed'> {
   const text = buildShareText(listing);
-  const shareUrl = buildListingAppUrl(listing);
+  const shareUrl = buildShortShareUrl(listing, 'cihaz');
 
   // Try the native Web Share API first (mobile + supported desktop browsers).
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {

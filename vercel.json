@@ -22,6 +22,10 @@
       "destination": "/api/ilan?slug=:slug"
     },
     {
+      "source": "/i/:kod",
+      "destination": "/api/kisa?kod=:kod"
+    },
+    {
       "source": "/videolar",
       "has": [{ "type": "query", "key": "v" }],
       "destination": "/api/video"
