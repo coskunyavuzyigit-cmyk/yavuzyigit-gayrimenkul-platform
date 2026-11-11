@@ -1,0 +1,289 @@
+{
+ "ilan_id": "kocaali-yali-5-1-tripleks-villa-334926",
+ "ilan": {
+  "title": "Kocaali Yalı 5+1 Tripleks Villa",
+  "city": "Sakarya",
+  "region": "Kocaali",
+  "neighborhood": "Yalı",
+  "category": "ev",
+  "alt_tur": "villa",
+  "konut": {
+   "oda": "5+1",
+   "site": false,
+   "bahce": true,
+   "banyo": 3,
+   "havuz": "yok",
+   "iskan": true,
+   "balkon": 2,
+   "esyali": false,
+   "isinma": "Kombi (doğalgaz)",
+   "net_m2": 150,
+   "brut_m2": 180,
+   "manzara": "deniz",
+   "otopark": "yok",
+   "bina_yasi": 5,
+   "tapu_turu": "Kat mülkiyeti",
+   "kat_sayisi": 3,
+   "ozellikler": [
+    "tripleks"
+   ],
+   "deniz_mesafe": "200 m",
+   "krediye_uygun": true
+  },
+  "room_count": "5+1",
+  "area_m2": 180,
+  "price": 5200000,
+  "sea_distance": "200 metre",
+  "imar_status": "İsganlı"
+ },
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-yali-5-1-tripleks-villa-334926/1793744540729-uslirr.jpg",
+ "parsel": null,
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-yali-5-1-tripleks-villa-334926/1793744540729-uslirr.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-yali-5-1-tripleks-villa-334926/1793744550184-ip7two.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-yali-5-1-tripleks-villa-334926/1793744542879-p2hodr.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-yali-5-1-tripleks-villa-334926/1793744545916-ksjoj2.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-yali-5-1-tripleks-villa-334926/1793744551478-qk9s83.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-yali-5-1-tripleks-villa-334926/1793744548851-o6ftx8.jpg"
+ ],
+ "drone": null,
+ "uyarilar": [
+  "Eksik çekim: Balkon ve teras geniş açı çekimi",
+  "Eksik çekim: Mutfaktan detaylı çekim",
+  "Eksik çekim: Dış cephede daha geniş açı",
+  "Eksik çekim: Gün ışığında tüm banyolar"
+ ],
+ "aciklama": "Denize sadece 200 metre, iskanlı ve kat mülkiyetli tripleks villa!\n📍 Kocaali Yalı\n📐 180 m² brüt, 5+1 oda, 3 katlı\n📄 İskanlı, kat mülkiyetli\n🏠 Bahçeli, kombi doğalgazlı, 5 yıllık\n🌊 Denize 200 metre\n💰 5.200.000 TL\n👇 Detaylar için yoruma EV yazın, size özel mesajla gönderelim!\nWhatsApp 📲 0532 627 61 94\n🌐 https://yavuzyigitgayrimenkul.com/ilanlar/kocaali-yali-5-1-tripleks-villa-334926",
+ "hashtagler": [
+  "#kocaali",
+  "#sakarya",
+  "#yalı",
+  "#satılıkvilla",
+  "#denizeyakın",
+  "#iskanlı",
+  "#katmülkiyeti",
+  "#emlak",
+  "#gayrimenkul"
+ ],
+ "youtube_baslik": "Kocaali Yalı 5+1 Tripleks Villa | Denize 200 m | 5.200.000 TL",
+ "altyazi": true,
+ "hedef_sure_sn": 30,
+ "sure_gerekce": "Avantajların tamamı ve yaşam alanları 30 saniyede net aktarılabiliyor, gereksiz tekrar ve dolgu ifadeler çıkarıldı.",
+ "kalite": {
+  "puan": 7,
+  "gerekce": "Dış cephe ve iç mekanlar net, avantajlar güçlü; ancak salon ve mutfak için tek kare, balkon ve teras çekimi eksik, genel estetik ortalama."
+ },
+ "eksik_cekimler": [
+  "Balkon ve teras geniş açı çekimi",
+  "Mutfaktan detaylı çekim",
+  "Dış cephede daha geniş açı",
+  "Gün ışığında tüm banyolar"
+ ],
+ "yardimci_program_onerileri": [
+  "PySceneDetect (BSD-3) - oda geçişlerini otomatik tespit ve kesme",
+  "rembg (Apache-2.0) - dış cephede gökyüzü iyileştirmesi için arka plan temizleme"
+ ],
+ "sahneler": [
+  {
+   "no": 1,
+   "tip": "bilgi",
+   "foto_no": 1,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Denize iki yüz metre, üç katlı villa.",
+   "baslik": "Denize Yakın",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "200 metre",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Dış cephe",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/HkyQa7LMCNePPJbNSbZcgT/sandbox/FyQ4QlERvdCIrikQ1Q4swU_1794417261515_na1fn_L2hvbWUvdWJ1bnR1L3NhaG5lLXNlc2xlbmRpcm1lL3NhaG5lLTE.mp3?Expires=1794590084&Signature=MEUCIQDUED9F4k-G2TrqbwDGJ3ZoixXtQ8yzI9I8Qza-uL3E~AIgdCnrGJlUNN3v4Qrdti-t4m-Hr-j6n8zRN7ustbdAdGc_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-yali-5-1-tripleks-villa-334926/1793744540729-uslirr.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.112,
+     "orta": 0.296,
+     "alt": 0.392
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.211
+   },
+   "konum_karti": true
+  },
+  {
+   "no": 2,
+   "tip": "foto",
+   "foto_no": 7,
+   "ikinci_foto_no": null,
+   "hareket": "saga_kay",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Bahçenizde huzurlu vakit geçirin.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Bahçe",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/HkyQa7LMCNePPJbNSbZcgT/sandbox/FyQ4QlERvdCIrikQ1Q4swU_1794417261511_na1fn_L2hvbWUvdWJ1bnR1L3NhaG5lLXNlc2xlbmRpcm1lL3NhaG5lLTI.mp3?Expires=1794590084&Signature=MEQCICUOHY7rch2Sj~TsDFZHeAXLBmpzbCJF-blI4O~FZjs6AiB7q9VPb2kiIA0WnuzX9tfMHQwIL1gaiPlORK-OxaC-4A__&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-yali-5-1-tripleks-villa-334926/1793744550184-ip7two.jpg",
+   "islemler": [
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.455,
+     "orta": 0.51,
+     "alt": 0.519
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.383
+   }
+  },
+  {
+   "no": 3,
+   "tip": "foto",
+   "foto_no": 2,
+   "ikinci_foto_no": 4,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Aydınlık geniş yatak odaları.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Yatak odası",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/HkyQa7LMCNePPJbNSbZcgT/sandbox/FyQ4QlERvdCIrikQ1Q4swU_1794417261502_na1fn_L2hvbWUvdWJ1bnR1L3NhaG5lLXNlc2xlbmRpcm1lL3NhaG5lLTM.mp3?Expires=1794590084&Signature=MEYCIQCYjlwo14tHZN1zbXu~j2K1k8pTd-bsEJcjALM6nhaRdwIhANyTk9B8hKo6CKTFmCLviahWFLxojA~7iOB77D3eExWo&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-yali-5-1-tripleks-villa-334926/1793744542879-p2hodr.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "netlestir",
+    "canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.077,
+     "orta": 0.096,
+     "alt": 0.136
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.789
+   },
+   "foto2": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-yali-5-1-tripleks-villa-334926/1793744545916-ksjoj2.jpg",
+   "oda2": "yatak odası",
+   "islemler2": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "kontrast",
+    "canli",
+    "son_dokunus"
+   ],
+   "yerlesim2": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.207,
+     "orta": 0.234,
+     "alt": 0.077
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.211
+   },
+   "kadraj2": "kirp"
+  },
+  {
+   "no": 4,
+   "tip": "bilgi",
+   "foto_no": 8,
+   "ikinci_foto_no": null,
+   "hareket": "uzaklas",
+   "kadraj": "kirp",
+   "gecis": "yumusak",
+   "soz": "Beş artı bir, yüz seksen metrekare, iskanlı.",
+   "baslik": "",
+   "yer": "",
+   "m2": "180",
+   "not": "",
+   "imar": "İskanlı",
+   "deniz": "200 m",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Banyo",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/HkyQa7LMCNePPJbNSbZcgT/sandbox/FyQ4QlERvdCIrikQ1Q4swU_1794417261508_na1fn_L2hvbWUvdWJ1bnR1L3NhaG5lLXNlc2xlbmRpcm1lL3NhaG5lLTQ.mp3?Expires=1794590084&Signature=MEYCIQDTbJNAhXlaOwlzTjcsdwA0NoVKDjzRm~s39yEpR-agrgIhAKI81GMosfjyOe4wIvRqkq~Ohqzdo9Wjkv5g~PUpHBbL&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-yali-5-1-tripleks-villa-334926/1793744551478-qk9s83.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.177,
+     "orta": 0.179,
+     "alt": 0.203
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.516
+   }
+  },
+  {
+   "no": 5,
+   "tip": "fiyat",
+   "foto_no": 1,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "yumusak",
+   "soz": "Beş milyon iki yüz bin lira.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "5.200.000 TL",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/HkyQa7LMCNePPJbNSbZcgT/sandbox/FyQ4QlERvdCIrikQ1Q4swU_1794417263058_na1fn_L2hvbWUvdWJ1bnR1L3NhaG5lLXNlc2xlbmRpcm1lL3NhaG5lLTU.mp3?Expires=1794590084&Signature=MEUCIQC0-gOdsvYgg9m9rNp~~9H9WDTzyJp~Zgmu1bEMwqFhUQIgU2tuTvizFPJAX34PMilFS24hznuiojV~wgNqxmNxOmM_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-yali-5-1-tripleks-villa-334926/1793744540729-uslirr.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ]
+  },
+  {
+   "tip": "kapanis",
+   "foto_no": null,
+   "soz": "Detaylar için yoruma EV yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+   "gecis": "yumusak",
+   "no": 6,
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/HkyQa7LMCNePPJbNSbZcgT/sandbox/FyQ4QlERvdCIrikQ1Q4swU_1794417263068_na1fn_L2hvbWUvdWJ1bnR1L3NhaG5lLXNlc2xlbmRpcm1lL3NhaG5lLTY.mp3?Expires=1794590084&Signature=MEQCIEkMHQFL8yryzLyNd74oHeye7gSSdx2l7PC~TkHP2wzDAiBz1wiFmdmRoJDP8ndCIXw7i3IUOuJgW6MXsOp1EJ1cDg__&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "not": "",
+   "baslik": ""
+  }
+ ]
+}
