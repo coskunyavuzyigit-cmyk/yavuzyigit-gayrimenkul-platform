@@ -26,7 +26,7 @@ if (haritalar.length > 1) {
 // 2) kapanış en sonda ve sabit metin
 sahneler.push({ tip: 'kapanis', foto_no: null, soz: KAPANIS, gecis: 'yumusak' });
 // 3) alan normalleştirme: hareket/geçiş değerleri, m² sadece rakam, aynı foto tekrar etmesin
-const HAREKET = ['yaklas', 'uzaklas', 'saga_kay', 'sola_kay'], GECIS = ['kesme', 'yumusak', 'kaydirma'];
+const HAREKET = ['yaklas', 'uzaklas', 'saga_kay', 'sola_kay', 'yukari_kalk', 'asagi_in'], GECIS = ['kesme', 'yumusak', 'kaydirma'];
 const kullanilan = new Set();
 sahneler.forEach((s, i) => {
   s.no = i + 1;

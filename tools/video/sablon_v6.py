@@ -31,8 +31,15 @@ W, H, FPS = v4.W, v4.H, v4.FPS
 kolay, kolay_geri, font = v4.kolay, v4.kolay_geri, v4.font
 BEYAZ, SARI = (255, 255, 255), (255, 232, 0)
 GECIS, PAY, HARITA_MIN = 0.30, 0.30, 6.0
-HAREKET = {"yaklas": 0, "uzaklas": 1, "saga_kay": 2, "sola_kay": 3}   # yönetmenin kamera hareketi kararı
-KARSI = {0: 1, 1: 0, 2: 3, 3: 2}                                    # ikinci açıda ters hareket (ritim)
+HAREKET = {"yaklas": 0, "uzaklas": 1, "saga_kay": 2, "sola_kay": 3,   # yönetmenin kamera hareketi kararı
+           "yukari_kalk": 4, "asagi_in": 5}                            # vinç: alttan manzaraya / manzaradan araziye
+KARSI = {0: 1, 1: 0, 2: 3, 3: 2, 4: 5, 5: 4}                        # ikinci açıda ters hareket (ritim)
+# DAR AÇI ÖNLEME (Coşkun Bey: "açılar çok daralıyor"): Ken Burns payı 1.22 -> 1.10, yakınlaşma %16 -> %7.
+# Yatay arsa fotoğrafında 9:16 kırpma alanın %40'ından azını gösterecekse (Google AutoFlip mantığı:
+# gerekli içerik kadraja sığmıyorsa daha az agresif stratejiye geç) kadraj otomatik "acilim" olur.
+KIRP_PAY = 1.10
+ZOOM_V6 = 0.07
+MIN_GORUNEN = 0.40
 KAPAK_SN = 0.8          # kural: her video kapakla açılır (il/ilçe, mahalle, m², fiyat)
 MODELLER = os.environ.get("MODEL_KLASORU", os.path.join(BURADA, "modeller"))
 
@@ -95,6 +102,8 @@ def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp"):
     im = ImageOps.exif_transpose(Image.open(yol)).convert("RGB")
     if not islenmis: im = canli_filtre(im)
     bw, bh = int(W * 1.22), int(H * 1.22)
+    if kadraj == "acilim" and im.width > im.height * 1.05:
+        return acilim_hazirla(im, merkez_x)
     if kadraj in ("tam", "panorama") and im.width > im.height * 1.05:
         if kadraj == "panorama":
             ph = int(H * 1.06)
@@ -120,7 +129,71 @@ def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp"):
         rgb = foto_mod.genis_aci(rgb)
         im = Image.fromarray(rgb)
     odak = merkez_x if merkez_x is not None else foto_mod.akilli_odak(rgb)
-    return ImageOps.fit(im, (bw, bh), Image.LANCZOS, centering=(odak, 0.5))
+    return ImageOps.fit(im, (int(W * KIRP_PAY), int(H * KIRP_PAY)), Image.LANCZOS, centering=(odak, 0.5))
+
+
+def gorunen_oran(im):
+    """9:16 kırpma (geniş açı sonrası) fotoğrafın genişliğinin ne kadarını gösterir? (0-1)"""
+    if im.width <= im.height * 1.05: return 1.0
+    k = foto_mod.genis_aci(np.asarray(im.convert("RGB").resize((max(1, im.width // 4), max(1, im.height // 4))))).shape[0] / max(1, im.height // 4)
+    return min(1.0, im.height * k * 9 / 16 / im.width) / KIRP_PAY
+
+
+def acilim_hazirla(im, merkez_x=None):
+    """AÇILIM (sinematik reveal): sahne fotoğrafın TAMAMIYLA (bulanık zemin üstünde kart) başlar, kamera kartın
+    içine dalar ve tam ekran dikey kadrajda biter. İzleyici önce bütün araziyi, sonra yakın planı görür;
+    hiçbir şey uydurulmaz, açı daralmadan önce bağlam verilmiş olur. Yüksek çözünürlükte hazırlanır (bulanıklaşmasın)."""
+    if im.width > 3600: im = im.resize((3600, int(im.height * 3600 / im.width)), Image.LANCZOS)
+    pay = 0.035
+    bw = int(im.width / (1 - 2 * pay)); bh = int(bw * H / W)
+    kucuk = ImageOps.fit(im, (W // 3, H // 3), Image.LANCZOS).filter(ImageFilter.GaussianBlur(13))
+    arka = Image.blend(kucuk, Image.new("RGB", kucuk.size, (8, 12, 20)), 0.38).resize((bw, bh), Image.BILINEAR)
+    x, y = (bw - im.width) // 2, int(bh * 0.60 - im.height / 2)
+    golge = Image.new("L", (bw // 4, bh // 4), 0)
+    ImageDraw.Draw(golge).rounded_rectangle([(x + 6) // 4, (y + 14) // 4, (x + im.width + 6) // 4, (y + im.height + 14) // 4], 8, fill=150)
+    golge = golge.filter(ImageFilter.GaussianBlur(4)).resize((bw, bh), Image.BILINEAR)
+    arka = Image.composite(Image.new("RGB", (bw, bh), (0, 0, 0)), arka, golge)
+    maske = Image.new("L", im.size, 0); ImageDraw.Draw(maske).rounded_rectangle([0, 0, im.width - 1, im.height - 1], int(28 * bw / (W * 1.22)), fill=255)
+    arka.paste(im, (x, y), maske)
+    odak = merkez_x if merkez_x is not None else foto_mod.akilli_odak(np.asarray(im))
+    gh = im.height * 0.985; gw = gh * W / H
+    cx = x + min(max(odak * im.width, gw / 2), im.width - gw / 2)
+    arka.info["kadraj"] = "acilim"; arka.info["bitis"] = (cx - gw / 2, y + im.height / 2 - gh / 2, gw, gh)
+    return arka
+
+
+def acilim_kamera(im, t, sure_, yon):
+    """Bütün kareden (kart) tam ekran dikey kadraja logaritmik yakınlaşma; sonra çok hafif devam (canlı kalsın)."""
+    bw, bh = im.size
+    x1, y1, w1, h1 = im.info["bitis"]
+    a = min(1.0, t / max(sure_ * 0.72, 0.01)); p = v4.kolay(a)
+    w = math.exp(math.log(bw) + (math.log(w1) - math.log(bw)) * p); h = w * H / W
+    cx = bw / 2 + (x1 + w1 / 2 - bw / 2) * p; cy = bh / 2 + (y1 + h1 / 2 - bh / 2) * p
+    if a >= 1.0:                                 # tutuş: %3 itme (yukarı kalk/aşağı in ise hafif dikey süzülme)
+        q = (t - sure_ * 0.72) / max(sure_ * 0.28, 0.01)
+        w *= 1 - 0.03 * q; h = w * H / W
+        if yon in (4, 5): cy += (-1 if yon == 4 else 1) * (h1 - h) / 2 * q
+    w = min(w, bw); h = min(h, bh)
+    x0 = max(0.0, min(cx - w / 2, bw - w)); y0 = max(0.0, min(cy - h / 2, bh - h))
+    return im.resize((W, H), Image.BILINEAR, box=(x0, y0, x0 + w, y0 + h))
+
+
+def ken_burns_v6(im, t, sure_, yon):
+    """Ken Burns (derinlik haritası yoksa): yakınlaşma sınırlı (dar açı önleme) + vinç hareketleri."""
+    if yon not in (4, 5) and ZOOM_V6 >= 0.16: return v4.ken_burns(im, t, sure_, yon)
+    bw, bh = im.size
+    p = v4.kolay(t / max(sure_, 0.01)) * 0.85 + (t / max(sure_, 0.01)) * 0.15
+    if yon == 0:   z = 1.0 + ZOOM_V6 * p; cx, cy = 0.5, 0.48
+    elif yon == 1: z = 1.0 + ZOOM_V6 * (1 - p); cx, cy = 0.5, 0.52
+    elif yon == 2: z = 1.04; cx, cy = 0.40 + 0.20 * p, 0.5
+    elif yon == 3: z = 1.04; cx, cy = 0.60 - 0.20 * p, 0.5
+    elif yon == 4: z = 1.08; cx, cy = 0.5, 0.64 - 0.28 * p
+    else:          z = 1.08; cx, cy = 0.5, 0.36 + 0.28 * p
+    gw, gh = min(bw / z, bw), min(bh / z, bh)
+    if gw / gh > W / H: gw = gh * W / H
+    else: gh = gw * H / W
+    x0 = max(0, min(bw - gw, cx * bw - gw / 2)); y0 = max(0, min(bh - gh, cy * bh - gh / 2))
+    return im.resize((W, H), Image.BILINEAR, box=(x0, y0, x0 + gw, y0 + gh))
 
 
 def panorama_kamera(im, t, sure_, yon):
@@ -192,7 +265,8 @@ def main():
 
     # --- 2) fotoğraflar: indir + plan işlemleri ---
     onb = {}
-    def hazir_foto(url, islemler, merkez_x=None, kadraj="kirp"):
+    konut_ilan = bool(ilan.get("alt_tur")) or ilan.get("category") in ("ev", "arsa-ev")
+    def hazir_foto(url, islemler, merkez_x=None, kadraj="kirp", oda_var=False):
         anahtar = (url, tuple(islemler or []), kadraj)
         if anahtar in onb: return onb[anahtar]
         ham = v4.indir(url, os.path.join(tmp, f"f{len(onb)}.jpg"))
@@ -223,11 +297,18 @@ def main():
             print("fotoğraf iyileştirme:", os.path.basename(url), islem, "->", kazanan, puanlar)
             yol = os.path.join(tmp, f"e{len(onb)}.jpg")
             secenek[kazanan].save(yol, quality=93)
+        if kadraj == "kirp" and islemler is not None and not konut_ilan and not oda_var:
+            try:
+                g_ = gorunen_oran(ImageOps.exif_transpose(Image.open(yol)))
+                if g_ < MIN_GORUNEN:
+                    print(f"dar açı önleme: {os.path.basename(url)} kırpmada %{g_ * 100:.0f} görünür -> açılım"); kadraj = "acilim"
+            except Exception as e:
+                print("görünür oran ölçülemedi:", e)
         onb[anahtar] = foto_hazirla_v6(yol, islenmis=bool(islem), merkez_x=merkez_x, kadraj=kadraj)
         return onb[anahtar]
     for s in sahneler:
-        if s.get("foto"): s["_im"] = hazir_foto(s["foto"], s.get("islemler"), (s.get("yerlesim") or {}).get("kirpma_merkez_x"), s.get("kadraj") or "kirp")
-        if s.get("foto2"): s["_im2"] = hazir_foto(s["foto2"], s.get("islemler2"), (s.get("yerlesim2") or {}).get("kirpma_merkez_x"), s.get("kadraj2") or s.get("kadraj") or "kirp")
+        if s.get("foto"): s["_im"] = hazir_foto(s["foto"], s.get("islemler"), (s.get("yerlesim") or {}).get("kirpma_merkez_x"), s.get("kadraj") or "kirp", bool(s.get("oda")))
+        if s.get("foto2"): s["_im2"] = hazir_foto(s["foto2"], s.get("islemler2"), (s.get("yerlesim2") or {}).get("kirpma_merkez_x"), s.get("kadraj2") or s.get("kadraj") or "kirp", bool(s.get("oda")))
     # derinlikli kamera hareketi (Depth Anything V2 Small): her sahne fotoğrafı için bir kez derinlik haritası
     derinlikler = {}
     if not os.environ.get("DERINLIK_KAPALI"):
@@ -244,8 +325,12 @@ def main():
     def kamera(im_, yt_, sure_, yon_):
         if im_.info.get("kadraj") == "panorama":
             return panorama_kamera(im_, yt_, sure_, yon_)
+        if im_.info.get("kadraj") == "acilim":
+            return acilim_kamera(im_, yt_, sure_, yon_)
+        if im_.info.get("kadraj") == "tam" and yon_ not in (0, 1):   # kart kenardan taşmasın: tam kadrajda yalnız yavaş itme/çekme
+            yon_ = 0 if yon_ in (2, 4) else 1
         d_ = derinlikler.get(id(im_))
-        return derinlik_mod.paralaks_kare(im_, d_, yt_, sure_, yon_) if d_ is not None else v4.ken_burns(im_, yt_, sure_, yon_)
+        return derinlik_mod.paralaks_kare(im_, d_, yt_, sure_, yon_, zoom=ZOOM_V6) if d_ is not None else ken_burns_v6(im_, yt_, sure_, yon_)
     galeri = [hazir_foto(u, None) for u in (job.get("galeri") or [])[:6]]
     if not galeri: galeri = [s["_im"] for s in sahneler if s.get("_im") is not None][:6]
     # kapak (zorunlu kural): en estetik gerçek fotoğraf üstüne il/ilçe, mahalle, m², fiyat
@@ -411,11 +496,12 @@ def main():
         s = sahneler[i]
         bas_b, not_b = bantlar(s, yt)
         s["_not_y"] = BANT_Y[not_b] if s.get("baslik") else BANT_Y[bas_b]
-        if s.get("_im") is not None and s["_im"].info.get("kadraj") == "tam":
-            s["_not_y"] = int(H * 0.45)          # "tam" kadrajda yazı fotoğrafın üstünü örtmesin (imar rozeti üstte, m² altında)
+        tam_ = s.get("_im") is not None and s["_im"].info.get("kadraj") == "tam"
+        if tam_:                                 # "tam" kadrajda yazılar fotoğraf kartının ÜSTÜNDEKİ bulanık bantta, üst üste binmeden:
+            s["_not_y"] = int(H * 0.33)          # başlık %16 · m² %27 · not %33 (kart ~%45'ten başlar)
         kare = _sahne_karesi(i, yt)
         if s.get("baslik") and s["tip"] != "kapanis":
-            if s["tip"] != "harita": y0_baslik[0] = BANT_Y[bas_b]
+            if s["tip"] != "harita": y0_baslik[0] = int(H * 0.16) if tam_ else BANT_Y[bas_b]
             else:                               # haritada başlık parselin ve "Ana parsel"/m² etiketinin altına ya da üstüne
                 py = harita_konum[min(len(harita_konum) - 1, int(yt * FPS))][1] if harita_konum else H * 0.5
                 y0_baslik[0] = int(H * 0.30) if bas_b == "ust" else int(min(H * 0.63, max(H * 0.57, py + 290)))
