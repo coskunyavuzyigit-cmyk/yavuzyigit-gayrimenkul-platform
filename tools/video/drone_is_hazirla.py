@@ -24,6 +24,14 @@ def main():
     g = json.load(open(girdi))
     b = dict(g.get("bilgi") or {})
     is_id = g.get("is_id") or ("drone-" + str(g.get("id") or int(time.time())))
+    # MÜLK TÜRÜ (Coşkun Bey: "üzerinde ev varsa satılan ev demektir, arsa değil"): tür seçilmemiş ama başlık/notlar
+    # üzerinde ev olduğunu söylüyorsa müstakil ev sayılır (kapanış "EV", kapak ve söz evi anlatır). "Ev yapılabilir" arsa kalır.
+    if not b.get("alt_tur"):
+        metin = f"{b.get('baslik') or ''} {b.get('notlar') or ''}"
+        ev = re.search(r"(arsa\s+i[çc]inde|bah[çc]eli|m[üu]stakil|tek\s+katl[ıi]|dubleks|tripleks|k[öo]y)\s+(\S+\s+){0,2}ev\b|\bevi?\s+(ve|ile)\s+(arsa|bah[çc]e)|\bvilla\b", metin, re.I)
+        if ev and not re.search(r"ev\s+yap|ev\s+in[şs]a|yap[ıi]labilir", ev.group(0), re.I):
+            b["alt_tur"] = "villa" if re.search(r"villa", metin, re.I) else "mustakil_ev"
+            log("mülk türü: başlık/notlarda ev geçiyor ->", b["alt_tur"])
     # 1) video
     if not os.path.exists("kaynak.mp4"):
         log("video indiriliyor")

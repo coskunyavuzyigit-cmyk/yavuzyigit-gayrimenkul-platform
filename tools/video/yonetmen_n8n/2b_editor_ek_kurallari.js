@@ -1,0 +1,8 @@
+// Editör istemine eklenen kesin kontrol: söz kalitesi ve mülk türü (ana Yönetmen ve Drone Yönetmen ortak)
+const j = $input.first().json;
+const EK = "24) SÖZ KALİTESİ VE MÜLK TÜRÜ (kesin kural): (a) Üzerinde ev olan ilanda \"arsa\", \"evli arsa\", \"bahçeli evli arsa\", \"bu arsa\" geçiyorsa düzelt: \"X metrekare arsa içinde müstakil ev\" / \"bahçeli müstakil ev\"; kapanış \"yoruma EV yazın\", hashtag #satılıkev/#müstakilev, başlık \"… Müstakil Ev\". Ev bilgisi yoksa ev m² uydurma. Evsiz yere \"ev\" denmişse düzelt. (b) Görüntüde olmayan iddia var mı: \"sınırları işaretli\", \"sınırlar önünüzde\", \"sınırlar net görünüyor\" gibi sözleri ÇIKAR (sınır yalnız harita sahnesinde görünür). \"Önünüzde\" yalnız ekranda açıkça görünen somut şey için. (c) Bilgi taşımayan dolgu (\"özgür yaşam\", \"huzurlu yaşam\", \"ferah ortam\", \"net şekilde önünüzde\", \"hayalinizdeki\", \"eşsiz\", içi boş \"fırsat\") varsa somut bir bilgiyle (m², imar, ruhsat, mesafe, yol, fiyat) değiştir. (d) Cümleler doğal, kısa ve doğru Türkçe mi? Garip birleşimleri düzelt. (e) İmar arsaya aittir (\"arsada yüzde kırk imar\"). (f) UYDURMA: tapu (\"tapusu hazır\"), ruhsat, imar, altyapı, yol, oda/kat, mesafe gibi her bilgi BİLGİ'de ya da notlarda birebir var mı? Yoksa ÇIKAR. Notlardaki somut bilgiler (ev m², kat) kullanılmamışsa ekle.";
+const govde = JSON.parse(JSON.stringify(j.govde));
+const s = String(govde.messages[0].content);
+const i = s.lastIndexOf('Sadece JSON');
+govde.messages[0].content = i >= 0 ? s.slice(0, i) + EK + '\n' + s.slice(i) : s + '\n' + EK;
+return [{ json: Object.assign({}, j, { govde }) }];

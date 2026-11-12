@@ -1,8 +1,8 @@
-// Drone videosu olan ilanlarda Yönetmen'e ek kurallar (Sinematik Drone). Video karesi yoksa istem aynen geçer.
+// Her Yönetmen isteminin sonuna eklenen kesin kurallar: söz kalitesi + mülk türü (her ilan); drone kuralları (drone videosu varsa)
 const j = $input.first().json;
 const g = $('Yönetmen İsteği').first().json.body || {};
-if (!(g.video_kareleri || []).length) return [{ json: j }];
-const EK = [
+const KURAL = "SÖZ KALİTESİ VE MÜLK TÜRÜ (marka sahibinin talimatı — kesin kural, diğer kuralların önüne geçer):\n- MÜLK TÜRÜ: Arsanın üzerinde ev varsa satılan şey EVDİR (arsasıyla birlikte), \"arsa\" değildir. Böyle ilanlarda \"arsa\", \"bahçeli evli arsa\", \"evli arsa\", \"bu arsa\" deme; \"X metrekare arsa içinde müstakil ev\", \"bahçeli müstakil ev\" ya da ev metrekaresi biliniyorsa \"X metrekare arsa içinde Y metrekare müstakil ev\" de. Kapanış \"yoruma EV yazın\", hashtag #satılıkev / #müstakilev, başlık ve youtube_baslik \"… Müstakil Ev\". Ev bilgisi (ev m², oda, kat, yaş) varsa söyle; yoksa uydurma. Üzerinde ev olmayan yer \"arsa\" (imarlıysa) ya da \"tarla / bahçe\"dir; ev yapılabilecek arsaya \"ev\" deme (\"ev yapılabilir\" de).\n- GÖRÜNTÜ İDDİASI YOK: görüntüde gerçekten görünmeyen bir şeyi görünüyormuş gibi söyleme. Drone videosunda ve fotoğraflarda parsel sınırı ÇİZİLİ DEĞİLDİR: \"sınırları işaretli\", \"sınırlar önünüzde\", \"arsanın sınırları net görünüyor\", \"parsel burada\" gibi sözler YASAK. Sınır yalnız harita sahnesinde kırmızı çizgiyle görünür; orada \"haritada parsel sınırları\" denebilir. \"Önünüzde…\" kalıbını yalnız ekranda açıkça görünen somut bir şey için kullan (deniz, yol, ev, bahçe, havuz).\n- BOŞ SÖZ YOK: her cümle somut bir bilgi taşır (m², imar oranı, ruhsat, tapu türü, fiyat, konum, denize/merkeze mesafe, yol, ev özelliği) ya da ekranda açıkça görünen bir özelliği adlandırır. \"özgür yaşam\", \"huzurlu yaşam\", \"ferah ortam\", \"net şekilde önünüzde\", \"hayalinizdeki\", \"eşsiz\", \"kaçırılmayacak\", içi boş \"fırsat\" gibi bilgi taşımayan dolgu ifadeleri kullanma.\n- DOĞAL TÜRKÇE: emlakçının müşteriye konuştuğu gibi kısa, doğru ve anlaşılır cümleler kur; çeviri kokan ya da garip birleşimler kurma (\"evli arsa\", \"imar hakkıyla özgürlük\", \"dört yüz metrekarede özgür yaşam\" gibi).\n- İMAR arsaya aittir: evli ilanda \"arsada yüzde kırk imar\" gibi söyle; imar oranını evin özelliği gibi anlatma.\n- UYDURMA BİLGİ YOK: tapu (\"tapusu hazır\", \"müstakil tapulu\"), ruhsat, imar, altyapı (elektrik/su), yol, oda/kat/yaş, deniz/merkez mesafesi gibi bilgiler YALNIZ BİLGİ alanlarında ya da notlarda yazıyorsa söylenir; yazmıyorsa söyleme. Notlarda yazan somut bilgileri (ev metrekaresi, kat sayısı, öne çıkanlar) mutlaka kullan.";
+const DRONE = [
   '',
   'DRONE VİDEOSU KURALLARI (bu ilanda gerçek drone videosu var; video_bilgisi.saniye_puanlari her saniye için "tur" = ölçülen hareket türü: yukselme, alcalma, ileri, geri, donus (yörünge), saga, sola, sabit; ayrıca sarsinti, ufuk_egim, sicaklik):',
   '- KAHRAMAN: açılış için en güçlü görüntü drone videosundaysa (yükselerek manzarayı açan, geri çekilerek arsayı ortaya çıkaran ya da tepeden inen bölüm) kanca bir DRONE sahnesidir; fotoğraf değil. kahraman_foto_no yerine drone.baslangic_sn/bitis_sn bu bölümü gösterir.',
@@ -13,5 +13,5 @@ const EK = [
   '- DAR AÇI YOK: geniş arazi gösteren drone bölümünü kirp yerine acilim ya da tam ile ver.'
 ].join('\n');
 const govde = JSON.parse(JSON.stringify(j.govde));
-govde.messages[0].content = String(govde.messages[0].content) + '\n' + EK;
+govde.messages[0].content = String(govde.messages[0].content) + '\n\n' + KURAL + ((g.video_kareleri || []).length ? '\n' + DRONE : '');
 return [{ json: Object.assign({}, j, { govde }) }];
