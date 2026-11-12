@@ -94,7 +94,9 @@ def sahne_denetle(yol, soz):
 
 def sorunlu_mu(r):
     """Gerçek eksik: harf benzerliği düşük ya da senaryodan en az 2 kelime duyulmamış."""
-    return r["benzerlik"] < 0.80 or len(r.get("agir_eksik", r["eksik"])) >= 2 or len(r["eksik"]) >= 4
+    # Hiçbir kelime eksik değilse benzerlik sınırı esnek (0.70): Whisper'ın yazım farkı tek başına hata sayılmaz
+    sinir = 0.70 if not r["eksik"] else 0.80
+    return r["benzerlik"] < sinir or len(r.get("agir_eksik", r["eksik"])) >= 2 or len(r["eksik"]) >= 4
 
 
 def main():
