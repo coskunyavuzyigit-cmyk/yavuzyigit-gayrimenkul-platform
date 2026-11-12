@@ -54,18 +54,25 @@ jobs:
         run: |
           sudo apt-get update -y -qq
           sudo apt-get install -y -qq ffmpeg
-          pip install -q pillow numpy edge-tts
-      - name: Sesler (ücretsiz Edge sesi; Manus kullanılmaz)
+          pip install -q pillow numpy
+      - if: steps.is.outputs.var == '1'
+        name: Ses önbelleği (aynı cümle bir daha Manus'a gitmez)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ses_manus
+          key: ses-manus-${{ github.run_id }}-${{ github.job }}-${{ strategy.job-index }}
+          restore-keys: ses-manus-
+      - name: Sesler (Manus, önbellekli)
         if: steps.is.outputs.var == '1'
         run: |
           python3 - <<'PY'
           import json, os, sys
-          sys.path.insert(0, "tools/video"); import ses_edge
+          sys.path.insert(0, "tools/video"); import ses_manus
           p = os.environ["RUNNER_TEMP"] + "/is.json"; j = json.load(open(p))
           eksik = [s for s in j.get("sahneler", []) if not s.get("ses")]
           if eksik:
               d = os.environ["RUNNER_TEMP"] + "/sesler"; os.makedirs(d, exist_ok=True)
-              ses = ses_edge.sesle(eksik, d)
+              ses = ses_manus.sesle(eksik, d, j.get("is_id") or "gunluk")
               for s in j["sahneler"]:
                   if not s.get("ses"): s["ses"] = os.path.join(d, ses[int(s["no"])])
               json.dump(j, open(p, "w"), ensure_ascii=False)

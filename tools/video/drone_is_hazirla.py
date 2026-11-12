@@ -57,10 +57,10 @@ def main():
         json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
     y = json.load(open("yanit.json")); plan = y["plan"]; n = len(plan["sahneler"])
     for s in plan["sahneler"]: log(s["no"], s["tip"], s.get("video_bolum"), s.get("kadraj"), s.get("hiz"), "|", s["soz"])
-    # 5) sesler: ücretsiz Edge sesi (ses_edge.py); aynı söz bir daha üretilmez. Manus kullanılmaz (kredi harcamaz).
+    # 5) sesler: Manus, önbellekli (ses_manus.py): daha önce seslendirilmiş cümle bir daha Manus'a gitmez.
     if not os.path.exists("ses.json"):
-        import ses_edge
-        ses = ses_edge.sesle(plan["sahneler"], ".")
+        import ses_manus
+        ses = ses_manus.sesle(plan["sahneler"], ".", is_id)
         ses = {k: os.path.abspath(v) for k, v in ses.items()}
         if len(ses) < n: raise SystemExit("sesler eksik")
         json.dump(ses, open("ses.json", "w"))

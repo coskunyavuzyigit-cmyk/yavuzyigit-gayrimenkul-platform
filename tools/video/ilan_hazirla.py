@@ -78,10 +78,10 @@ if ph:
     if not os.environ.get("ON_KONTROL_ATLA"): raise SystemExit("ÖN KONTROL: plan hatalı, render yapılmadı")
 log("plan:", n, "sahne;", [s.get("tip") for s in plan["sahneler"]], "drone:", plan.get("drone"))
 
-# 5) sesler: ücretsiz Edge sesi (ses_edge.py); aynı söz bir daha üretilmez. Manus kullanılmaz (kredi harcamaz).
+# 5) sesler: Manus, önbellekli (ses_manus.py): daha önce seslendirilmiş cümle bir daha Manus'a gitmez.
 if not os.path.exists("ses.json"):
-    import ses_edge
-    ses = ses_edge.sesle(plan["sahneler"], ".")
+    import ses_manus
+    ses = ses_manus.sesle(plan["sahneler"], ".", ilan["id"])
     if len(ses) < n: raise SystemExit("sesler eksik")
     json.dump(ses, open("ses.json", "w"))
 

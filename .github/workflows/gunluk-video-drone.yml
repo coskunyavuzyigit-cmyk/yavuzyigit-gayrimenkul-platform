@@ -56,7 +56,7 @@ jobs:
           echo "/tmp/ff/bin" >> "$GITHUB_PATH"; export PATH="/tmp/ff/bin:$PATH"
           ffmpeg -version | head -1
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -q "transformers<5" faster-whisper opencv-python-headless pillow numpy edge-tts
+          pip install -q "transformers<5" faster-whisper opencv-python-headless pillow numpy
           cd tools/video/harita && npm install --no-audit --no-fund -q
           npx playwright install chromium >/dev/null || npx playwright install chromium
           npx playwright install-deps chromium >/dev/null 2>&1 || echo "install-deps atlandı"
@@ -66,6 +66,13 @@ jobs:
           mkdir -p tools/video/modeller && cd tools/video/modeller
           [ -s RealESRGAN_x4plus.pth ] || curl -sSL --fail -o RealESRGAN_x4plus.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
           [ -s realesr-general-x4v3.pth ] || curl -sSL --fail -o realesr-general-x4v3.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth
+      - if: steps.is.outputs.var == '1'
+        name: Ses önbelleği (aynı cümle bir daha Manus'a gitmez)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ses_manus
+          key: ses-manus-${{ github.run_id }}-${{ github.job }}-${{ strategy.job-index }}
+          restore-keys: ses-manus-
       - name: Videoları hazırla ve Reels akışına yükle (onay bekliyor)
         if: steps.is.outputs.var == '1'
         run: |
