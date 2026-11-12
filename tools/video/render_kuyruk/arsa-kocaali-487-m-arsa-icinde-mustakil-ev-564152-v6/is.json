@@ -1,0 +1,326 @@
+{
+ "ilan_id": "kocaali-487-m-arsa-icinde-mustakil-ev-564152",
+ "ilan": {
+  "title": "Kocaali 487 m² Arsa İçinde Müstakil Ev",
+  "city": "Sakarya",
+  "region": "Kocaali",
+  "neighborhood": "Kadıköy",
+  "category": "arsa-ev",
+  "alt_tur": null,
+  "konut": {},
+  "room_count": "3+1",
+  "area_m2": 487,
+  "price": 13000000,
+  "sea_distance": "Denize sıfır",
+  "imar_status": "Yüzde 40"
+ },
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-487-m-arsa-icinde-mustakil-ev-564152/1794417082204-ulfye0.jpg",
+ "parsel": {
+  "type": "Feature",
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      30.91771,
+      41.07195
+     ],
+     [
+      30.91794,
+      41.07194
+     ],
+     [
+      30.91817,
+      41.07193
+     ],
+     [
+      30.91822,
+      41.07237
+     ],
+     [
+      30.91798,
+      41.07238
+     ],
+     [
+      30.91775,
+      41.0724
+     ],
+     [
+      30.91771,
+      41.07195
+     ]
+    ]
+   ]
+  },
+  "properties": {}
+ },
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-487-m-arsa-icinde-mustakil-ev-564152/1794417092941-6zpn1t.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-487-m-arsa-icinde-mustakil-ev-564152/1794417088098-rzl9iz.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-487-m-arsa-icinde-mustakil-ev-564152/1794417082204-ulfye0.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-487-m-arsa-icinde-mustakil-ev-564152/1794417076504-acnitg.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-487-m-arsa-icinde-mustakil-ev-564152/1794417094427-cjjvb1.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-487-m-arsa-icinde-mustakil-ev-564152/1794417080138-mw6u7b.jpg"
+ ],
+ "drone": null,
+ "uyarilar": [
+  "Foto 1 görselleştirme ve yazılı, kullanılmaz.",
+  "Arsa m²'si 487, Foto 1'de 450 yazıyor; panel verisi esas alınacak.",
+  "Eksik çekim: Yerden denize doğru geniş açı çekim",
+  "Eksik çekim: Arsa sınırlarını işaretleyen net bir çekim",
+  "Eksik çekim: Elektrik-su altyapısının yakın planı"
+ ],
+ "aciklama": "Ruhsatı hazır, hemen inşaata başlayabileceğiniz denize sıfır arsa! \n📍 Kocaali Kadıköy\n📐 487 m², kat irtifaklı bağımsız tapu\n📄 %40 konut imarı, projeli\n🏠 120 m² anahtar teslim villa seçeneği: toplam 18.000.000 TL\n🌊 Denize sıfır, Kocaali merkeze 7,5 km\n💰 13.000.000 TL\n👇 Detaylar için yoruma ARSA yazın, size özel mesajla gönderelim!\nWhatsApp 📲 0532 627 61 94\n🌐 https://yavuzyigitgayrimenkul.com/ilanlar/kocaali-487-m-arsa-icinde-mustakil-ev-564152",
+ "hashtagler": [
+  "#kocaali",
+  "#sakarya",
+  "#kadikoy",
+  "#satılıkarsa",
+  "#satılıkev",
+  "#ruhsatlıarsa",
+  "#denizesifir",
+  "#emlak",
+  "#gayrimenkul"
+ ],
+ "youtube_baslik": "Kocaali Kadıköy 487 m² Denize Sıfır Arsa + Villa | 13.000.000 TL",
+ "altyazi": true,
+ "hedef_sure_sn": 30,
+ "sure_gerekce": "Hem arsa hem anahtar teslim villa seçeneği, tapu avantajı ve denize sıfır konumun birlikte sunulması; gereksiz tekrar ve dolgu ifadeler çıkarılarak süre 30 saniyeye indirildi.",
+ "kalite": {
+  "puan": 7,
+  "gerekce": "Görsellerde canlılık ve netlik artırılmış, arsa ve deniz ilişkisi iyi aktarılmış; ancak drone veya yüksekten daha geniş bir çekim ve sınır çizimi eksik, bazı karelerde kompozisyon zayıf."
+ },
+ "eksik_cekimler": [
+  "Yerden denize doğru geniş açı çekim",
+  "Arsa sınırlarını işaretleyen net bir çekim",
+  "Elektrik-su altyapısının yakın planı"
+ ],
+ "yardimci_program_onerileri": [
+  "PySceneDetect (BSD-3) - video varsa sahne kesme ve otomatik en iyi kare seçimi",
+  "rembg (Apache 2.0) - arka plan temizliği ve gökyüzü iyileştirme"
+ ],
+ "sahneler": [
+  {
+   "no": 1,
+   "tip": "foto",
+   "foto_no": 10,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Ruhsatı hazır, denize sıfır arsa.",
+   "baslik": "Ruhsat Hazır",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/PfXjddMEr8eMcAuEYj6VFn/sandbox/JvxEr4C0TMHI3Temj8X277_1794471895663_na1fn_L2hvbWUvdWJ1bnR1L3Rlc2xpbV9zZXNsZW5kaXJtZS9zYWhuZS0x.mp3?Expires=1794644728&Signature=MEUCIERoCYf~tCLQG6BPwRrut-5tSQU0fT--h-Xk3CeZLgQQAiEAjfnu6yb7yfv-XlGTFFdFlkEfK~guENS7wpiqi3RKHfU_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-487-m-arsa-icinde-mustakil-ev-564152/1794417092941-6zpn1t.jpg",
+   "islemler": [],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.093,
+     "orta": 0.258,
+     "alt": 0.255
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.586
+   }
+  },
+  {
+   "no": 2,
+   "tip": "harita",
+   "foto_no": null,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Kocaali Kadıköy'de dört yüz seksen yedi metrekare arsa.",
+   "baslik": "Denize Sıfır",
+   "yer": "Kocaali / Kadıköy",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/PfXjddMEr8eMcAuEYj6VFn/sandbox/JvxEr4C0TMHI3Temj8X277_1794471895667_na1fn_L2hvbWUvdWJ1bnR1L3Rlc2xpbV9zZXNsZW5kaXJtZS9zYWhuZS0y.mp3?Expires=1794644728&Signature=MEQCICAYXVNj4QeluPoE9YeUcAI1FnOo5QL4LZ84h2h8RkMcAiAUvlhflEEKS~fka4NqhKseyMLHSXFH9Ll9O5CZK7S4mA__&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "harita_etiket": "Ana parsel"
+  },
+  {
+   "no": 3,
+   "tip": "bilgi",
+   "foto_no": 7,
+   "ikinci_foto_no": null,
+   "hareket": "saga_kay",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Kat irtifaklı, bağımsız tapulu ve yüzde kırk konut imarlı.",
+   "baslik": "",
+   "yer": "",
+   "m2": "487",
+   "not": "",
+   "imar": "%40",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/PfXjddMEr8eMcAuEYj6VFn/sandbox/JvxEr4C0TMHI3Temj8X277_1794471895681_na1fn_L2hvbWUvdWJ1bnR1L3Rlc2xpbV9zZXNsZW5kaXJtZS9zYWhuZS0z.mp3?Expires=1794644728&Signature=MEUCIQCtdZBwfV75lCZT2JkF7GZtl59aXNDjg-1r-D-tg3gZpQIgLx9wqHrJrU93hQ8x0nll02nC9p~9pzDkGxkVyVNZnmc_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-487-m-arsa-icinde-mustakil-ev-564152/1794417088098-rzl9iz.jpg",
+   "islemler": [
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.018,
+     "orta": 0.217,
+     "alt": 0.081
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.371
+   }
+  },
+  {
+   "no": 4,
+   "tip": "bilgi",
+   "foto_no": 4,
+   "ikinci_foto_no": 2,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Düz zemin, yol cephesi ve altyapı mevcut.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "Düz zemin",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/PfXjddMEr8eMcAuEYj6VFn/sandbox/JvxEr4C0TMHI3Temj8X277_1794471895673_na1fn_L2hvbWUvdWJ1bnR1L3Rlc2xpbV9zZXNsZW5kaXJtZS9zYWhuZS00.mp3?Expires=1794644728&Signature=MEQCICSKop-ILeOMej2BvgLhergZfSvRxrEaEO2EFPxDQP5yAiAxXJQK6wSzXf9x2wcN8kqo6-1GBzapLyL1GbWmqhhe6Q__&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-487-m-arsa-icinde-mustakil-ev-564152/1794417082204-ulfye0.jpg",
+   "islemler": [
+    "pus_gider",
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.02,
+     "orta": 0.174,
+     "alt": 0.05
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.371
+   },
+   "foto2": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-487-m-arsa-icinde-mustakil-ev-564152/1794417076504-acnitg.jpg",
+   "islemler2": [
+    "pus_gider",
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim2": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.003,
+     "orta": 0.165,
+     "alt": 0.06
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.473
+   },
+   "kadraj2": "kirp"
+  },
+  {
+   "no": 5,
+   "tip": "bilgi",
+   "foto_no": 11,
+   "ikinci_foto_no": null,
+   "hareket": "saga_kay",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Denize sıfır, merkeze yedi buçuk kilometre.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "Denize sıfır",
+   "merkez": "Kocaali merkeze 7,5 km",
+   "fiyat": "",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/PfXjddMEr8eMcAuEYj6VFn/sandbox/JvxEr4C0TMHI3Temj8X277_1794471897203_na1fn_L2hvbWUvdWJ1bnR1L3Rlc2xpbV9zZXNsZW5kaXJtZS9zYWhuZS01.mp3?Expires=1794644728&Signature=MEUCIFsBAHoCMoZ7tjKAfRZFLNIS5HRylW6k1pTqtjyQ5Q7sAiEAgBOM0bvJ~d1vd5F0UQVCHvFp4cfH3H0foQhEgXWkvaE_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-487-m-arsa-icinde-mustakil-ev-564152/1794417094427-cjjvb1.jpg",
+   "islemler": [
+    "pus_gider"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.041,
+     "orta": 0.324,
+     "alt": 0.056
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.211
+   },
+   "konum_karti": true
+  },
+  {
+   "no": 6,
+   "tip": "fiyat",
+   "foto_no": 3,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "yumusak",
+   "soz": "Arsa on üç milyon, anahtar teslim villa on sekiz milyon lira.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "13.000.000 TL",
+   "oda": "",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/PfXjddMEr8eMcAuEYj6VFn/sandbox/JvxEr4C0TMHI3Temj8X277_1794471897270_na1fn_L2hvbWUvdWJ1bnR1L3Rlc2xpbV9zZXNsZW5kaXJtZS9zYWhuZS02.mp3?Expires=1794644728&Signature=MEUCIQC86j6Z3GnCNMF~oG6LJd-9NVUbQMGsUlf56IfEBuzdLAIgfkrem8LCF1OZ-iXb0maF9pyCoS~KAYe1KBc6By1zRbQ_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/kocaali-487-m-arsa-icinde-mustakil-ev-564152/1794417080138-mw6u7b.jpg",
+   "islemler": [
+    "pus_gider",
+    "dogal_canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.003,
+     "orta": 0.138,
+     "alt": 0.058
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.543
+   }
+  },
+  {
+   "tip": "kapanis",
+   "foto_no": null,
+   "soz": "Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+   "gecis": "yumusak",
+   "no": 7,
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/PfXjddMEr8eMcAuEYj6VFn/sandbox/JvxEr4C0TMHI3Temj8X277_1794471897276_na1fn_L2hvbWUvdWJ1bnR1L3Rlc2xpbV9zZXNsZW5kaXJtZS9zYWhuZS03.mp3?Expires=1794644728&Signature=MEUCIQCNi-XjmcAMo~OH4EURIqWwjZWJirEDWyQ3oj5T8j4gngIgJrro61BSXJYC2Z2pvAgwwAlWrDtFmDkPeufdplieemk_&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "not": "",
+   "baslik": ""
+  }
+ ]
+}
