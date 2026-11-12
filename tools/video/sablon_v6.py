@@ -343,6 +343,8 @@ def main():
     if konut.get("deniz_mesafe"): rozet.append("Denize " + str(konut["deniz_mesafe"]))
     if konut.get("bina_yasi") == 0: rozet.append("Sıfır")
     if konut.get("esyali"): rozet.append("Eşyalı")
+    if not kapak_kaynak and not galeri:
+        raise SystemExit("Videoda kullanılabilir fotoğraf yok (kapak ve galeri boş): ilan görsellerini kontrol edin")
     kapak_im = kapak_mod.kapak_yap(Image.open(kapak_kaynak) if kapak_kaynak else galeri[0], ilan.get("city") or "Sakarya",
                                    ilan.get("region"), ilan.get("neighborhood"), konut.get("brut_m2") or ilan.get("area_m2"), ilan.get("price"),
                                    ilan.get("alt_tur") or ilan.get("category") or "arsa",

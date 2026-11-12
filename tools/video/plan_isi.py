@@ -30,10 +30,13 @@ def main():
     zeka = {}; cesitli = []
     if a.zeka:
         zj = json.load(open(a.zeka)); zeka = {f["no"]: f for f in zj["fotograflar"]}; cesitli = zj.get("cesitli_5") or []
+    # İlanın TÜM görselleri görselleştirme/afiş sayıldıysa video fotoğrafsız kalıp çöküyordu (Kocaali Yayla, 12 Kas 2026):
+    # o zaman ölçüm yasağı kalkar, Yönetmen'in "kullan" dediği görseller kullanılır ve uyarı eklenir.
+    temsili = bool(zeka) and all(zeka.get(n, {}).get("kullanilamaz") for n in range(1, len(fotolar) + 1))
     def uygun(no):
         f = bilgi.get(no, {}); ic = (f.get("icerik") or "").lower()
-        if zeka.get(no, {}).get("kullanilamaz"): return False      # ölçüm: afiş/plan/render/yazılı görsel
-        return 1 <= no <= len(fotolar) and no not in haric and not any(w in ic for w in YASAK)
+        if zeka.get(no, {}).get("kullanilamaz") and not temsili: return False      # ölçüm: afiş/plan/render/yazılı görsel
+        return 1 <= no <= len(fotolar) and no not in haric and (temsili or not any(w in ic for w in YASAK))
     sira = [n for n in sorted(bilgi) if bilgi[n].get("kullan") and uygun(n)]
     sira = sira[::2] + sira[1::2]          # ardışık (birbirine çok benzeyen) kareler yerine aralıklı
     if cesitli:                            # ölçümle seçilen estetik + çeşitli sıra önce gelir
@@ -220,7 +223,7 @@ def main():
            "drone": ({"video": ilan["video_url"], "baslangic_sn": bolumler[0][0], "bitis_sn": bolumler[0][1], "bolumler": bolumler,
                       "bant": dbilgi.get("bant") if dbilgi.get("hazir_kurgu") else None,
                       "puanlar": dbilgi.get("puanlar") or [], "sure": dsure or None} if drone_var else None),
-           "uyarilar": (plan.get("uyarilar") or []) + [f"Eksik çekim: {x}" for x in (plan.get("eksik_cekimler") or [])],
+           "uyarilar": (["İlanda gerçek fotoğraf yok; videoda ilan görselleri (görselleştirme) kullanıldı."] if temsili else []) + (plan.get("uyarilar") or []) + [f"Eksik çekim: {x}" for x in (plan.get("eksik_cekimler") or [])],
            # Yönetmen V2: paylaşım yazısı ve rapor (site akışı, onay ekranı ve sosyal medya aynı metni kullanır)
            "aciklama": plan.get("aciklama") or "", "hashtagler": plan.get("hashtagler") or [], "youtube_baslik": plan.get("youtube_baslik") or "",
            "altyazi": plan.get("altyazi", True) is not False,

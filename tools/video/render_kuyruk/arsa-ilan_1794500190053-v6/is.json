@@ -14,7 +14,7 @@
   "sea_distance": "3 . Parsel ",
   "imar_status": "0.75 emsal"
  },
- "kapak_foto": null,
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794500190053/1794500298801-kbi7bq.jpg",
  "parsel": {
   "type": "Feature",
   "geometry": {
@@ -46,9 +46,16 @@
   },
   "properties": {}
  },
- "galeri": [],
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794500190053/1794500298801-kbi7bq.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794500190053/1794500199263-0ggxng.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794500190053/1794500203132-xyhf2b.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794500190053/1794500201519-39ahpa.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794500190053/1794500196857-fyuvl4.jpg"
+ ],
  "drone": null,
  "uyarilar": [
+  "İlanda gerçek fotoğraf yok; videoda ilan görselleri (görselleştirme) kullanıldı.",
   "Eksik çekim: Arsanın yol cephesinden yerden çekim",
   "Eksik çekim: Elektrik ve su altyapısının yakın planı",
   "Eksik çekim: Arsa sınırında tabela veya parsel köşe işaretleri"
@@ -87,7 +94,7 @@
    "tip": "bilgi",
    "perde": "merak",
    "foto_no": 1,
-   "ikinci_foto_no": null,
+   "ikinci_foto_no": 3,
    "hareket": "yaklas",
    "kadraj": "acilim",
    "kadraj2": "tam",
@@ -105,6 +112,30 @@
    "fiyat": "",
    "oda": "",
    "ses": "ses/1.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794500190053/1794500298801-kbi7bq.jpg",
+   "islemler": [],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.413,
+     "orta": 0.215,
+     "alt": 0.129
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.5
+   },
+   "foto2": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794500190053/1794500199263-0ggxng.jpg",
+   "islemler2": [],
+   "yerlesim2": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.224,
+     "orta": 0.487,
+     "alt": 0.452
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.5
+   },
    "konum_karti": true
   },
   {
@@ -135,7 +166,7 @@
    "no": 3,
    "tip": "foto",
    "perde": "kesif",
-   "foto_no": 3,
+   "foto_no": 5,
    "ikinci_foto_no": null,
    "hareket": "yukari_kalk",
    "kadraj": "acilim",
@@ -153,13 +184,25 @@
    "merkez": "",
    "fiyat": "",
    "oda": "",
-   "ses": "ses/3.mp3"
+   "ses": "ses/3.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794500190053/1794500203132-xyhf2b.jpg",
+   "islemler": [],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.186,
+     "orta": 0.363,
+     "alt": 0.41
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.5
+   }
   },
   {
    "no": 4,
    "tip": "bilgi",
    "perde": "vaat",
-   "foto_no": 5,
+   "foto_no": 4,
    "ikinci_foto_no": null,
    "hareket": "yaklas",
    "kadraj": "acilim",
@@ -177,13 +220,25 @@
    "merkez": "",
    "fiyat": "",
    "oda": "",
-   "ses": "ses/4.mp3"
+   "ses": "ses/4.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794500190053/1794500201519-39ahpa.jpg",
+   "islemler": [],
+   "yerlesim": {
+    "yazi_bandi": "orta",
+    "bant_yukleri": {
+     "ust": 0.399,
+     "orta": 0.293,
+     "alt": 0.369
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.5
+   }
   },
   {
    "no": 5,
    "tip": "fiyat",
    "perde": "odul",
-   "foto_no": 1,
+   "foto_no": 2,
    "ikinci_foto_no": null,
    "hareket": "yaklas",
    "kadraj": "acilim",
@@ -201,7 +256,19 @@
    "merkez": "",
    "fiyat": "8.500.000",
    "oda": "",
-   "ses": "ses/5.mp3"
+   "ses": "ses/5.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794500190053/1794500196857-fyuvl4.jpg",
+   "islemler": [],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.27,
+     "orta": 0.262,
+     "alt": 0.211
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.5
+   }
   },
   {
    "tip": "kapanis",
