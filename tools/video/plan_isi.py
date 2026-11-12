@@ -218,7 +218,8 @@ def main():
            "kapak_foto": fotolar[kapak_no - 1] if kapak_no else None,
            "parsel": (lp or {}).get("geojson"), "galeri": galeri,
            "drone": ({"video": ilan["video_url"], "baslangic_sn": bolumler[0][0], "bitis_sn": bolumler[0][1], "bolumler": bolumler,
-                      "bant": dbilgi.get("bant") if dbilgi.get("hazir_kurgu") else None} if drone_var else None),
+                      "bant": dbilgi.get("bant") if dbilgi.get("hazir_kurgu") else None,
+                      "puanlar": dbilgi.get("puanlar") or [], "sure": dsure or None} if drone_var else None),
            "uyarilar": (plan.get("uyarilar") or []) + [f"Eksik çekim: {x}" for x in (plan.get("eksik_cekimler") or [])],
            # Yönetmen V2: paylaşım yazısı ve rapor (site akışı, onay ekranı ve sosyal medya aynı metni kullanır)
            "aciklama": plan.get("aciklama") or "", "hashtagler": plan.get("hashtagler") or [], "youtube_baslik": plan.get("youtube_baslik") or "",

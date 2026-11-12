@@ -381,33 +381,42 @@ def main():
     # "bant": hazır kurgu videoda yazısız temiz görüntü bandı (drone.py) — yazılar atılır, görüntü "tam" kadrajla
     # (arkası bulanık, kendisi alt-ortada) gösterilir; bant yoksa video 9:16 doldurulur.
     drone_kareleri = {}
-    dsler = [s for s in sahneler if s["tip"] == "drone"]
+    # drone sahnesi ya da görüntüsü videodan gelen herhangi bir sahne ("video_bolum": [bas, bit] — yalnız drone videosundan kurgu)
+    dsler = [s for s in sahneler if s["tip"] == "drone" or s.get("video_bolum")]
     if dsler and job.get("drone"):
+        import drone_kurgu
         dj = job["drone"]; vy = v4.indir(dj["video"], os.path.join(tmp, "drone_kaynak.mp4"))
         bolumler = dj.get("bolumler") or [[dj.get("baslangic_sn", 0), dj.get("bitis_sn", 0)]]
-        bant = dj.get("bant")
-        for k_, ds in enumerate(dsler):
-            bas, bit = map(float, bolumler[min(k_, len(bolumler) - 1)])
-            kaynak_sure = max(0.5, bit - bas); hiz = min(1.0, kaynak_sure / ds["_sure"])   # gerekirse yavaşlat
-            dd = os.path.join(tmp, f"drone{k_}"); os.makedirs(dd)
-            renk = "eq=saturation=1.18:contrast=1.05:brightness=0.02,unsharp=5:5:0.5"
-            if bant and (bant[1] - bant[0]) < 0.85 * 1920:
-                bh_ = bant[1] - bant[0]
-                try: sw_ = int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width", "-of", "csv=p=0", vy], capture_output=True, text=True).stdout.strip())
-                except Exception: sw_ = 1080
-                on_h = int(min(H * 0.55, max(H * 0.40, W * bh_ / max(1, sw_)))) // 2 * 2   # görüntü ekran genişliğini doldursun (kare bantta büyük, geniş bantta en az 0.40H)
-                filtre = (f"[0:v]setpts=PTS/{hiz:.4f},fps={FPS},crop=iw:{bh_}:0:{bant[0]},split[a][b];"
-                          f"[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},boxblur=28:2,eq=brightness=-0.12:saturation=0.9[bg];"
-                          f"[b]scale=-2:{on_h},crop='min(iw,{W})':{on_h},{renk}[fg];"
-                          f"[bg][fg]overlay=(W-w)/2:{int(H * 0.60) - on_h // 2}")
-                ds["_drone_tam"] = True
-                calistir(["ffmpeg", "-v", "error", "-y", "-ss", str(bas), "-t", str(kaynak_sure), "-i", vy, "-filter_complex", filtre,
-                          "-frames:v", str(int(ds["_sure"] * FPS) + 2), os.path.join(dd, "d%04d.jpg")])
+        bant = dj.get("bant"); puan = dj.get("puanlar") or []; vsure = dj.get("sure")
+        try:
+            vh_ = int(subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=height", "-of", "csv=p=0", vy], capture_output=True, text=True).stdout.strip())
+        except Exception:
+            vh_ = 1080
+        dar_bant = bool(bant) and (bant[1] - bant[0]) < 0.85 * vh_
+        k_, ilk = 0, True
+        for ds in dsler:
+            if ds.get("video_bolum"):
+                bas = float(ds["video_bolum"][0]); bit = float(ds["video_bolum"][1])
             else:
-                calistir(["ffmpeg", "-v", "error", "-y", "-ss", str(bas), "-t", str(kaynak_sure), "-i", vy, "-vf",
-                          f"setpts=PTS/{hiz:.4f},fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}," + renk,
-                          "-frames:v", str(int(ds["_sure"] * FPS) + 2), os.path.join(dd, "d%04d.jpg")])
-            drone_kareleri[id(ds)] = sorted(glob.glob(os.path.join(dd, "d*.jpg")))
+                bas, bit = map(float, bolumler[min(k_, len(bolumler) - 1)]); k_ += 1
+            hedef = ds["_sure"]
+            # hız: Yönetmen kararı (0,6–1; asla hızlandırma); yoksa bölüm sahneye sığacak kadar yavaşlatılır
+            hiz = float(ds.get("hiz") or min(1.0, max(0.6, (bit - bas) / max(hedef, 0.1))))
+            pen = [x for x in puan if bas - 0.01 <= x.get("sn", -1) <= bas + hedef * hiz + 0.01]
+            egimler = sorted(abs(x["ufuk_egim"]) * (1 if x["ufuk_egim"] >= 0 else -1) for x in pen if x.get("ufuk_egim") is not None)
+            egim = egimler[len(egimler) // 2] if egimler else None
+            sars = sum(x.get("sarsinti", 0) for x in pen) / max(1, len(pen))
+            turler = [x.get("tur") for x in pen if x.get("tur") and x.get("tur") != "sabit"]
+            tur = max(set(turler), key=turler.count) if turler else None
+            kadraj = ds.get("kadraj") if ds.get("kadraj") in ("kirp", "tam", "acilim") else ("tam" if dar_bant else ("acilim" if ilk else "kirp"))
+            if dar_bant and kadraj == "kirp": kadraj = "tam"          # yazılı hazır kurguda bant dar: kırpma çok daralır
+            dd = os.path.join(tmp, f"drone{len(drone_kareleri)}")
+            kareler_ = drone_kurgu.segment_kareleri(vy, bas, hedef, dd, kadraj, ds.get("odak_x"), hiz, egim,
+                                                    bant if (bant and dar_bant) else None, sars, vsure, tur)
+            print(f"drone bölümü {bas:.1f}s x{hiz:.2f} {kadraj} {tur or '-'} egim={egim} sarsinti={sars:.2f} -> {len(kareler_)} kare")
+            drone_kareleri[id(ds)] = kareler_
+            if kadraj in ("tam", "acilim"): ds["_drone_tam"] = True      # yazılar üst bantta (kart/dalış alanını örtmesin)
+            ilk = False
     for ds in dsler:
         if not drone_kareleri.get(id(ds)): ds["tip"] = "foto"   # drone videosu yoksa fotoğrafla devam
 
@@ -496,9 +505,9 @@ def main():
         s = sahneler[i]
         bas_b, not_b = bantlar(s, yt)
         s["_not_y"] = BANT_Y[not_b] if s.get("baslik") else BANT_Y[bas_b]
-        tam_ = s.get("_im") is not None and s["_im"].info.get("kadraj") == "tam"
+        tam_ = bool(s.get("_drone_tam")) or (s.get("_im") is not None and s["_im"].info.get("kadraj") == "tam")
         if tam_:                                 # "tam" kadrajda yazılar fotoğraf kartının ÜSTÜNDEKİ bulanık bantta, üst üste binmeden:
-            s["_not_y"] = int(H * 0.33)          # başlık %16 · m² %27 · not %33 (kart ~%45'ten başlar)
+            s["_not_y"] = int(H * (0.40 if s.get("baslik") else 0.33))   # başlık %16 · m² · not (başlık varsa aşağı; kart ~%43'ten başlar)
         kare = _sahne_karesi(i, yt)
         if s.get("baslik") and s["tip"] != "kapanis":
             if s["tip"] != "harita": y0_baslik[0] = int(H * 0.16) if tam_ else BANT_Y[bas_b]
@@ -542,13 +551,17 @@ def main():
                 a_ = Image.blend(a_, b_, (f - 0.85) / 0.15)
             a_.alpha_composite(karartma); a_.alpha_composite(vin); v5.kapanis(a_, yt, logo, kelime="EV" if ilan.get("alt_tur") else "ARSA")
             return a_
-        im = s.get("_im") or galeri[i % len(galeri)]
-        yon = HAREKET.get(s.get("hareket"), [0, 2, 1, 3, 0][i % 5])
-        kesme = s["_sure"] * 0.5
-        if s.get("_im2") is not None and yt >= kesme:      # aynı cümle içinde farklı açıya kesme (plan ≤ 3 sn)
-            kare = kamera(s["_im2"], yt - kesme, s["_sure"] - kesme, KARSI.get(yon, 0)).convert("RGBA")
+        if drone_kareleri.get(id(s)):                       # görüntü drone videosundan (yalnız drone kurgusu)
+            dk = drone_kareleri[id(s)]
+            kare = Image.open(dk[min(len(dk) - 1, int(yt * FPS))]).convert("RGBA")
         else:
-            kare = kamera(im, yt, kesme if s.get("_im2") is not None else s["_sure"], yon).convert("RGBA")
+            im = s.get("_im") or galeri[i % len(galeri)]
+            yon = HAREKET.get(s.get("hareket"), [0, 2, 1, 3, 0][i % 5])
+            kesme = s["_sure"] * 0.5
+            if s.get("_im2") is not None and yt >= kesme:      # aynı cümle içinde farklı açıya kesme (plan ≤ 3 sn)
+                kare = kamera(s["_im2"], yt - kesme, s["_sure"] - kesme, KARSI.get(yon, 0)).convert("RGBA")
+            else:
+                kare = kamera(im, yt, kesme if s.get("_im2") is not None else s["_sure"], yon).convert("RGBA")
         kare.alpha_composite(ust_g)
         # sahnede metrekare verildiyse (ilanın kendi m²'si ya da ev m²'si) büyük yazıyla göster
         if tip in ("foto", "bilgi") and str(s.get("m2") or "").strip():

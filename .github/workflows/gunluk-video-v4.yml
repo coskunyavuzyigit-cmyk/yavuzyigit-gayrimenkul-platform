@@ -15,6 +15,7 @@ on:
 permissions:
   contents: read
   id-token: write
+  actions: write        # paneldeki onaylı drone işi varsa gunluk-video-drone iş akışını başlatmak için (GITHUB_TOKEN; yeni anahtar yok)
 concurrency:
   group: gunluk-video-v4
   cancel-in-progress: false
@@ -26,6 +27,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Drone işi var mı? (paneldeki "Drone videosundan Reels")
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(curl -sS --max-time 30 "https://yavuzyigitgayrimenkul.com/api/public/drone-isleri?bak=1" | python3 -c "import sys,json
+          try: print(len(json.load(sys.stdin).get('isler') or []))
+          except Exception: print(0)")
+          if [ "$N" != "0" ]; then gh workflow run gunluk-video-drone.yml --repo "$GITHUB_REPOSITORY" && echo "drone işi başlatıldı ($N)"; else echo "Bekleyen drone işi yok"; fi
       - name: Bekleyen iş var mı?
         id: is
         run: |
