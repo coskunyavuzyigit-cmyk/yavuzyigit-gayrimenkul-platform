@@ -105,6 +105,9 @@ function Kart({ v, ses }: { v: Video; ses: boolean }) {
   const ilanYolu = ilan?.slug ? `/ilan/${encodeURIComponent(ilan.slug)}` : null;
   const metin = [govde(v), etiketler(v).join(' ')].filter(Boolean).join('\n\n');
   const url = `${window.location.origin}/videolar?v=${v.id}&ref=paylas&kanal=cihaz`;
+  // Bağlantı paylaşımı kısa: /v/<kod> (api/kisa.ts) + "başlık · fiyat"; kart fotoğrafı gösterir.
+  const kisaUrl = `${window.location.origin}/v/${v.id.slice(0, 8)}?k=cihaz`;
+  const kisaMetin = ilan?.title ? `${ilan.title}${ilan.price ? ` · ${tl(Number(ilan.price))}` : ''}` : BRAND_NAME;
 
   const [paylasAcik, setPaylasAcik] = useState(false);
   const paylas = () => setPaylasAcik(true);
@@ -144,7 +147,7 @@ function Kart({ v, ses }: { v: Video; ses: boolean }) {
       </div>
       {paylasAcik && (
         <VideoPaylas videoUrl={DEPO + v.video_yolu} dosyaAdi={`karasu-mertyapi-${(ilan?.slug ?? v.id).slice(0, 60)}.mp4`}
-          metin={metin} baglanti={url} baslik={ilan?.title ?? BRAND_NAME} onKapat={() => setPaylasAcik(false)} />
+          metin={metin} kisaMetin={kisaMetin} baglanti={kisaUrl} baslik={ilan?.title ?? BRAND_NAME} onKapat={() => setPaylasAcik(false)} />
       )}
     </section>
   );

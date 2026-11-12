@@ -22,6 +22,10 @@
       "destination": "/api/ilan?slug=:slug"
     },
     {
+      "source": "/v/:kod",
+      "destination": "/api/kisa?vkod=:kod"
+    },
+    {
       "source": "/i/:kod",
       "destination": "/api/kisa?kod=:kod"
     },
