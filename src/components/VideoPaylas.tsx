@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Copy, Download, Link2, Loader2, Share2, X } from "lucide-react";
 
 /**
- * Video paylaşım paneli (Reels akışı). Videonun KENDİSİ telefonun paylaşım menüsüne verilir;
+ * Video paylaşım paneli (Reels akışı). Ana düğme Instagram gibi yalnız bağlantıyı paylaşır (kapaklı kart);
+ * ikinci düğmede videonun KENDİSİ telefonun paylaşım menüsüne verilir;
  * oradan WhatsApp Durum, Instagram Hikâye/Reels, Facebook Hikâye vb. seçilir.
  * İki adım: önce video indirilir (ilerleme gösterilir), sonra "Şimdi paylaş" — tarayıcılar paylaşımı
  * yalnızca doğrudan dokunuşla açtığı için indirme bitince ikinci dokunuş gerekir.
@@ -114,6 +115,21 @@ export function VideoPaylas({
     setMesaj("Video telefonunuza kaydedildi (İndirilenler / Galeri).");
   }
 
+  // Instagram Reels "Paylaş" ile aynı: yalnız bağlantı gider (yazı yok). WhatsApp Durum'da
+  // dikey video kapağı + oynat simgesi + başlık + alan adından oluşan büyük kart çıkar
+  // (kartı api/video.ts'teki önizleme etiketleri üretir).
+  async function kartPaylas() {
+    try {
+      if (navigator.share) {
+        await navigator.share({ url: baglanti });
+      } else {
+        await kopyala(baglanti, "Bağlantı kopyalandı. WhatsApp Durum'a yapıştırın; kart kendiliğinden çıkar.");
+      }
+    } catch (e) {
+      if ((e as Error)?.name !== "AbortError") await kopyala(baglanti, "Bağlantı kopyalandı.");
+    }
+  }
+
   async function baglantiPaylas() {
     try {
       const yazi = kisaMetin || baslik;
@@ -136,14 +152,25 @@ export function VideoPaylas({
         </div>
         <button
           type="button"
+          onClick={kartPaylas}
+          className="mt-3 flex w-full items-center gap-3 rounded-xl bg-emerald-500 px-4 py-3.5 text-left font-bold"
+        >
+          <Share2 className="h-5 w-5" />
+          <span className="flex-1">
+            Paylaş
+            <span className="block text-xs font-medium text-white/85">WhatsApp Durum · Sohbet · Instagram · Facebook — kapaklı video kartı</span>
+          </span>
+        </button>
+        <button
+          type="button"
           onClick={videoPaylas}
           disabled={yuzde !== null}
-          className="mt-3 flex w-full items-center gap-3 rounded-xl bg-emerald-500 px-4 py-3.5 text-left font-bold disabled:opacity-80"
+          className="mt-2 flex w-full items-center gap-3 rounded-xl bg-white/10 px-4 py-3 text-left font-semibold disabled:opacity-80"
         >
-          {yuzde !== null ? <Loader2 className="h-5 w-5 animate-spin" /> : <Share2 className="h-5 w-5" />}
+          {yuzde !== null ? <Loader2 className="h-5 w-5 animate-spin" /> : <Download className="h-5 w-5" />}
           <span className="flex-1">
-            {yuzde !== null ? `Video hazırlanıyor… %${yuzde}` : hazir ? "Videoyu paylaş" : "Video olarak paylaş"}
-            <span className="block text-xs font-medium text-white/85">WhatsApp Durum · Instagram Hikâye/Reels · Facebook Hikâye</span>
+            {yuzde !== null ? `Video hazırlanıyor… %${yuzde}` : hazir ? "Videoyu paylaş" : "Video dosyası olarak paylaş"}
+            <span className="block text-xs font-medium text-white/70">Hikâye/Reels'e videonun kendisini yüklemek için</span>
           </span>
         </button>
         <div className="mt-2 grid grid-cols-3 gap-2 text-xs font-semibold">
@@ -159,7 +186,7 @@ export function VideoPaylas({
         </div>
         {mesaj && <p className="mt-3 text-sm text-emerald-300">{mesaj}</p>}
         <p className="mt-3 text-xs text-white/55">
-          WhatsApp'ta "Durumum", Instagram'da "Hikâye" ya da "Reels", Facebook'ta "Hikâye" seçin. Açıklama otomatik kopyalanır; uygulamada yazı alanına basılı tutup yapıştırın.
+          "Paylaş" → WhatsApp → "Durumum" seçin: ilanın kapaklı video kartı görünür, dokunan videoya gelir. Videonun kendisini yüklemek için alttaki düğmeyi kullanın.
         </p>
       </div>
     </div>
