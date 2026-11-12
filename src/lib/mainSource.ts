@@ -39,7 +39,7 @@ const main = createClient(MAIN_URL, MAIN_KEY, {
 // Columns needed from the main site (keeps the payload small).
 const MAIN_COLUMNS = [
   'id', 'slug', 'title', 'category', 'status', 'featured', 'region', 'neighborhood', 'area_m2', 'price',
-  'image', 'images', 'og_image', 'video_url', 'badges', 'summary', 'verified', 'is_real', 'imar_status', 'tapu_status',
+  'image', 'images', 'og_image', 'video_url', 'tanitim_video', 'badges', 'summary', 'verified', 'is_real', 'imar_status', 'tapu_status',
   'building_permission', 'sea_distance', 'sea_view', 'ada', 'parsel', 'lat', 'lng', 'offer_type', 'created_at', 'sort_order',
   // Structured details for the spec chips (same source the main site's chips use).
   'alt_tur', 'konut', 'arsa', 'room_count', 'floor_info', 'heating', 'building_age',
@@ -161,7 +161,8 @@ function gabariFor(v: unknown): string | null {
 export function mapMainRow(row: MainRow): Listing {
   const gallery = imageList(row.images);
   const cover = str(row.image) || gallery[0] || null;
-  const video = str(row.video_url);
+  // Ana sitedeki gibi: onaylı tanıtım videosu (dikey mp4) önce, yoksa kaynak video bağlantısı.
+  const video = str(row.tanitim_video) || str(row.video_url);
   const badges = Array.isArray(row.badges) ? (row.badges as unknown[]).map(str).filter(Boolean) : [];
   const lat = Number(row.lat);
   const lng = Number(row.lng);
