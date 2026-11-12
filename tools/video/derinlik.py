@@ -47,14 +47,16 @@ def _kolay(x):
     return x * x * (3 - 2 * x)
 
 
-def paralaks_kare(im, d, t, sure, yon, genlik=1.0):
+def paralaks_kare(im, d, t, sure, yon, genlik=1.0, zoom=0.12):
     """Ken Burns hareketinin derinlikli hali. im: 9:16'dan biraz büyük (1.22x) hazırlanmış foto."""
     bw, bh = im.size
     p = _kolay(t / max(sure, 0.01)) * 0.85 + (t / max(sure, 0.01)) * 0.15
-    if yon == 0:   z = 1.0 + 0.12 * p; cx, cy = 0.5, 0.48
-    elif yon == 1: z = 1.12 - 0.12 * p; cx, cy = 0.5, 0.52
+    if yon == 0:   z = 1.0 + zoom * p; cx, cy = 0.5, 0.48
+    elif yon == 1: z = 1.0 + zoom - zoom * p; cx, cy = 0.5, 0.52
     elif yon == 2: z = 1.06; cx, cy = 0.40 + 0.20 * p, 0.5
-    else:          z = 1.06; cx, cy = 0.60 - 0.20 * p, 0.5
+    elif yon == 3: z = 1.06; cx, cy = 0.60 - 0.20 * p, 0.5
+    elif yon == 4: z = 1.08; cx, cy = 0.5, 0.64 - 0.28 * p     # yukarı kalk (crane up): alttan üste, ufuk/deniz açılır
+    else:          z = 1.08; cx, cy = 0.5, 0.36 + 0.28 * p     # aşağı in (crane down): manzaradan araziye iner
     gw, gh = min(bw / z, bw), min(bh / z, bh)
     if gw / gh > W / H: gw = gh * W / H
     else: gh = gw * H / W
@@ -69,9 +71,12 @@ def paralaks_kare(im, d, t, sure, yon, genlik=1.0):
         s = 1.0 + genlik * 0.07 * (p if yon == 0 else (1 - p)) * (D - Dm)
         mx, my = x0 + gw / 2, y0 + gh / 2
         xs = mx + (xs - mx) / s; ys = my + (ys - my) / s
-    else:                 # yana kayma: yakın nesneler arkaya göre daha hızlı kayar
+    elif yon in (2, 3):   # yana kayma: yakın nesneler arkaya göre daha hızlı kayar
         yonu = 1.0 if yon == 2 else -1.0
         xs = xs - yonu * genlik * 0.035 * gw * (p - 0.5) * (D - Dm)
+    else:                 # vinç (yukarı/aşağı): yakın zemin uzak manzaraya göre daha hızlı kayar
+        yonu = -1.0 if yon == 4 else 1.0
+        ys = ys - yonu * genlik * 0.03 * gh * (p - 0.5) * (D - Dm)
     xs = cv2.resize(xs.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR); ys = cv2.resize(ys.astype(np.float32), (W, H), interpolation=cv2.INTER_LINEAR)
     kaynak = np.asarray(im.convert("RGB"))
     return Image.fromarray(cv2.remap(kaynak, xs, ys, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT))

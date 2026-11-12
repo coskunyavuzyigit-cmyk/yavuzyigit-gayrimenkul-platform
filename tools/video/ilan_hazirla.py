@@ -54,6 +54,8 @@ if not os.path.exists("zeka.json"):
 # 4) Yönetmen
 if not os.path.exists("yanit.json"):
     istek = {"ilan_id": ilan["id"], "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
+    if ilan.get("ek_fotolar"): istek["ek_fotolar"] = ilan["ek_fotolar"]      # ilana henüz eklenmemiş foto (images'ın başındakiyle aynı sıra)
+    if ilan.get("ilan_duzelt"): istek["ilan_duzelt"] = ilan["ilan_duzelt"]   # teyitli düzeltme (veritabanına dokunmadan)
     if os.path.exists("analiz/drone_bilgi.json"):
         db = json.load(open("analiz/drone_bilgi.json"))
         istek["drone_bilgi"] = db; istek["video_suresi_sn"] = db.get("sure")
@@ -64,6 +66,10 @@ if not os.path.exists("yanit.json"):
     y = json.load(urllib.request.urlopen(req, timeout=900))
     json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
 y = json.load(open("yanit.json"))
+# data: adresli ek fotoğraflar çizimde yerel dosyadan okunur
+if any(isinstance(u, str) and u.startswith("data:") for u in y.get("fotolar", [])):
+    y["fotolar"] = [os.path.abspath(f"foto/{i}.jpg") if isinstance(u, str) and u.startswith("data:") else u for i, u in enumerate(y["fotolar"], 1)]
+    json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
 plan = y["plan"]; n = len(plan["sahneler"])
 # 4b) ÖN KONTROL: plan ilanla tutarlı mı (render'dan önce)
 ph = on_kontrol.plan_denetle(ilan, plan, json.load(open("zeka.json")))

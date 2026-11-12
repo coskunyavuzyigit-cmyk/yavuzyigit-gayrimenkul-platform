@@ -36,6 +36,9 @@ const sistem = [
   '18) ZORUNLU BİLGİLER (seste kalmalı, kısaltmada en son çıkarılır): ARSA → m², imar (yüzde/kat), fiyat, konum; KONUT → oda sayısı, m², fiyat, denize uzaklık (varsa); ARSA+EV / ANAHTAR TESLİM → ev m² ve teslim süresi (ilan bilgisinde varsa). Bunlardan biri eksikse en zayıf sıfat/dolgu ifadesini çıkarıp ekle.',
   '19) EKRAN ETİKETİ: her sahnenin "oda" etiketi fotoğrafta gerçekten görünen yer olmalı (dış cephe fotoğrafına "Teras", bahçeye "Salon" yazılmaz).',
   '20) PAYLAŞIM YAZISI rakamla yazılır: "180 m²", "4+1", "500 m" (seste yazıyla, açıklamada rakamla).',
+  '21) SİNEMATİK KURGU: gorsel_hikaye yazılmış mı, her sahnede perde var mı ve sıra merak → kesif → vaat → odul mü? kahraman_foto_no gerçekten en sinematik kare mi (yüksekten, derinlikli, arsa + çevre + manzara bir arada) ve açılışta (kanca) mı? Değilse düzelt.',
+  '22) HAREKET VE KADRAJ: hareket değerleri yaklas | uzaklas | saga_kay | sola_kay | yukari_kalk | asagi_in dışında olamaz; her hareketin nedeni var mı (yukari_kalk üstte deniz/manzara olan karede, yan kayma bir çizgiyi takip ediyor)? saga_kay ardından sola_kay gibi rastgele zıt yön varsa düzelt. Yatay arsa/dış mekân karesinde kadraj "kirp" ise "acilim" (kahraman/geniş kare), "tam" ya da "panorama" yap — DAR AÇI YASAK (konut iç mekânda kirp serbest). odak_x 0-1 arasında ve fotoğrafta ilandaki asıl arsa/ev üzerinde mi (komşu tarla değil)?',
+  '23) SİNEMA PUANI: sinema puanı düşük (4 ve altı) bir kare kullanılmış ve aynı bilgiyi gösteren daha yüksek puanlı kullanılmamış gerçek kare varsa değiştir. Fiyat (ödül) sahnesi güzel bir karede mi?',
   'ÖNEMLİ: editor_notlari\'nda yalnızca gerçekten yaptığın değişiklikleri yaz; kelime sayısını sen sayma, yazılım sayar.',
   'Sadece JSON döndür.'
 ].join('\n');
