@@ -54,7 +54,23 @@ jobs:
         run: |
           sudo apt-get update -y -qq
           sudo apt-get install -y -qq ffmpeg
-          pip install -q pillow numpy
+          pip install -q pillow numpy edge-tts
+      - name: Sesler (ücretsiz Edge sesi; Manus kullanılmaz)
+        if: steps.is.outputs.var == '1'
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, "tools/video"); import ses_edge
+          p = os.environ["RUNNER_TEMP"] + "/is.json"; j = json.load(open(p))
+          eksik = [s for s in j.get("sahneler", []) if not s.get("ses")]
+          if eksik:
+              d = os.environ["RUNNER_TEMP"] + "/sesler"; os.makedirs(d, exist_ok=True)
+              ses = ses_edge.sesle(eksik, d)
+              for s in j["sahneler"]:
+                  if not s.get("ses"): s["ses"] = os.path.join(d, ses[int(s["no"])])
+              json.dump(j, open(p, "w"), ensure_ascii=False)
+          print("ses üretilen sahne:", len(eksik))
+          PY
       - name: Videoyu üret
         if: steps.is.outputs.var == '1'
         run: python tools/video/sablon_v5.py --is "$RUNNER_TEMP/is.json" --cikis video.mp4

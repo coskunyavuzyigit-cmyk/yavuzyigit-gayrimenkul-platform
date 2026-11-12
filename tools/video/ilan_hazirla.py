@@ -53,7 +53,7 @@ if not os.path.exists("zeka.json"):
 
 # 4) Yönetmen
 if not os.path.exists("yanit.json"):
-    istek = {"ilan_id": ilan["id"], "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
+    istek = {"ilan_id": ilan["id"], "sadece_plan": True, "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
     if ilan.get("ek_fotolar"): istek["ek_fotolar"] = ilan["ek_fotolar"]      # ilana henüz eklenmemiş foto (images'ın başındakiyle aynı sıra)
     if ilan.get("ilan_duzelt"): istek["ilan_duzelt"] = ilan["ilan_duzelt"]   # teyitli düzeltme (veritabanına dokunmadan)
     if os.path.exists("analiz/drone_bilgi.json"):
@@ -78,21 +78,12 @@ if ph:
     if not os.environ.get("ON_KONTROL_ATLA"): raise SystemExit("ÖN KONTROL: plan hatalı, render yapılmadı")
 log("plan:", n, "sahne;", [s.get("tip") for s in plan["sahneler"]], "drone:", plan.get("drone"))
 
-# 5) sesler
+# 5) sesler: ücretsiz Edge sesi (ses_edge.py); aynı söz bir daha üretilmez. Manus kullanılmaz (kredi harcamaz).
 if not os.path.exists("ses.json"):
-    for _ in range(120):
-        time.sleep(20)
-        try:
-            s = json.load(urllib.request.urlopen(N8N + "video-yonetmen-ses-k8p3?task=" + y["manus_task_id"], timeout=60))
-        except Exception as ex:
-            log("ses sorgu hata", ex); continue
-        json.dump(s, open("ses_durum.json", "w"), ensure_ascii=False)
-        ses = s.get("sesler") or {}
-        log("ses durumu", s.get("durum"), len(ses), "/", n)
-        if s.get("hata"): raise SystemExit("Manus hata")
-        if len(ses) >= n: json.dump(ses, open("ses.json", "w")); break
-    else:
-        raise SystemExit("sesler gelmedi")
+    import ses_edge
+    ses = ses_edge.sesle(plan["sahneler"], ".")
+    if len(ses) < n: raise SystemExit("sesler eksik")
+    json.dump(ses, open("ses.json", "w"))
 
 # 6) plan + render + kontrol (render tek tek: bellek)
 import fcntl

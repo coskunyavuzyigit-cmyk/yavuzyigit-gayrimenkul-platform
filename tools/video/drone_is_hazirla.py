@@ -45,9 +45,9 @@ def main():
         yol = os.path.abspath(f"kare/{i}.jpg")
         if not os.path.exists(yol): drone_kurgu.kare_al("kaynak.mp4", (bo["bas"] + bo["bit"]) / 2, yol, bant)
         galeri.append(yol)
-    # 4) Drone Yönetmen (n8n): kurgu + söz + paylaşım yazısı + Manus ses görevi
+    # 4) Drone Yönetmen (n8n): kurgu + söz + paylaşım yazısı (sadece_plan: Manus ses görevi açılmaz)
     if not os.path.exists("yanit.json"):
-        istek = {"is_id": is_id, "bilgi": b, "parsel_var": bool(g.get("parsel")),
+        istek = {"is_id": is_id, "sadece_plan": True, "bilgi": b, "parsel_var": bool(g.get("parsel")),
                  "video": {"sure": an["sure"], "hareket_ozeti": an.get("hareket_ozeti"), "hazir_kurgu": an.get("hazir_kurgu"),
                            "bolumler": an.get("bolumler") or []},
                  "kareler": kareler}
@@ -57,20 +57,13 @@ def main():
         json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
     y = json.load(open("yanit.json")); plan = y["plan"]; n = len(plan["sahneler"])
     for s in plan["sahneler"]: log(s["no"], s["tip"], s.get("video_bolum"), s.get("kadraj"), s.get("hiz"), "|", s["soz"])
-    # 5) Manus sesleri
+    # 5) sesler: ücretsiz Edge sesi (ses_edge.py); aynı söz bir daha üretilmez. Manus kullanılmaz (kredi harcamaz).
     if not os.path.exists("ses.json"):
-        for _ in range(120):
-            time.sleep(20)
-            try:
-                s = json.load(urllib.request.urlopen(N8N + "video-yonetmen-ses-k8p3?task=" + y["manus_task_id"], timeout=60))
-            except Exception as ex:
-                log("ses sorgu hata", ex); continue
-            ses = s.get("sesler") or {}
-            log("ses durumu", s.get("durum"), len(ses), "/", n)
-            if s.get("hata"): raise SystemExit("Manus hata")
-            if len(ses) >= n: json.dump(ses, open("ses.json", "w")); break
-        else:
-            raise SystemExit("sesler gelmedi")
+        import ses_edge
+        ses = ses_edge.sesle(plan["sahneler"], ".")
+        ses = {k: os.path.abspath(v) for k, v in ses.items()}
+        if len(ses) < n: raise SystemExit("sesler eksik")
+        json.dump(ses, open("ses.json", "w"))
     sesler = {int(k): v for k, v in json.load(open("ses.json")).items()}
     # 6) iş dosyası (sablon_v6)
     sahneler, gosterilen_m2 = [], set()
@@ -109,7 +102,10 @@ def main():
     # 7) çizim + kontrol
     if not os.path.exists("video.mp4"):
         with open("render.log", "w") as f:
-            subprocess.run([sys.executable, os.path.join(V, "sablon_v6.py"), "--is", "is.json", "--cikis", "video.mp4"], stdout=f, stderr=subprocess.STDOUT, check=True)
+            r = subprocess.run([sys.executable, os.path.join(V, "sablon_v6.py"), "--is", "is.json", "--cikis", "video.mp4"], stdout=f, stderr=subprocess.STDOUT)
+        if r.returncode:
+            print(open("render.log").read()[-4000:], flush=True)   # hata nedeni iş kaydında görünsün
+            raise SystemExit("çizim hatası")
     subprocess.run([sys.executable, os.path.join(V, "video_kontrol.py"), "video.mp4", "is.json"])
     log("BİTTİ", is_id)
 
