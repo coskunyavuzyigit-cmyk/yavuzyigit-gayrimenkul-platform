@@ -107,6 +107,15 @@ jobs:
           KONTROL: ${{ steps.kontrol.outcome }}
         run: |
           cd "$KLASOR"
+          # Depo sınırı 50 MB: büyük videoyu (drone'lu olanlar) ~40 MB'a sıkıştır (görüntü farkı fark edilmez)
+          B=$(stat -c %s video.mp4)
+          if [ "$B" -gt 47000000 ]; then
+            SURE=$(ffprobe -v error -show_entries format=duration -of csv=p=0 video.mp4)
+            KBPS=$(python3 -c "print(int(40*8*1000/float('$SURE')) - 160)")
+            echo "Video $((B/1000000)) MB, ${KBPS}k ile sıkıştırılıyor"
+            ffmpeg -v error -y -i video.mp4 -c:v libx264 -preset medium -b:v ${KBPS}k -maxrate $((KBPS*3/2))k -bufsize $((KBPS*2))k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart video_k.mp4
+            mv video_k.mp4 video.mp4; ls -la video.mp4
+          fi
           [ -f video-kapak.jpg ] && cp video-kapak.jpg kapak.jpg || ffmpeg -v error -y -ss 1 -i video.mp4 -frames:v 1 -q:v 3 kapak.jpg
           python3 - <<'PY'
           import json, os
