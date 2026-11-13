@@ -28,6 +28,13 @@ const yer = (raw: unknown) =>
   str(raw).toLocaleLowerCase('tr').replace(/(^|\s)(mahallesi|mahalle|mah\.?|köyü|köy)(?=\s|$)/g, ' ')
     .split(/\s+/).filter(Boolean).map((w) => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1)).join(' ');
 
+// Facebook gönderisi önizlemeyi yatay kutuya kırpar: Facebook tarayıcısına yatay fiyatlı kart
+// (1200x630) verilir; WhatsApp ("WhatsApp/..." kimliği) dik kapağı alır.
+const isFacebookCrawler = (req: Request) => {
+  const ua = req.headers.get('user-agent') ?? '';
+  return !/whatsapp/i.test(ua) && /facebookexternalhit|facebot|meta-externalagent/i.test(ua);
+};
+
 function setMeta(html: string, attr: 'name' | 'property', key: string, value: string): string {
   const tag = `<meta ${attr}="${key}" content="${esc(value)}" />`;
   const re = new RegExp(`<meta\\s+${attr}="${key.replace(/[.:]/g, '\\$&')}"[^>]*>`, 'i');
@@ -80,9 +87,13 @@ export default async function handler(request: Request): Promise<Response> {
   const httpsVar = (v: unknown) => (/^https:\/\//.test(str(v)) ? str(v) : '');
   const kapak = str(row.kapak_yolu) ? DEPO + str(row.kapak_yolu) : '';
   const ham = kapak || (ilanYayinda ? httpsVar(ilan!.image) : '') || (ilanYayinda ? httpsVar(ilan!.og_image) : '');
-  const gorsel = ham && OPTIMIZABLE.some((p) => ham.startsWith(p))
-    ? `${SITE}/_vercel/image?url=${encodeURIComponent(ham)}&w=828&q=70`
-    : ham;
+  const kart = ilanYayinda ? httpsVar(ilan!.og_image) : '';
+  const fbKart = isFacebookCrawler(request) && !!kart;
+  const gorsel = fbKart
+    ? kart
+    : ham && OPTIMIZABLE.some((p) => ham.startsWith(p))
+      ? `${SITE}/_vercel/image?url=${encodeURIComponent(ham)}&w=828&q=70`
+      : ham;
   const canonical = `${url.origin}/videolar?v=${encodeURIComponent(id)}`;
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(baslik)}</title>`);
@@ -97,6 +108,10 @@ export default async function handler(request: Request): Promise<Response> {
     html = setMeta(html, 'property', 'og:image', gorsel);
     html = setMeta(html, 'name', 'twitter:image', gorsel);
     html = setMeta(html, 'name', 'twitter:card', 'summary_large_image');
+    if (fbKart) {
+      html = setMeta(html, 'property', 'og:image:width', '1200');
+      html = setMeta(html, 'property', 'og:image:height', '630');
+    }
   }
   if (str(row.video_yolu)) {
     html = setMeta(html, 'property', 'og:video', DEPO + str(row.video_yolu));
@@ -109,7 +124,8 @@ export default async function handler(request: Request): Promise<Response> {
     status: 200,
     headers: {
       'content-type': 'text/html; charset=utf-8',
-      'cache-control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400',
+      // Önizleme görseli okuyan uygulamaya göre değişir; CDN'de ortak saklanmaz.
+      'cache-control': 'public, max-age=0, must-revalidate',
     },
   });
 }
