@@ -91,6 +91,13 @@ const OPTIMIZABLE = [
 const shareImage = (u: string) =>
   OPTIMIZABLE.some((p) => u.startsWith(p)) ? `${SITE}/_vercel/image?url=${encodeURIComponent(u)}&w=828&q=70` : u;
 
+// Facebook gönderisi önizlemeyi yatay kutuya kırpar: Facebook tarayıcısına yatay fiyatlı kart
+// (1200x630) verilir; WhatsApp ("WhatsApp/..." kimliği) dik kapağı alır.
+const isFacebookCrawler = (req: Request) => {
+  const ua = req.headers.get('user-agent') ?? '';
+  return !/whatsapp/i.test(ua) && /facebookexternalhit|facebot|meta-externalagent/i.test(ua);
+};
+
 function setMeta(html: string, attr: 'name' | 'property', key: string, value: string): string {
   const tag = `<meta ${attr}="${key}" content="${esc(value)}" />`;
   const re = new RegExp(`<meta\\s+${attr}="${key.replace(/[.:]/g, '\\$&')}"[^>]*>`, 'i');
@@ -166,7 +173,14 @@ export default async function handler(request: Request): Promise<Response> {
   html = setMeta(html, 'property', 'og:description', sharePlace);
   html = setMeta(html, 'name', 'twitter:title', shareTitle);
   html = setMeta(html, 'name', 'twitter:description', sharePlace);
-  if (image) {
+  const card = str(row.og_image);
+  const fbCard = isFacebookCrawler(request) && /^https:\/\//.test(card);
+  if (fbCard) {
+    html = setMeta(html, 'property', 'og:image', card);
+    html = setMeta(html, 'property', 'og:image:width', '1200');
+    html = setMeta(html, 'property', 'og:image:height', '630');
+    html = setMeta(html, 'name', 'twitter:image', card);
+  } else if (image) {
     html = setMeta(html, 'property', 'og:image', shareImage(image));
     html = setMeta(html, 'name', 'twitter:image', shareImage(image));
   }
@@ -206,7 +220,8 @@ export default async function handler(request: Request): Promise<Response> {
     status: 200,
     headers: {
       'content-type': 'text/html; charset=utf-8',
-      'cache-control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=86400',
+      // Önizleme görseli okuyan uygulamaya göre değişir; CDN'de ortak saklanmaz.
+      'cache-control': 'public, max-age=0, must-revalidate',
     },
   });
 }
