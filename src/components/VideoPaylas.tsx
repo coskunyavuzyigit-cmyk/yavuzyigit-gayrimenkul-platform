@@ -116,9 +116,9 @@ export function VideoPaylas({
 
   async function baglantiPaylas() {
     try {
-      const yazi = kisaMetin || baslik;
-      if (navigator.share) await navigator.share({ title: baslik, text: yazi, url: baglanti });
-      else await kopyala(`${yazi}\n${baglanti}`, "Bağlantı kopyalandı.");
+      // Yalnız link gider: WhatsApp dik kapaklı büyük önizlemeyi kendisi kurar (yazı eklenirse küçülür).
+      if (navigator.share) await navigator.share({ title: kisaMetin || baslik, url: baglanti });
+      else await kopyala(baglanti, "Bağlantı kopyalandı.");
     } catch {
       /* vazgeçildi */
     }
