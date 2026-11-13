@@ -19,7 +19,7 @@ UA = {"User-Agent": "yavuzyigit-video"}
 
 
 def log(*a):
-    print(time.strftime("%H:%M:%S"), "[ses]", *a, flush=True)
+    print(time.strftime("%H:%M:%S"), "[ses]", *a, file=sys.stderr, flush=True)
 
 
 def anahtar(metin):
