@@ -1,5 +1,5 @@
 // /videolar?v=<id> — paylaşılan video bağlantısının önizlemesi: sayfa kabuğuna
-// ilgili ilanın paylaşım kartı (yoksa video kapağı), başlık ve açıklama işlenir.
+// videonun dik kapağı (yoksa ilan kapağı), kısa başlık ve yer işlenir.
 // Böylece WhatsApp/Facebook/Telegram önizlemesinde ilanın fotoğrafı görünür;
 // ziyaretçi için sayfa aynı React akışı olarak açılır.
 export const config = { runtime: 'edge' };
@@ -19,6 +19,14 @@ const num = (v: unknown) => {
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 const tl = (n: number) => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 0 }).format(n) + ' TL';
+const SITE = 'https://karasukocaali.com';
+const TYPE: Record<string, string> = { arsa: 'Arsa', ev: 'Ev / Villa', 'arsa-ev': 'Arsa + Ev', isyeri: 'İşyeri' };
+// Hafif önizleme görseli: Vercel küçültücüsü (vercel.json images.remotePatterns).
+const OPTIMIZABLE = ['https://yavuzyigitgayrimenkul.com/api/public/', DEPO, `${MAIN_URL}/storage/v1/object/public/ilan-medya/`];
+// "KUZULUK MAHALLESİ" → "Kuzuluk"
+const yer = (raw: unknown) =>
+  str(raw).toLocaleLowerCase('tr').replace(/(^|\s)(mahallesi|mahalle|mah\.?|köyü|köy)(?=\s|$)/g, ' ')
+    .split(/\s+/).filter(Boolean).map((w) => w.charAt(0).toLocaleUpperCase('tr') + w.slice(1)).join(' ');
 
 function setMeta(html: string, attr: 'name' | 'property', key: string, value: string): string {
   const tag = `<meta ${attr}="${key}" content="${esc(value)}" />`;
@@ -46,7 +54,7 @@ export default async function handler(request: Request): Promise<Response> {
   let row: Row | null = null;
   try {
     const q = new URL(`${MAIN_URL}/rest/v1/ilan_videolari`);
-    q.searchParams.set('select', 'id,baslik,aciklama,kapak_yolu,video_yolu,durum,site_gorunur,listings(title,price,og_image,image,status)');
+    q.searchParams.set('select', 'id,baslik,aciklama,kapak_yolu,video_yolu,durum,site_gorunur,listings(title,price,og_image,image,status,area_m2,category,neighborhood,region)');
     q.searchParams.set('id', `eq.${id}`);
     q.searchParams.set('limit', '1');
     const r = await fetch(q, { headers: { apikey: MAIN_KEY, accept: 'application/json' } });
@@ -60,22 +68,21 @@ export default async function handler(request: Request): Promise<Response> {
   const ilan = (row.listings ?? null) as Row | null;
   const ilanYayinda = ilan && (str(ilan.status) || 'published') === 'published';
   const fiyat = ilanYayinda ? num(ilan!.price) : 0;
-  const baslik = ilanYayinda && str(ilan!.title)
-    ? `${str(ilan!.title).slice(0, 80)}${fiyat > 0 ? ` · ${tl(fiyat)}` : ''} | ${BRAND}`
+  // WhatsApp önizlemesi ilan linkiyle aynı: dik video kapağı (büyük görünür) + tek satır başlık + tek satır yer.
+  const alan = ilanYayinda ? num(ilan!.area_m2) : 0;
+  const tur = TYPE[str(ilan?.category)] ?? 'Arsa';
+  const baslik = ilanYayinda
+    ? [alan > 0 ? `${new Intl.NumberFormat('tr-TR').format(alan)} m² ${tur}` : str(ilan!.title).slice(0, 60), fiyat > 0 ? tl(fiyat) : '']
+        .filter(Boolean).join(' · ')
     : str(row.baslik) || `İlan Videosu | ${BRAND}`;
-  const aciklama =
-    str(row.aciklama)
-      .split('\n')
-      .filter((l) => !/^\s*(#\S+\s*)+$/.test(l))
-      .join(' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 200) || 'Karasu ve Kocaali ilanlarını kısa videolarla izleyin.';
+  const aciklama = (ilanYayinda ? [yer(ilan!.neighborhood), yer(ilan!.region)].filter(Boolean).join(', ') : '') || BRAND;
 
-  // Önizleme görseli: önce ilanın 1200x630 paylaşım kartı, yoksa ilan kapağı, yoksa video kapağı.
   const httpsVar = (v: unknown) => (/^https:\/\//.test(str(v)) ? str(v) : '');
-  const ogKart = ilanYayinda ? httpsVar(ilan!.og_image) : '';
-  const gorsel = ogKart || (ilanYayinda ? httpsVar(ilan!.image) : '') || (str(row.kapak_yolu) ? DEPO + str(row.kapak_yolu) : '');
+  const kapak = str(row.kapak_yolu) ? DEPO + str(row.kapak_yolu) : '';
+  const ham = kapak || (ilanYayinda ? httpsVar(ilan!.image) : '') || (ilanYayinda ? httpsVar(ilan!.og_image) : '');
+  const gorsel = ham && OPTIMIZABLE.some((p) => ham.startsWith(p))
+    ? `${SITE}/_vercel/image?url=${encodeURIComponent(ham)}&w=828&q=70`
+    : ham;
   const canonical = `${url.origin}/videolar?v=${encodeURIComponent(id)}`;
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(baslik)}</title>`);
@@ -90,10 +97,6 @@ export default async function handler(request: Request): Promise<Response> {
     html = setMeta(html, 'property', 'og:image', gorsel);
     html = setMeta(html, 'name', 'twitter:image', gorsel);
     html = setMeta(html, 'name', 'twitter:card', 'summary_large_image');
-    if (ogKart) {
-      html = setMeta(html, 'property', 'og:image:width', '1200');
-      html = setMeta(html, 'property', 'og:image:height', '630');
-    }
   }
   if (str(row.video_yolu)) {
     html = setMeta(html, 'property', 'og:video', DEPO + str(row.video_yolu));
