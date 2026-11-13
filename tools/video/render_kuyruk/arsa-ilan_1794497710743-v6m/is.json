@@ -1,0 +1,314 @@
+{
+ "ilan_id": "ilan_1794497710743",
+ "ilan": {
+  "title": "Sakarya Kaynarca Da Metrekare Yakın İmar sınırında Müstakil Parsel ",
+  "city": "Sakarya",
+  "region": "Kaynarca ",
+  "neighborhood": "Kırktepe ",
+  "category": "arsa",
+  "alt_tur": null,
+  "konut": {},
+  "room_count": "",
+  "area_m2": 3863,
+  "price": 4900000,
+  "sea_distance": "",
+  "imar_status": "Yok"
+ },
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794497710743/1794498032816-ro0xqk.jpg",
+ "parsel": {
+  "type": "Feature",
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      30.35198,
+      41.03452
+     ],
+     [
+      30.35201,
+      41.03469
+     ],
+     [
+      30.35184,
+      41.03468
+     ],
+     [
+      30.35178,
+      41.0347
+     ],
+     [
+      30.35174,
+      41.03473
+     ],
+     [
+      30.35169,
+      41.03478
+     ],
+     [
+      30.35162,
+      41.03481
+     ],
+     [
+      30.35155,
+      41.03481
+     ],
+     [
+      30.35148,
+      41.03483
+     ],
+     [
+      30.35142,
+      41.03486
+     ],
+     [
+      30.35136,
+      41.03489
+     ],
+     [
+      30.35133,
+      41.03492
+     ],
+     [
+      30.3512,
+      41.03467
+     ],
+     [
+      30.35122,
+      41.03463
+     ],
+     [
+      30.35124,
+      41.03449
+     ],
+     [
+      30.35125,
+      41.03419
+     ],
+     [
+      30.35149,
+      41.0342
+     ],
+     [
+      30.35179,
+      41.03422
+     ],
+     [
+      30.35185,
+      41.03422
+     ],
+     [
+      30.35196,
+      41.03445
+     ],
+     [
+      30.35198,
+      41.03452
+     ]
+    ]
+   ]
+  },
+  "properties": {}
+ },
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794497710743/1794498029181-zl3ocu.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794497710743/1794498032816-ro0xqk.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794497710743/1794498036704-1d07qo.jpg"
+ ],
+ "drone": null,
+ "uyarilar": [
+  "İmar oranı ve ruhsat yok, arsa bahçe vasfında. İmar sınırında olduğu için yapılaşma avantajı vurgulanamaz.",
+  "Kaynarca merkeze mesafe net verilmemiş.",
+  "Eksik çekim: Yerden yol cephesi ve parsel sınırından çekim",
+  "Eksik çekim: Elektrik direği ve su altyapısı yakın plan",
+  "Eksik çekim: Arsanın içinden çevreye bakış"
+ ],
+ "aciklama": "Müstakil tapulu, imar sınırında geniş bahçe parseli!\n📍 Kaynarca Kırktepe\n📐 3.863 m²\n📄 Bağ/bahçe vasfı, müstakil tapu\n💡 Elektrik, su, yol altyapısı hazır\n💰 4.900.000 TL\n👇 Detaylar için yoruma ARSA yazın ya da hemen arayın!\nWhatsApp 📲 0532 627 61 94\n🌐 https://yavuzyigitgayrimenkul.com/ilanlar/sakarya-kaynarca-da-metrekare-yakin-imar-sinirinda-mustakil-ilan_1794497710743",
+ "hashtagler": [
+  "#kaynarca",
+  "#sakarya",
+  "#kırktepe",
+  "#satılıkarsa",
+  "#müstakiltapu",
+  "#bahçearsa",
+  "#yatırım",
+  "#emlak",
+  "#gayrimenkul"
+ ],
+ "youtube_baslik": "Kaynarca Kırktepe 3.863 m² Müstakil Tapulu Bahçe Arsa | 4.900.000 TL",
+ "altyazi": true,
+ "hedef_sure_sn": 30,
+ "sure_gerekce": "",
+ "kalite": {
+  "puan": 7,
+  "gerekce": "Geniş ve net drone fotoğraflarıyla arsanın konumu ve büyüklüğü iyi aktarılıyor. Fakat imar ve yapılaşma avantajı zayıf, görsel çeşitlilik sınırlı."
+ },
+ "eksik_cekimler": [
+  "Yerden yol cephesi ve parsel sınırından çekim",
+  "Elektrik direği ve su altyapısı yakın plan",
+  "Arsanın içinden çevreye bakış"
+ ],
+ "yardimci_program_onerileri": [
+  "Mapbox GL JS (BSD) - harita sahnesinde 3B kamera animasyonu ve sınır çizimi için"
+ ],
+ "sahneler": [
+  {
+   "no": 1,
+   "tip": "foto",
+   "perde": "merak",
+   "foto_no": 1,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "acilim",
+   "kadraj2": "",
+   "odak_x": 0.5,
+   "odak_x2": null,
+   "gecis": "kesme",
+   "soz": "Müstakil tapulu, geniş bahçe parseli.",
+   "baslik": "Müstakil tapulu",
+   "yer": "",
+   "m2": "3863",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "ses/1.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794497710743/1794498029181-zl3ocu.jpg",
+   "islemler": [
+    "gurultu",
+    "buyut",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "orta",
+    "bant_yukleri": {
+     "ust": 0.466,
+     "orta": 0.268,
+     "alt": 0.316
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.5
+   }
+  },
+  {
+   "no": 2,
+   "tip": "harita",
+   "perde": "kesif",
+   "foto_no": null,
+   "ikinci_foto_no": null,
+   "hareket": "uzaklas",
+   "kadraj": "tam",
+   "kadraj2": "",
+   "odak_x": 0.5,
+   "odak_x2": null,
+   "gecis": "kesme",
+   "soz": "Kaynarca Kırktepe Mahallesi'nde, mahalle içinde.",
+   "baslik": "Kırktepe",
+   "yer": "Kaynarca / Kırktepe",
+   "m2": "3863",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "ses/2.mp3"
+  },
+  {
+   "no": 3,
+   "tip": "foto",
+   "perde": "kesif",
+   "foto_no": 3,
+   "ikinci_foto_no": null,
+   "hareket": "yukari_kalk",
+   "kadraj": "acilim",
+   "kadraj2": "",
+   "odak_x": 0.5,
+   "odak_x2": null,
+   "gecis": "kesme",
+   "soz": "Üç bin sekiz yüz altmış üç metrekare bahçe.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "ses/3.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794497710743/1794498032816-ro0xqk.jpg",
+   "islemler": [
+    "gurultu",
+    "buyut",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "orta",
+    "bant_yukleri": {
+     "ust": 0.324,
+     "orta": 0.317,
+     "alt": 0.432
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.5
+   }
+  },
+  {
+   "no": 4,
+   "tip": "fiyat",
+   "perde": "odul",
+   "foto_no": 6,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "acilim",
+   "kadraj2": "acilim",
+   "odak_x": 0.5,
+   "odak_x2": 0.5,
+   "gecis": "yumusak",
+   "soz": "Fiyatı dört milyon dokuz yüz bin lira.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "4.900.000 TL",
+   "oda": "",
+   "ses": "ses/4.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_1794497710743/1794498036704-1d07qo.jpg",
+   "islemler": [
+    "gurultu",
+    "buyut",
+    "kontrast",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.21,
+     "orta": 0.339,
+     "alt": 0.435
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.5
+   }
+  },
+  {
+   "tip": "kapanis",
+   "foto_no": null,
+   "soz": "Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+   "gecis": "yumusak",
+   "no": 5,
+   "ses": "ses/5.mp3",
+   "not": "",
+   "baslik": ""
+  }
+ ]
+}
