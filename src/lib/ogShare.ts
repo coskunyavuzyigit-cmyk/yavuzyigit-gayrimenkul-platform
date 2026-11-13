@@ -52,10 +52,11 @@ export async function shareListing(
   const text = buildShareText(listing);
   const shareUrl = buildShortShareUrl(listing, 'cihaz');
 
-  // Try the native Web Share API first (mobile + supported desktop browsers).
+  // Only the short link is shared (no file, no extra text): WhatsApp then shows the
+  // listing page's large vertical cover preview, like an Instagram link.
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
     try {
-      await navigator.share({ title: text, text, url: shareUrl });
+      await navigator.share({ title: text, url: shareUrl });
       return 'shared';
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') return 'failed';
@@ -63,7 +64,7 @@ export async function shareListing(
   }
 
   // Fallback: copy to clipboard.
-  const clipboardText = `${text}\n${shareUrl}`;
+  const clipboardText = shareUrl;
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(clipboardText);
