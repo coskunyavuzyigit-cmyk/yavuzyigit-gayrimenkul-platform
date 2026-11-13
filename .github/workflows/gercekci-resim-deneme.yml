@@ -1,0 +1,47 @@
+name: gercekci-resim-deneme
+# DENEME: uydu görüntüsünü FLUX.2 [klein] 4B (Apache-2.0) ile gerçekçi hava fotoğrafına çevirir.
+# Yalnız flux-klein-deneme dalına gönderimde ya da elle çalışır. Siteye, video hatlarına ve n8n'e dokunmaz.
+# Sonuç aynı dala tools/gercekci_resim/sonuc/ altına yazılır.
+on:
+  push:
+    branches: [flux-klein-deneme]
+    paths: ["tools/gercekci_resim/**", ".github/workflows/gercekci-resim-deneme.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: gercekci-resim-deneme
+  cancel-in-progress: true
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    env:
+      HF_HOME: /home/runner/hf
+    steps:
+      - uses: actions/checkout@v4
+      - name: Disk ve takas alanı aç
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL || true
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swapfile2 && sudo chmod 600 /swapfile2 && sudo mkswap /swapfile2 && sudo swapon /swapfile2
+          free -g; df -h /
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Kütüphaneler
+        run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet "git+https://github.com/huggingface/diffusers.git" transformers accelerate safetensors sentencepiece pillow
+      - name: Gerçekçi resim (dikey)
+        run: |
+          mkdir -p tools/gercekci_resim/sonuc
+          python tools/gercekci_resim/gercekci.py tools/gercekci_resim/girdi.png tools/gercekci_resim/sonuc/dikey.png \
+            "Turn this satellite image into an ultra realistic high-resolution aerial drone photograph taken straight down. Keep exactly the same layout: same roads, same houses, same roofs, same field boundaries. Green hazelnut orchards with individual round tree canopies, dirt roads, red tiled roofs, natural daylight, sharp photographic detail." 4 480 768
+      - name: Sonucu dala yaz
+        if: always()
+        run: |
+          git config user.name "gercekci-resim-bot"; git config user.email "actions@github.com"
+          git add tools/gercekci_resim/sonuc || true
+          git commit -m "deneme sonucu [skip ci]" || exit 0
+          git push
