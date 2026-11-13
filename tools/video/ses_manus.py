@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Manus seslendirme, ÖNBELLEKLİ: aynı cümle bir daha Manus'a gitmez (kredi boşa gitmesin).
 
-Her sahnenin sözü için anahtar = sha256(söz). Ses önce önbellek klasöründe aranır (SES_ONBELLEK,
+Her sahnenin sözü için anahtar = sha256(söz). Ses önce depodaki ses_arsiv/ klasöründe (önceden Manus'a
+yaptırılmış sesler), sonra önbellek klasöründe aranır (SES_ONBELLEK,
 varsayılan ~/.cache/ses_manus; GitHub'da actions/cache ile çalışmalar arasında korunur).
 Yalnız önbellekte OLMAYAN cümleler tek bir Manus görevinde (n8n manus-ses-k8p3) seslendirilir; gelen sesler
 önbelleğe yazılır. Video hata verip yeniden çalışırsa, ya da yalnız bir cümle değişirse, Manus'a yalnız
@@ -13,6 +14,7 @@ import hashlib, json, os, shutil, sys, time, urllib.request
 
 N8N = "https://yavuzyigit.app.n8n.cloud/webhook/"
 ONBELLEK = os.environ.get("SES_ONBELLEK", os.path.expanduser("~/.cache/ses_manus"))
+ARSIV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ses_arsiv")   # depoda kalıcı: önceden Manus'a yaptırılmış sesler
 UA = {"User-Agent": "yavuzyigit-video"}
 
 
@@ -47,8 +49,9 @@ def sesle(sahneler, klasor, baslik="video"):
         if not soz:
             continue
         goreli = f"ses/{no}.mp3"
-        ortak = os.path.join(ONBELLEK, anahtar(soz) + ".mp3")
-        if os.path.exists(ortak) and os.path.getsize(ortak) > 1000:
+        ortak = next((p for p in (os.path.join(ARSIV, anahtar(soz) + ".mp3"), os.path.join(ONBELLEK, anahtar(soz) + ".mp3"))
+                      if os.path.exists(p) and os.path.getsize(p) > 1000), None)
+        if ortak:
             shutil.copyfile(ortak, os.path.join(klasor, goreli)); sonuc[no] = goreli
         else:
             eksik.append({"no": no, "soz": soz})
