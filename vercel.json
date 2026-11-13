@@ -31,7 +31,12 @@
     },
     {
       "source": "/videolar",
-      "has": [{ "type": "query", "key": "v" }],
+      "has": [
+        {
+          "type": "query",
+          "key": "v"
+        }
+      ],
       "destination": "/api/video"
     },
     {
@@ -61,6 +66,11 @@
         "protocol": "https",
         "hostname": "jtguowhsagoihxdqqshf.supabase.co",
         "pathname": "/storage/v1/object/public/gunluk-video/**"
+      },
+      {
+        "protocol": "https",
+        "hostname": "jtguowhsagoihxdqqshf.supabase.co",
+        "pathname": "/storage/v1/object/public/ilan-medya/**"
       }
     ]
   }
