@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Download, Check, Share2, Link2, Loader2 } from 'lucide-react';
 import type { Listing } from '@/lib/supabase';
-import { buildListingAppUrl } from '@/lib/ogShare';
+import { buildShareText, buildShortShareUrl } from '@/lib/ogShare';
 import { useSiteSettings } from '@/lib/siteSettings';
 
 interface ShareListingModalProps {
@@ -27,7 +27,7 @@ export default function ShareListingModal({ listing, onClose }: ShareListingModa
   const [failed, setFailed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [canShareFile, setCanShareFile] = useState(false);
-  const shareUrl = buildListingAppUrl(listing);
+  const shareUrl = buildShortShareUrl(listing, 'cihaz');
   const phone = settings.phone_display;
 
   useEffect(() => {
@@ -58,7 +58,7 @@ export default function ShareListingModal({ listing, onClose }: ShareListingModa
   const share = async () => {
     if (!file) return;
     try {
-      await navigator.share({ files: [file], title: listing.title, text: `${listing.title}\n${shareUrl}` });
+      await navigator.share({ files: [file], title: listing.title, text: `${buildShareText(listing)}\n${shareUrl}` });
       onClose();
     } catch (err) {
       if (err instanceof Error && err.name === 'AbortError') return;

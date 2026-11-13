@@ -53,7 +53,9 @@ if not os.path.exists("zeka.json"):
 
 # 4) Yönetmen
 if not os.path.exists("yanit.json"):
-    istek = {"ilan_id": ilan["id"], "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
+    istek = {"ilan_id": ilan["id"], "sadece_plan": True, "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
+    if ilan.get("ek_fotolar"): istek["ek_fotolar"] = ilan["ek_fotolar"]      # ilana henüz eklenmemiş foto (images'ın başındakiyle aynı sıra)
+    if ilan.get("ilan_duzelt"): istek["ilan_duzelt"] = ilan["ilan_duzelt"]   # teyitli düzeltme (veritabanına dokunmadan)
     if os.path.exists("analiz/drone_bilgi.json"):
         db = json.load(open("analiz/drone_bilgi.json"))
         istek["drone_bilgi"] = db; istek["video_suresi_sn"] = db.get("sure")
@@ -64,6 +66,10 @@ if not os.path.exists("yanit.json"):
     y = json.load(urllib.request.urlopen(req, timeout=900))
     json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
 y = json.load(open("yanit.json"))
+# data: adresli ek fotoğraflar çizimde yerel dosyadan okunur
+if any(isinstance(u, str) and u.startswith("data:") for u in y.get("fotolar", [])):
+    y["fotolar"] = [os.path.abspath(f"foto/{i}.jpg") if isinstance(u, str) and u.startswith("data:") else u for i, u in enumerate(y["fotolar"], 1)]
+    json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
 plan = y["plan"]; n = len(plan["sahneler"])
 # 4b) ÖN KONTROL: plan ilanla tutarlı mı (render'dan önce)
 ph = on_kontrol.plan_denetle(ilan, plan, json.load(open("zeka.json")))
@@ -72,21 +78,12 @@ if ph:
     if not os.environ.get("ON_KONTROL_ATLA"): raise SystemExit("ÖN KONTROL: plan hatalı, render yapılmadı")
 log("plan:", n, "sahne;", [s.get("tip") for s in plan["sahneler"]], "drone:", plan.get("drone"))
 
-# 5) sesler
+# 5) sesler: Manus, önbellekli (ses_manus.py): daha önce seslendirilmiş cümle bir daha Manus'a gitmez.
 if not os.path.exists("ses.json"):
-    for _ in range(120):
-        time.sleep(20)
-        try:
-            s = json.load(urllib.request.urlopen(N8N + "video-yonetmen-ses-k8p3?task=" + y["manus_task_id"], timeout=60))
-        except Exception as ex:
-            log("ses sorgu hata", ex); continue
-        json.dump(s, open("ses_durum.json", "w"), ensure_ascii=False)
-        ses = s.get("sesler") or {}
-        log("ses durumu", s.get("durum"), len(ses), "/", n)
-        if s.get("hata"): raise SystemExit("Manus hata")
-        if len(ses) >= n: json.dump(ses, open("ses.json", "w")); break
-    else:
-        raise SystemExit("sesler gelmedi")
+    import ses_manus
+    ses = ses_manus.sesle(plan["sahneler"], ".", ilan["id"])
+    if len(ses) < n: raise SystemExit("sesler eksik")
+    json.dump(ses, open("ses.json", "w"))
 
 # 6) plan + render + kontrol (render tek tek: bellek)
 import fcntl

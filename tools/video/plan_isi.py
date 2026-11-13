@@ -30,10 +30,13 @@ def main():
     zeka = {}; cesitli = []
     if a.zeka:
         zj = json.load(open(a.zeka)); zeka = {f["no"]: f for f in zj["fotograflar"]}; cesitli = zj.get("cesitli_5") or []
+    # İlanın TÜM görselleri görselleştirme/afiş sayıldıysa video fotoğrafsız kalıp çöküyordu (Kocaali Yayla, 12 Kas 2026):
+    # o zaman ölçüm yasağı kalkar, Yönetmen'in "kullan" dediği görseller kullanılır ve uyarı eklenir.
+    temsili = bool(zeka) and all(zeka.get(n, {}).get("kullanilamaz") for n in range(1, len(fotolar) + 1))
     def uygun(no):
         f = bilgi.get(no, {}); ic = (f.get("icerik") or "").lower()
-        if zeka.get(no, {}).get("kullanilamaz"): return False      # ölçüm: afiş/plan/render/yazılı görsel
-        return 1 <= no <= len(fotolar) and no not in haric and not any(w in ic for w in YASAK)
+        if zeka.get(no, {}).get("kullanilamaz") and not temsili: return False      # ölçüm: afiş/plan/render/yazılı görsel
+        return 1 <= no <= len(fotolar) and no not in haric and (temsili or not any(w in ic for w in YASAK))
     sira = [n for n in sorted(bilgi) if bilgi[n].get("kullan") and uygun(n)]
     sira = sira[::2] + sira[1::2]          # ardışık (birbirine çok benzeyen) kareler yerine aralıklı
     if cesitli:                            # ölçümle seçilen estetik + çeşitli sıra önce gelir
@@ -89,7 +92,7 @@ def main():
 
     def kadraj_sec(istenen, z):
         """Yönetmen kadraj yazdıysa o (kirp | tam | panorama); yazmadıysa arsada ölçüme göre (zemin dikey kırpmada kayboluyorsa "tam")."""
-        if istenen in ("kirp", "tam", "panorama"): return istenen
+        if istenen in ("kirp", "tam", "panorama", "acilim"): return istenen
         if konut: return "kirp"
         k = (z or {}).get("onerilen_kadraj") or "kirp"
         if k == "tam":                                # arsada çeşitlilik: geniş karelerde "tam" ile "panorama" sırayla
@@ -97,6 +100,15 @@ def main():
             if kadraj_sayac[0] % 2 == 0: k = "panorama"
         return k
     kadraj_sayac = [0]
+
+    def odak_x(s, alan, hedef):
+        """Sinematik Yönetmen'in kadraj odağı (0-1, fotoğrafta konunun yatay yeri; örn. arsa sağdaysa 0.65):
+        yazılımın kenar yoğunluğu tahmininden önce gelir (fındık bahçesi arsadan "dolu" görünüp kadrajı çalmasın)."""
+        try:
+            v = float(s.get(alan))
+            if 0.0 <= v <= 1.0: s.setdefault(hedef, {})["kirpma_merkez_x"] = round(v, 3)
+        except (TypeError, ValueError):
+            pass
 
     drone = plan.get("drone") or {}
     dbilgi = json.load(open(a.drone)) if a.drone and os.path.exists(a.drone) else {}
@@ -165,6 +177,7 @@ def main():
                     s["oda"] = z["oda"]                # konut: Yönetmen oda yazmadıysa ölçülen oda
                 if z: s["yerlesim"] = {k: z[k] for k in ("yazi_bandi", "bant_yukleri", "logo_kosesi", "kirpma_merkez_x") if k in z}
                 s["kadraj"] = kadraj_sec(s.get("kadraj"), z)
+                odak_x(s, "odak_x", "yerlesim")
             n2 = ver_ikinci(s.get("ikinci_foto_no")) if s["tip"] in ("foto", "bilgi") else None
             s["ikinci_foto_no"] = n2
             if n2:                             # sahne ortasında farklı açıya kesme (plan 3 sn'den uzun kalmasın)
@@ -177,6 +190,7 @@ def main():
                 z2 = zeka.get(n2)
                 if z2: s["yerlesim2"] = {k: z2[k] for k in ("yazi_bandi", "bant_yukleri", "logo_kosesi", "kirpma_merkez_x") if k in z2}
                 s["kadraj2"] = kadraj_sec(s.get("kadraj2"), z2)
+                odak_x(s, "odak_x2", "yerlesim2")
         if s.get("m2"): s["m2"] = "".join(ch for ch in str(s["m2"]) if ch.isdigit() or ch in ".,").strip(".,")
         if s.get("m2") and s["tip"] != "harita":             # aynı m² ekranda bir kez (her sahnede tekrar etmesin)
             if s["m2"] in gosterilen_m2: s["m2"] = ""
@@ -207,8 +221,9 @@ def main():
            "kapak_foto": fotolar[kapak_no - 1] if kapak_no else None,
            "parsel": (lp or {}).get("geojson"), "galeri": galeri,
            "drone": ({"video": ilan["video_url"], "baslangic_sn": bolumler[0][0], "bitis_sn": bolumler[0][1], "bolumler": bolumler,
-                      "bant": dbilgi.get("bant") if dbilgi.get("hazir_kurgu") else None} if drone_var else None),
-           "uyarilar": (plan.get("uyarilar") or []) + [f"Eksik çekim: {x}" for x in (plan.get("eksik_cekimler") or [])],
+                      "bant": dbilgi.get("bant") if dbilgi.get("hazir_kurgu") else None,
+                      "puanlar": dbilgi.get("puanlar") or [], "sure": dsure or None} if drone_var else None),
+           "uyarilar": (["İlanda gerçek fotoğraf yok; videoda ilan görselleri (görselleştirme) kullanıldı."] if temsili else []) + (plan.get("uyarilar") or []) + [f"Eksik çekim: {x}" for x in (plan.get("eksik_cekimler") or [])],
            # Yönetmen V2: paylaşım yazısı ve rapor (site akışı, onay ekranı ve sosyal medya aynı metni kullanır)
            "aciklama": plan.get("aciklama") or "", "hashtagler": plan.get("hashtagler") or [], "youtube_baslik": plan.get("youtube_baslik") or "",
            "altyazi": plan.get("altyazi", True) is not False,

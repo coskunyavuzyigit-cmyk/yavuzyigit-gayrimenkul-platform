@@ -3,8 +3,6 @@ import SpecChips from '@/components/SpecChips';
 import {
   ArrowLeft,
   MapPin,
-  ChevronLeft,
-  ChevronRight,
   Share2,
   FileText,
   Calendar,
@@ -45,6 +43,7 @@ import {
 } from '@/lib/format';
 import type { Listing } from '@/lib/supabase';
 import ShareListingModal from '@/components/ShareListingModal';
+import DetailGallery from '@/components/DetailGallery';
 import { INFRA_OPTIONS, INFRA_LABELS, type InfraKey } from '@/lib/descriptionParser';
 import { usePageTitle } from '@/lib/brand';
 import { listingSeoTitle } from '@/lib/seoText';
@@ -68,7 +67,6 @@ export default function ListingDetailPage({ id }: { id: string }) {
   const { settings } = useSiteSettings();
   const [tab, setTab] = useState<Tab>('imar');
   const [showAppt, setShowAppt] = useState(false);
-  const [galleryIndex, setGalleryIndex] = useState(0);
   const [showShareModal, setShowShareModal] = useState(false);
 
   if (loading) {
@@ -119,11 +117,12 @@ export default function ListingDetailPage({ id }: { id: string }) {
   // Kapak fotoğrafı + diğer fotoğraflar (ana sitede kapak galeriden ayrı tutulur;
   // yalnız galeriyi göstermek tek fotoğraflı ilanları fotoğrafsız bırakıyordu).
   const gallery: string[] = [...new Set(
-    [listing.price_card_image, listing.cover_image, ...(Array.isArray(listing.gallery_images) ? listing.gallery_images : [])]
+    // Paylaşım kartı (price_card_image) galeride gösterilmez — ana sitedeki gibi yalnız gerçek fotoğraflar;
+    // kart yalnız fotoğraf yoksa yedek olarak kullanılır.
+    [listing.cover_image, ...(Array.isArray(listing.gallery_images) ? listing.gallery_images : []), ...(listing.cover_image || listing.gallery_images?.length ? [] : [listing.price_card_image])]
       .filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim())),
   )];
   const videos: string[] = Array.isArray(listing.gallery_videos) ? listing.gallery_videos.filter((src) => /^https?:\/\//i.test(src.trim())) : [];
-  const activeImage = gallery[galleryIndex] ?? gallery[0] ?? null;
 
   return (
     <div className="min-h-screen pb-24 md:pb-0">
@@ -131,14 +130,20 @@ export default function ListingDetailPage({ id }: { id: string }) {
 
       {/* TOP HEADER BAR */}
       <section className="border-b border-slate-800 bg-slate-950/60">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 pb-6 pt-3 sm:px-6 lg:px-8">
           <button
             onClick={() => navigate({ name: 'home' })}
-            className="mb-4 inline-flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-amber-400"
+            className="mb-3 inline-flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-amber-400"
           >
             <ArrowLeft className="h-4 w-4" />
             Portföye Dön
           </button>
+          {/* GALLERY — ana sitedeki gibi en üstte, tam genişlik, dik; tanıtım videosu ilk sırada */}
+          {(gallery.length > 0 || videos.length > 0) && (
+            <div className="mb-5">
+              <DetailGallery title={listing.title} photos={gallery} video={videos[0]} />
+            </div>
+          )}
           <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <div className="flex flex-wrap items-center gap-2">
@@ -221,32 +226,15 @@ export default function ListingDetailPage({ id }: { id: string }) {
         </section>
       )}
 
-      {/* GALLERY */}
-      {gallery.length > 0 && (
-        <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <div className="relative overflow-hidden rounded-xl border border-slate-800 bg-gradient-to-br from-slate-800 to-slate-900">
-            <img src={activeImage ?? gallery[0]} alt={`${listing.title} — ${galleryIndex + 1}. görsel`} className={`h-64 w-full sm:h-[28rem] ${(activeImage ?? gallery[0]) === listing.price_card_image ? 'object-contain' : 'object-cover'}`} onError={(e) => { e.currentTarget.style.opacity = '0'; }} />
-            {gallery.length > 1 && <>
-              <button type="button" aria-label="Önceki görsel" onClick={() => setGalleryIndex((i) => (i - 1 + gallery.length) % gallery.length)} className="absolute left-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-slate-950/75 text-white hover:bg-slate-950"><ChevronLeft className="h-5 w-5" /></button>
-              <button type="button" aria-label="Sonraki görsel" onClick={() => setGalleryIndex((i) => (i + 1) % gallery.length)} className="absolute right-3 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-slate-950/75 text-white hover:bg-slate-950"><ChevronRight className="h-5 w-5" /></button>
-              <div className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-slate-950/80 px-3 py-1 text-xs text-white">{galleryIndex + 1} / {gallery.length}</div>
-            </>}
-          </div>
-          {gallery.length > 1 && <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-            {gallery.map((img, i) => <button type="button" key={`${img}-${i}`} onClick={() => setGalleryIndex(i)} aria-label={`${i + 1}. görseli aç`} className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 ${i === galleryIndex ? 'border-amber-400' : 'border-slate-800'}`}><img src={img} alt="" className="h-full w-full object-cover" /></button>)}
-          </div>}
-        </section>
-      )}
-
-      {/* VIDEO GALLERY */}
-      {videos.length > 0 && (
+      {/* Ek videolar (varsa) — dikey videolar kırpılmadan */}
+      {videos.length > 1 && (
         <section className="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8">
           <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
             <Film className="h-3.5 w-3.5 text-amber-500" />
-            Video Tur
+            Diğer Videolar
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            {videos.map((src, i) => <VideoItem key={`${src}-${i}`} src={src} poster={gallery[0]} />)}
+            {videos.slice(1).map((src, i) => <VideoItem key={`${src}-${i}`} src={src} poster={gallery[0]} />)}
           </div>
         </section>
       )}
@@ -749,7 +737,7 @@ function FileVideoItem({ src, poster }: { src: string; poster?: string }) {
         preload="metadata"
         poster={poster}
         onError={() => setError(true)}
-        className="aspect-video h-full w-full object-cover"
+        className="aspect-[9/16] max-h-[80vh] w-full bg-black object-contain"
       />
       {bufferingTooLong && (
         <div className="absolute inset-0 grid place-items-center bg-slate-950/70 text-center text-slate-300">

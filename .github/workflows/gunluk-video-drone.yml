@@ -1,0 +1,124 @@
+name: gunluk-video-drone
+# (Ad "gunluk-video" ile başlamalı: gunluk-yukle yalnız bu adlı iş akışlarının kimlik belgesini kabul ediyor.)
+# Paneldeki "Drone videosundan Reels" bölümünde ONAYLANAN işler: yalnız drone videosundan baştan sona Reels.
+# Başlatan: gunluk-video-v4 zamanlayıcısı (onaylı iş görünce) ya da elle. İşler panelden alınır
+# (GET /api/public/drone-isleri → "hazirlaniyor" işaretlenir), tools/video/drone_is_hazirla.py kurgular
+# (hareket analizi → Drone Yönetmen (n8n) → Manus ses → sablon_v6 → otomatik kontrol), video sitelerdeki
+# Reels akışına "onay bekliyor" olarak yüklenir (kaynak_is = is_id). Sosyal medyaya hiçbir şey gitmez.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: gunluk-video-drone
+  cancel-in-progress: false
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      HF_HOME: /home/runner/.cache/huggingface
+      WHISPER_MODEL: small
+    steps:
+      - name: Onaylı drone işlerini al
+        id: is
+        run: |
+          curl -sS --fail --max-time 60 "https://yavuzyigitgayrimenkul.com/api/public/drone-isleri" -o "$RUNNER_TEMP/isler.json" || { echo "var=0" >> "$GITHUB_OUTPUT"; exit 0; }
+          N=$(python3 -c "import json;print(len(json.load(open('$RUNNER_TEMP/isler.json')).get('isler') or []))")
+          echo "Bekleyen drone işi: $N"; echo "var=$([ "$N" != "0" ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.is.outputs.var == '1'
+      - uses: actions/setup-python@v5
+        if: steps.is.outputs.var == '1'
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        if: steps.is.outputs.var == '1'
+        with:
+          node-version: "20"
+      - name: Önbellek (modeller, pip, tarayıcı)
+        if: steps.is.outputs.var == '1'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/huggingface
+            ~/.cache/ms-playwright
+            tools/video/modeller
+          key: ilan-video-v6-arac-1
+      - name: Araçlar
+        if: steps.is.outputs.var == '1'
+        run: |
+          # ffmpeg (vid.stab dahil GPL derleme): apt aynalarına bağımlı değil
+          curl -sSL --retry 4 --fail -o /tmp/ff.tar.xz https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz
+          mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
+          echo "/tmp/ff/bin" >> "$GITHUB_PATH"; export PATH="/tmp/ff/bin:$PATH"
+          ffmpeg -version | head -1
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "transformers<5" faster-whisper opencv-python-headless pillow numpy
+          cd tools/video/harita && npm install --no-audit --no-fund -q
+          npx playwright install chromium >/dev/null || npx playwright install chromium
+          npx playwright install-deps chromium >/dev/null 2>&1 || echo "install-deps atlandı"
+      - name: Modeller
+        if: steps.is.outputs.var == '1'
+        run: |
+          mkdir -p tools/video/modeller && cd tools/video/modeller
+          [ -s RealESRGAN_x4plus.pth ] || curl -sSL --fail -o RealESRGAN_x4plus.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
+          [ -s realesr-general-x4v3.pth ] || curl -sSL --fail -o realesr-general-x4v3.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth
+      - if: steps.is.outputs.var == '1'
+        name: Ses önbelleği (aynı cümle bir daha Manus'a gitmez)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ses_manus
+          key: ses-manus-${{ github.run_id }}-${{ github.job }}-${{ strategy.job-index }}
+          restore-keys: ses-manus-
+      - name: Videoları hazırla ve Reels akışına yükle (onay bekliyor)
+        if: steps.is.outputs.var == '1'
+        run: |
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open(os.environ["RUNNER_TEMP"] + "/isler.json"))
+          for i, x in enumerate(d["isler"]):
+              json.dump(x, open(f"{os.environ['RUNNER_TEMP']}/is_{i}.json", "w"), ensure_ascii=False)
+          print(len(d["isler"]), "iş")
+          PY
+          HATA=0
+          for G in "$RUNNER_TEMP"/is_*.json; do
+            IS_ID=$(python3 -c "import json;print(json.load(open('$G'))['is_id'])")
+            K="$RUNNER_TEMP/$IS_ID"
+            echo "::group::$IS_ID"
+            if ! python tools/video/drone_is_hazirla.py "$G" "$K" 2>&1 | tail -60; then echo "$IS_ID hazırlanamadı"; HATA=1; echo "::endgroup::"; continue; fi
+            [ -s "$K/video.mp4" ] || { echo "$IS_ID: video yok"; HATA=1; echo "::endgroup::"; continue; }
+            cd "$K"
+            B=$(stat -c %s video.mp4)
+            if [ "$B" -gt 47000000 ]; then
+              SURE=$(ffprobe -v error -show_entries format=duration -of csv=p=0 video.mp4)
+              KBPS=$(python3 -c "print(int(40*8*1000/float('$SURE')) - 160)")
+              ffmpeg -v error -y -i video.mp4 -c:v libx264 -preset medium -b:v ${KBPS}k -maxrate $((KBPS*3/2))k -bufsize $((KBPS*2))k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart video_k.mp4 && mv video_k.mp4 video.mp4
+            fi
+            [ -f video-kapak.jpg ] && cp video-kapak.jpg kapak.jpg || ffmpeg -v error -y -ss 1 -i video.mp4 -frames:v 1 -q:v 3 kapak.jpg
+            python3 - <<'PY'
+          import json
+          j = json.load(open("is.json")); r = {}
+          try: r = json.load(open("video-rapor.json"))
+          except Exception: pass
+          json.dump({"ilan_id": j.get("ilan_id", ""), "baslik": j.get("youtube_baslik") or (j.get("ilan") or {}).get("title", ""),
+                     "aciklama": j.get("aciklama", ""), "hashtagler": j.get("hashtagler") or [], "kapak": True,
+                     "sure_sn": r.get("sure_sn"), "sablon": "drone", "uyarilar": j.get("uyarilar") or []}, open("kayit.json", "w"), ensure_ascii=False)
+          PY
+            # kimlik belgesi kısa ömürlü: her iş için yüklemeden hemen önce alınır (çizim uzun sürebilir)
+            JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+            for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json"; do
+              set -- $P; ok=0
+              for d in 1 2 3 4 5; do
+                if curl -sS --fail -o /tmp/yanit.txt -X POST -H "Authorization: Bearer $JETON" --data-binary "@$2" \
+                     "https://jtguowhsagoihxdqqshf.supabase.co/functions/v1/gunluk-yukle?dosya=$1&is=$IS_ID"; then ok=1; break; fi
+                sleep $((d * 20))
+              done
+              [ $ok = 1 ] && echo " $IS_ID $1 yüklendi" || { echo " $IS_ID $1 yüklenemedi"; HATA=1; }
+            done
+            cd "$GITHUB_WORKSPACE"
+            echo "::endgroup::"
+          done
+          exit $HATA

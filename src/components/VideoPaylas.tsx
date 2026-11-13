@@ -12,6 +12,7 @@ export function VideoPaylas({
   videoUrl,
   dosyaAdi,
   metin,
+  kisaMetin,
   baglanti,
   baslik,
   onKapat,
@@ -19,6 +20,8 @@ export function VideoPaylas({
   videoUrl: string;
   dosyaAdi: string;
   metin: string;
+  /** Bağlantı paylaşımında giden kısa yazı (başlık · fiyat); kart gerisini gösterir. */
+  kisaMetin?: string;
   baglanti: string;
   baslik: string;
   onKapat: () => void;
@@ -113,8 +116,9 @@ export function VideoPaylas({
 
   async function baglantiPaylas() {
     try {
-      if (navigator.share) await navigator.share({ title: baslik, text: metin, url: baglanti });
-      else await kopyala(`${metin}\n\n${baglanti}`, "Açıklama ve bağlantı kopyalandı.");
+      const yazi = kisaMetin || baslik;
+      if (navigator.share) await navigator.share({ title: baslik, text: yazi, url: baglanti });
+      else await kopyala(`${yazi}\n${baglanti}`, "Bağlantı kopyalandı.");
     } catch {
       /* vazgeçildi */
     }

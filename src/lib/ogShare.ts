@@ -6,18 +6,12 @@ function publicSiteOrigin(): string {
   return import.meta.env.VITE_PUBLIC_SITE_URL ?? '';
 }
 
-// Builds the edge function URL that serves OG metadata + preview image.
-// Social crawlers (WhatsApp, Facebook, Telegram, Twitter) fetch this URL
-// and read the Open Graph meta tags to render the preview card.
-// The `site` param tells the edge function where the actual SPA is hosted,
-// so it can redirect human visitors to the real listing page.
+// The URL whose Open Graph tags social crawlers (WhatsApp, Facebook,
+// Telegram, Twitter) read to render the preview card. /ilan/<slug> is served
+// by the on-origin edge function (api/ilan.ts) with the listing's photo card,
+// so every share button uses the same listing URL — no separate preview URL.
 export function buildOgPreviewUrl(listing: Listing): string {
-  // Listings mirrored from the main site have no preview function here;
-  // share the listing page itself.
-  if (listing.import_source === 'yavuzyigitgayrimenkul.com') return buildListingAppUrl(listing);
-  const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
-  const siteOrigin = publicSiteOrigin();
-  return `${supabaseUrl}/functions/v1/listing-og?id=${encodeURIComponent(listing.id)}&site=${encodeURIComponent(siteOrigin)}`;
+  return buildListingAppUrl(listing);
 }
 
 // Builds the direct SPA listing URL (where the user lands after clicking
@@ -29,15 +23,24 @@ export function buildListingAppUrl(listing: Listing): string {
   return origin ? `${origin}/ilan/${key}` : `/ilan/${key}`;
 }
 
+// Short share link (/i/<kod>, see api/kisa.ts): one line in WhatsApp; it
+// redirects to /ilan/<slug>, whose photo preview card the crawler reads.
+// <kod> = end of the listing id, same rule as the main site's shortKey.
+export function buildShortShareUrl(listing: Listing, kanal = 'cihaz'): string {
+  if (typeof window === 'undefined') return '';
+  const tail = String(listing.id).split('_').pop() ?? String(listing.id);
+  const kod = tail.length > 6 ? tail.slice(-6) : tail;
+  return `${publicSiteOrigin()}/i/${encodeURIComponent(kod)}?k=${kanal}`;
+}
+
 // Builds the share text used with the native Web Share API.
 // This is what appears in the share sheet's text field — it includes
 // the OG preview URL so platforms that don't crawl OG tags still show
 // a link, and platforms that DO crawl will show the rich preview.
+// Kept short (title · price): photo, m² and place are already on the preview card.
 export function buildShareText(listing: Listing): string {
   const title = listing.title || 'İlan';
-  const price = formatTRY(listing.price);
-  const location = `${listing.district} / ${listing.neighborhood}`;
-  return `${title} — ${location} • ${price}`;
+  return Number(listing.price) > 0 ? `${title} · ${formatTRY(listing.price)}` : title;
 }
 
 // Shares a listing via the native device share sheet with the OG preview URL,
@@ -47,7 +50,7 @@ export async function shareListing(
   listing: Listing,
 ): Promise<'shared' | 'copied' | 'failed'> {
   const text = buildShareText(listing);
-  const shareUrl = buildListingAppUrl(listing);
+  const shareUrl = buildShortShareUrl(listing, 'cihaz');
 
   // Try the native Web Share API first (mobile + supported desktop browsers).
   if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
