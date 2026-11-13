@@ -46,6 +46,10 @@ def main():
         if not os.path.exists(yol): drone_kurgu.kare_al("kaynak.mp4", (bo["bas"] + bo["bit"]) / 2, yol, bant)
         galeri.append(yol)
     # 4) Drone Yönetmen (n8n): kurgu + söz + paylaşım yazısı (sadece_plan: Manus ses görevi açılmaz)
+    #    drone_planlar/<is_id>.json varsa o plan kullanılır (seslendirilmiş eski planla yeniden kurgu: ses kredisi harcanmaz)
+    sabit = os.path.join(V, "drone_planlar", is_id + ".json")
+    if not os.path.exists("yanit.json") and os.path.exists(sabit):
+        log("kayıtlı plan kullanılıyor:", sabit); json.dump(json.load(open(sabit)), open("yanit.json", "w"), ensure_ascii=False)
     if not os.path.exists("yanit.json"):
         istek = {"is_id": is_id, "sadece_plan": True, "bilgi": b, "parsel_var": bool(g.get("parsel")),
                  "video": {"sure": an["sure"], "hareket_ozeti": an.get("hareket_ozeti"), "hazir_kurgu": an.get("hazir_kurgu"),
