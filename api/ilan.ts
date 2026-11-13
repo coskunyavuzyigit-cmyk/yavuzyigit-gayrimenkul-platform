@@ -69,9 +69,7 @@ function texts(row: Row) {
 }
 
 function firstImage(row: Row): string {
-  // Paylaşım önizlemesi: önce fiyatlı kapak kartı (zaten 1200x630).
-  const card = str(row.og_image);
-  if (/^https?:\/\//.test(card)) return card;
+  // Önce ilanın kendi (dik) kapağı — videolu ilanda video kapağı; WhatsApp Durum'da büyük görünür.
   const img = str(row.image);
   if (/^https?:\/\//.test(img)) return img;
   const imgs = Array.isArray(row.images) ? row.images : [];
@@ -79,8 +77,19 @@ function firstImage(row: Row): string {
     const u = typeof x === 'string' ? x : str((x as Row)?.url ?? (x as Row)?.src);
     if (/^https?:\/\//.test(u)) return u;
   }
-  return '';
+  const card = str(row.og_image);
+  return /^https?:\/\//.test(card) ? card : '';
 }
+
+// Hafif sürüm: Vercel görsel küçültücüsü (vercel.json images.remotePatterns ile izinli adresler).
+// Ağır görseli WhatsApp küçük gösteriyor.
+const OPTIMIZABLE = [
+  'https://yavuzyigitgayrimenkul.com/api/public/',
+  `${MAIN_URL}/storage/v1/object/public/gunluk-video/`,
+  `${MAIN_URL}/storage/v1/object/public/ilan-medya/`,
+];
+const shareImage = (u: string) =>
+  OPTIMIZABLE.some((p) => u.startsWith(p)) ? `${SITE}/_vercel/image?url=${encodeURIComponent(u)}&w=828&q=70` : u;
 
 function setMeta(html: string, attr: 'name' | 'property', key: string, value: string): string {
   const tag = `<meta ${attr}="${key}" content="${esc(value)}" />`;
@@ -150,13 +159,16 @@ export default async function handler(request: Request): Promise<Response> {
   html = html.replace(/<link rel="canonical"[^>]*>/i, `<link rel="canonical" href="${esc(canonical)}" />`);
   html = setMeta(html, 'property', 'og:type', 'product');
   html = setMeta(html, 'property', 'og:url', canonical);
-  html = setMeta(html, 'property', 'og:title', t.title);
-  html = setMeta(html, 'property', 'og:description', t.description);
-  html = setMeta(html, 'name', 'twitter:title', t.title);
-  html = setMeta(html, 'name', 'twitter:description', t.description);
+  // WhatsApp önizlemesi: kısa yazı (1 satır başlık + 1 satır yer) ki dik fotoğraf büyük görünsün.
+  const shareTitle = [t.area > 0 ? `${m2(t.area)} ${t.type}` : '', t.price > 0 ? tl(t.price) : ''].filter(Boolean).join(' · ') || t.title;
+  const sharePlace = [t.n, t.d].filter(Boolean).join(', ') || BRAND;
+  html = setMeta(html, 'property', 'og:title', shareTitle);
+  html = setMeta(html, 'property', 'og:description', sharePlace);
+  html = setMeta(html, 'name', 'twitter:title', shareTitle);
+  html = setMeta(html, 'name', 'twitter:description', sharePlace);
   if (image) {
-    html = setMeta(html, 'property', 'og:image', image);
-    html = setMeta(html, 'name', 'twitter:image', image);
+    html = setMeta(html, 'property', 'og:image', shareImage(image));
+    html = setMeta(html, 'name', 'twitter:image', shareImage(image));
   }
 
   const ld = {
