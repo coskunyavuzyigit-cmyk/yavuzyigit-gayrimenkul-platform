@@ -91,6 +91,7 @@ jobs:
             if ! python tools/video/drone_is_hazirla.py "$G" "$K" 2>&1 | tail -60; then echo "$IS_ID hazırlanamadı"; HATA=1; echo "::endgroup::"; continue; fi
             [ -s "$K/video.mp4" ] || { echo "$IS_ID: video yok"; HATA=1; echo "::endgroup::"; continue; }
             cd "$K"
+            bash "$GITHUB_WORKSPACE/tools/video/sikistir.sh" video.mp4   # görüntü aynı, dosya yarı boyut; sorun olursa orijinal kalır
             B=$(stat -c %s video.mp4)
             if [ "$B" -gt 47000000 ]; then
               SURE=$(ffprobe -v error -show_entries format=duration -of csv=p=0 video.mp4)

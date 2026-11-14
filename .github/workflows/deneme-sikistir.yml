@@ -1,0 +1,31 @@
+name: deneme-sikistir
+# GEÇİCİ deneme: arşivdeki 2 gerçek videoyu indirip küçültür, boyutları yazar ve küçük halini indirilebilir bırakır.
+# Depoya hiçbir şey yüklemez. Birleştirmeden önce silinir.
+on:
+  push:
+    branches: [ccr-8ea337b9-ulyxcb]
+    paths: [".github/workflows/deneme-sikistir.yml", "tools/video/sikistir.sh"]
+permissions:
+  contents: read
+jobs:
+  dene:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: İndir, küçült, karşılaştır
+        run: |
+          mkdir -p cikti
+          for V in ev-ilan_010-v6 villa-ilan_mv1fz3yf-v6; do
+            curl -sSL --fail -o "cikti/$V.mp4" "https://jtguowhsagoihxdqqshf.supabase.co/storage/v1/object/public/gunluk-video/arsiv/$V.mp4"
+            cp "cikti/$V.mp4" "/tmp/$V-orijinal.mp4"
+            bash tools/video/sikistir.sh "cikti/$V.mp4"
+            echo "$V: orijinal $(stat -c %s /tmp/$V-orijinal.mp4) bayt, yeni $(stat -c %s cikti/$V.mp4) bayt"
+            ffprobe -v error -show_entries format=duration:stream=codec_name,width,height,bit_rate -of compact "cikti/$V.mp4"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kucultulmus-videolar
+          path: cikti/
+          retention-days: 3
