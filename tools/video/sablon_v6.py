@@ -7,7 +7,8 @@ Akış (her ilan için aynı):
   3. Harita açılışı: MapLibre + Esri uydu (Real-ESRGAN netleştirilmiş yakın karolar) + AWS yükselti,
      kırmızı parsel sınırı (harita/render.mjs). Panelden "uydudan drone fotoğrafı" eklendiyse (is.json "uydu_yakin")
      yakın plan karoları o görüntüyle değiştirilir: TKGM parseliyle hizalanır, eşleşmezse atlanır
-     (harita/uydu_yerlestir.py); kullanıldığında kaynak yazısına "Google Earth" eklenir.
+     (harita/uydu_yerlestir.py); kullanıldığında kaynak yazısına "Google Earth" eklenir. Yapay zekâ görseli
+     (yz-drone, "ham") da aynı yolla, sarı parsel çerçevesinden hizalanır; kaynak yazısında "temsili" denir.
   4. Fotoğraflar: foto.py ile ölçüm + önerilen iyileştirmeler (orijinallere dokunulmaz)
   5. Drone: plandaki temiz video bölümü
   6. Birleştirme: FFmpeg + Pillow (v5 görsel dili: logo, telefon kutusu, el yazısı notlar, kapanış)
@@ -379,14 +380,17 @@ def main():
         uy = job.get("uydu_yakin")
         if uy and not onbellek:
             try:
-                tm = v4.indir(uy["temiz"], os.path.join(tmp, "uydu_temiz.jpg"))
-                mk = v4.indir(uy["maske"], os.path.join(tmp, "uydu_maske.png"))
                 rp = os.path.join(tmp, "uydu_rapor.json")
+                if uy.get("ham"):                    # yapay zekâ görseli: maske sarı parsel çerçevesinden
+                    tm = v4.indir(uy["ham"], os.path.join(tmp, "uydu_ham.jpg")); mk = "--sari"
+                else:
+                    tm = v4.indir(uy["temiz"], os.path.join(tmp, "uydu_temiz.jpg"))
+                    mk = v4.indir(uy["maske"], os.path.join(tmp, "uydu_maske.png"))
                 calistir([sys.executable, os.path.join(hk, "uydu_yerlestir.py"), os.path.join(tmp, "parsel.geojson"), tm, mk, net, rp])
                 uydu_rapor = json.load(open(rp))
                 print("uydudan yakın plan:", uydu_rapor)
                 if uydu_rapor.get("kullanildi"):
-                    google_yakin = True; net_arg = ["esr_tiles_is"]
+                    google_yakin = "yz" if uy.get("ham") else True; net_arg = ["esr_tiles_is"]
             except Exception as e:
                 print("uydudan yakın plan atlandı:", e)
         kd = os.environ.get("HARITA_KLASOR") or os.path.join(tmp, "harita")
@@ -555,6 +559,8 @@ def main():
             elif s.get("harita_etiket"): golgeli_yazi(kare, (W // 2, int(y) + 200), s["harita_etiket"], font("BlackItalic", 76), BEYAZ, "mm", kolay((yt - 3.3) / 0.45))
             kat = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             ImageDraw.Draw(kat).text((W - 30, H - 30), ("Uydu: © Esri, Google Earth" if google_yakin else "Uydu: © Esri") + " • Yükselti: AWS Terrain • Parsel: TKGM", font=f_kaynak, fill=(255, 255, 255, 170), anchor="rs")
+            if google_yakin == "yz":                 # yapay zekâ ile iyileştirilmiş yakın plan: ayrı satırda açıkça yazılır
+                ImageDraw.Draw(kat).text((W - 30, H - 64), "Yakın plan: yapay zekâ ile iyileştirilmiş temsili görüntü", font=f_kaynak, fill=(255, 255, 255, 190), anchor="rs")
             kare.alpha_composite(kat)
             return kare
         if tip == "drone" and drone_kareleri.get(id(s)):
