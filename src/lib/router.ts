@@ -7,7 +7,8 @@ export type Route =
   | { name: 'listing'; id: string }
   | { name: 'campaign'; slug: 'kocaali-arsa' | 'arsa-anahtar-teslim-ev' | 'karasu-villa' }
   | { name: 'admin' }
-  | { name: 'videolar' };
+  | { name: 'videolar' }
+  | { name: 'drone' };
 
 const CAMPAIGNS = ['kocaali-arsa', 'arsa-anahtar-teslim-ev', 'karasu-villa'] as const;
 
@@ -23,6 +24,7 @@ function parsePath(path: string): Route {
   }
   if (h === '/admin' || h.startsWith('/admin/')) return { name: 'admin' };
   if (h === '/videolar') return { name: 'videolar' };
+  if (h === '/drone') return { name: 'drone' };
   return { name: 'home' };
 }
 
@@ -45,6 +47,7 @@ export function routePath(route: Route): string {
   if (route.name === 'campaign') return `/kampanya/${route.slug}`;
   if (route.name === 'admin') return '/admin';
   if (route.name === 'videolar') return '/videolar';
+  if (route.name === 'drone') return '/drone';
   return '/';
 }
 
