@@ -12,6 +12,9 @@ parsel maskesi (…maske.png; panel aracı parsel çizgisini ayrı katmanda tutt
 5. z19/z20 karoları: görüntü kenarlarında (%8 bant) eski karoya yumuşakça karışır.
 
 Kullanım: python uydu_yerlestir.py parsel.geojson temiz.jpg maske.png karo_klasoru [rapor.json]
+          python uydu_yerlestir.py parsel.geojson ham.jpg --sari karo_klasoru [rapor.json]
+            (--sari: panelin "Yapay zekâ ile 3B drone görünümü" çıktısı; maske görüntüdeki SARI parsel çerçevesinden
+             çıkarılır, çerçeve rötuşla silinir. Eğik açılı görsel parsele oturmaz → hata payı denetimi atlar.)
 Çıktı (stdout + rapor): {"kullanildi": bool, "neden": str, "hata_orani": float, ...}
 """
 import io, json, math, os, sys, urllib.request
@@ -195,6 +198,32 @@ def zemin_uyumu_yap(im, klasor, z=19):
     return uyum
 
 
+def sari_cerceve(im):
+    """Yapay zekâ görselindeki parlak sarı parsel çerçevesi → (maske, çerçevesi silinmiş görüntü)."""
+    hsv = cv2.cvtColor(im, cv2.COLOR_BGR2HSV)
+    # Çerçeve rengi #FFD400 çok parlak ve doygundur (S, V ≈ 255); sarımsı çimen/kum çok daha koyudur (V ≈ 140-170).
+    m = cv2.inRange(hsv, (20, 190, 215), (32, 255, 255))
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
+    # Çerçeve: pikselleri kutunun kenar bandında toplanır ve dört kenarı da kaplar (dolu sarı leke değil)
+    sayi, etiket, ist, _ = cv2.connectedComponentsWithStats(m, 8)
+    en_iyi, en_iyi_puan = 0, 0.0
+    for i in range(1, sayi):
+        x, y, w, h, a = ist[i]
+        if w < 12 or h < 12: continue
+        parca = etiket[y:y + h, x:x + w] == i
+        t = max(3, int(0.15 * min(w, h)))
+        bant = np.zeros_like(parca); bant[:t, :] = True; bant[-t:, :] = True; bant[:, :t] = True; bant[:, -t:] = True
+        kenarda = (parca & bant).sum() / float(a)
+        kapsama = min(parca[:t, :].any(0).mean(), parca[-t:, :].any(0).mean(), parca[:, :t].any(1).mean(), parca[:, -t:].any(1).mean())
+        if kenarda < 0.6 or kapsama < 0.6: continue
+        if w * h > en_iyi_puan: en_iyi, en_iyi_puan = i, float(w * h)
+    if not en_iyi: return None, None
+    maske = np.where(etiket == en_iyi, 255, 0).astype(np.uint8)
+    sil = cv2.dilate(maske, np.ones((5, 5), np.uint8))
+    temiz = cv2.inpaint(im, sil, 5, cv2.INPAINT_TELEA)
+    return maske, temiz
+
+
 def esri_karo(z, x, y):
     """Net karo yoksa zemin: Esri z18 karosundan büyütülmüş parça."""
     k = 2 ** (z - 18); x18, y18 = x // k, y // k
@@ -255,7 +284,12 @@ def main():
     try:
         geo_px = parsel_halkasi(json.load(open(geo_yol)))
         im = cv2.imread(temiz_yol, cv2.IMREAD_COLOR)
-        maske = cv2.imread(maske_yol, cv2.IMREAD_GRAYSCALE)
+        if maske_yol == "--sari":
+            if im is None: raise RuntimeError("görüntü okunamadı")
+            maske, im = sari_cerceve(im)
+            if maske is None: raise RuntimeError("görselde sarı parsel çerçevesi bulunamadı")
+        else:
+            maske = cv2.imread(maske_yol, cv2.IMREAD_GRAYSCALE)
         if im is None or maske is None: raise RuntimeError("görüntü ya da maske okunamadı")
         if maske.shape[:2] != im.shape[:2]: maske = cv2.resize(maske, (im.shape[1], im.shape[0]), interpolation=cv2.INTER_LINEAR)
         sinir, _ = maske_siniri(maske)

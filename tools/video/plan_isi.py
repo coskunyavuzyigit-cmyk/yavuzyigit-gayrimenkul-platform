@@ -221,8 +221,11 @@ def main():
            "kapak_foto": fotolar[kapak_no - 1] if kapak_no else None,
            "parsel": (lp or {}).get("geojson"), "galeri": galeri,
            # panel → "Uydudan drone fotoğrafı → İlana ekle": yanında parsel çizgisiz temiz görüntü + parsel maskesi yüklenir
+           # yoksa "Yapay zekâ ile 3B drone görünümü" (yz-drone-): etiketsiz ham görsel; maske sarı çerçeveden çıkarılır
            "uydu_yakin": next(({"temiz": u.rsplit(".", 1)[0] + ".temiz.jpg", "maske": u.rsplit(".", 1)[0] + ".maske.png"}
-                               for u in fotolar if "/uydu-drone-" in u), None),
+                               for u in fotolar if "/uydu-drone-" in u), None)
+                         or next(({"ham": u.rsplit(".", 1)[0] + ".ham.jpg", "tur": "yz"}
+                                  for u in fotolar if "/yz-drone-" in u), None),
            "drone": ({"video": ilan["video_url"], "baslangic_sn": bolumler[0][0], "bitis_sn": bolumler[0][1], "bolumler": bolumler,
                       "bant": dbilgi.get("bant") if dbilgi.get("hazir_kurgu") else None,
                       "puanlar": dbilgi.get("puanlar") or [], "sure": dsure or None} if drone_var else None),
