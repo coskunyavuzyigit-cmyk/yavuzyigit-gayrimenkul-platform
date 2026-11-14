@@ -51,6 +51,25 @@ if not os.path.exists("zeka.json"):
         subprocess.run([sys.executable, f"{V}/gorsel_zeka.py", *yollar] + (["--konut"] if konut else []), stdout=f, stderr=e, check=True)
     zk.close()
 
+# 3b) Panel → "Uydudan drone fotoğrafı" → "İlana ekle" ile gelen görseller (dosya adı .../uydu-drone-<zaman>.jpg).
+# Uydu görüntüsünden renk/ışık/netlik ile dönüştürülmüştür (yeni bir şey çizilmez), gerçek drone çekimi DEĞİLDİR.
+# Yönetmen'e "tur" alanıyla söylenir (n8n bu alanı zaten iletiyor; canlı n8n akışına dokunmak gerekmez) ve
+# görsel/afiş sanılıp elenmesin diye kullanılabilir işaretlenir.
+UYDU_DRONE_TUR = ("uydudan drone fotoğrafı (uydu görüntüsünden dönüştürülmüş yukarıdan bakış, gerçek drone çekimi değil; "
+                  "harita/uydu açılışının hemen ardından parseli yakından gösteren arsa sahnesi olarak kullan, "
+                  "'drone ile çektik' deme; içerik sınıfı: gerçek drone)")
+zj = json.load(open("zeka.json"))
+zliste = zj["fotograflar"] if isinstance(zj, dict) else zj
+degisti = False
+for z in zliste:
+    n = z.get("no")
+    if isinstance(n, int) and 1 <= n <= len(fotolar) and "/uydu-drone-" in fotolar[n - 1] and z.get("kaynak") != "uydu_drone":
+        z.update(kaynak="uydu_drone", tur=UYDU_DRONE_TUR, kullanilamaz=False, yasak_olasilik=0.0)
+        degisti = True
+        log(f"Foto {n}: uydudan dönüştürülmüş drone fotoğrafı olarak işaretlendi")
+if degisti:
+    json.dump(zj, open("zeka.json", "w"), ensure_ascii=False)
+
 # 4) Yönetmen
 if not os.path.exists("yanit.json"):
     istek = {"ilan_id": ilan["id"], "sadece_plan": True, "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
