@@ -5,7 +5,9 @@ Akış (her ilan için aynı):
   1. Plan (n8n "Video Yönetmen"): sahneler, fotoğraf seçimi ve iyileştirme işlemleri, drone bölümü
   2. Sesler (Manus, sahne başına bir mp3) -> sahne süreleri sesten hesaplanır (tam senkron)
   3. Harita açılışı: MapLibre + Esri uydu (Real-ESRGAN netleştirilmiş yakın karolar) + AWS yükselti,
-     kırmızı parsel sınırı (harita/render.mjs)
+     kırmızı parsel sınırı (harita/render.mjs). Panelden "uydudan drone fotoğrafı" eklendiyse (is.json "uydu_yakin")
+     yakın plan karoları o görüntüyle değiştirilir: TKGM parseliyle hizalanır, eşleşmezse atlanır
+     (harita/uydu_yerlestir.py); kullanıldığında kaynak yazısına "Google Earth" eklenir.
   4. Fotoğraflar: foto.py ile ölçüm + önerilen iyileştirmeler (orijinallere dokunulmaz)
   5. Drone: plandaki temiz video bölümü
   6. Birleştirme: FFmpeg + Pillow (v5 görsel dili: logo, telefon kutusu, el yazısı notlar, kapanış)
@@ -356,6 +358,7 @@ def main():
 
     # --- 3) harita açılışı ---
     harita_kareleri, harita_konum = [], []
+    google_yakin = False                            # açılışın yakın planı Google Earth görüntüsünden mi (kaynak yazısı)
     hs = next((s for s in sahneler if s["tip"] == "harita"), None)
     if hs is not None:
         if not job.get("parsel"): sys.exit("harita sahnesi var ama parsel geometrisi yok")
@@ -371,6 +374,21 @@ def main():
             net_arg = ["esr_tiles_is"]
         except Exception as e:
             print("netleştirilmiş karolar atlandı:", e); net_arg = []
+        # Panelden eklenen uydudan drone fotoğrafı (Google Earth): parselle hizalanıp yakın plan karolarına işlenir.
+        # Eşleşme güvenilir değilse hiçbir şey yazılmaz, açılış eski karolarla sürer (harita/uydu_yerlestir.py).
+        uy = job.get("uydu_yakin")
+        if uy and not onbellek:
+            try:
+                tm = v4.indir(uy["temiz"], os.path.join(tmp, "uydu_temiz.jpg"))
+                mk = v4.indir(uy["maske"], os.path.join(tmp, "uydu_maske.png"))
+                rp = os.path.join(tmp, "uydu_rapor.json")
+                calistir([sys.executable, os.path.join(hk, "uydu_yerlestir.py"), os.path.join(tmp, "parsel.geojson"), tm, mk, net, rp])
+                uydu_rapor = json.load(open(rp))
+                print("uydudan yakın plan:", uydu_rapor)
+                if uydu_rapor.get("kullanildi"):
+                    google_yakin = True; net_arg = ["esr_tiles_is"]
+            except Exception as e:
+                print("uydudan yakın plan atlandı:", e)
         kd = os.environ.get("HARITA_KLASOR") or os.path.join(tmp, "harita")
         if not os.path.exists(os.path.join(kd, "konum.json")):
           calistir(["node", os.path.join(hk, "render.mjs"), os.path.join(tmp, "parsel.geojson"), kd,
@@ -536,7 +554,7 @@ def main():
             if m2_h: golgeli_yazi(kare, (W // 2, int(y) + 230), f"{m2_h} m²", f_m2, BEYAZ, "mm", kolay((yt - 3.3) / 0.45))
             elif s.get("harita_etiket"): golgeli_yazi(kare, (W // 2, int(y) + 200), s["harita_etiket"], font("BlackItalic", 76), BEYAZ, "mm", kolay((yt - 3.3) / 0.45))
             kat = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            ImageDraw.Draw(kat).text((W - 30, H - 30), "Uydu: © Esri • Yükselti: AWS Terrain • Parsel: TKGM", font=f_kaynak, fill=(255, 255, 255, 170), anchor="rs")
+            ImageDraw.Draw(kat).text((W - 30, H - 30), ("Uydu: © Esri, Google Earth" if google_yakin else "Uydu: © Esri") + " • Yükselti: AWS Terrain • Parsel: TKGM", font=f_kaynak, fill=(255, 255, 255, 170), anchor="rs")
             kare.alpha_composite(kat)
             return kare
         if tip == "drone" and drone_kareleri.get(id(s)):
