@@ -67,6 +67,16 @@ for z in zliste:
         z.update(kaynak="uydu_drone", tur=UYDU_DRONE_TUR, kullanilamaz=False, yasak_olasilik=0.0)
         degisti = True
         log(f"Foto {n}: uydudan dönüştürülmüş drone fotoğrafı olarak işaretlendi")
+# Panel → "Yapay zekâ ile 3B drone görünümü" (…/yz-drone-<zaman>.jpg): evler/ağaçlar yapay zekâ ile yeniden çizilmiş
+# TEMSİLİ görsel. Gerçek çekim gibi sunulmasın diye "görselleştirme" sayılır (plan_isi YASAK → yalnız ilanda başka
+# gerçek fotoğraf yoksa, uyarıyla kullanılır).
+YZ_DRONE_TUR = "görselleştirme (yapay zekâ ile üretilmiş temsili eğik drone görünümü; gerçek çekim değil)"
+for z in zliste:
+    n = z.get("no")
+    if isinstance(n, int) and 1 <= n <= len(fotolar) and "/yz-drone-" in fotolar[n - 1] and z.get("kaynak") != "yz_drone":
+        z.update(kaynak="yz_drone", tur=YZ_DRONE_TUR, kullanilamaz=True)
+        degisti = True
+        log(f"Foto {n}: yapay zekâ görselleştirmesi olarak işaretlendi (gerçek fotoğraf yerine kullanılmaz)")
 if degisti:
     json.dump(zj, open("zeka.json", "w"), ensure_ascii=False)
 
