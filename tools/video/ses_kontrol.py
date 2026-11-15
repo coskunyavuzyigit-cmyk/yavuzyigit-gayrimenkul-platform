@@ -49,6 +49,7 @@ def sayi_yaz(n):
 
 
 def rakamlari_yaz(metin):
+    metin = re.sub(r"%\s*(\d)", r"yüzde \1", metin)          # "%40" -> "yüzde 40"
     # Whisper bazen binlik ayracını boşlukla yazar: "2 .900 .000" -> "2.900.000"
     metin = re.sub(r"(?<=\d)\s*[.,]\s*(?=\d{3}(?!\d))", ".", metin)
     metin = re.sub(r"(?<=\d)\s+(?=\d{3}(?!\d))", ".", metin)
@@ -72,7 +73,7 @@ def sahne_denetle(yol, soz):
             kelimeler.append({"w": w.word.strip(), "b": round(float(w.start), 3), "e": round(float(w.end), 3)})
     duyulan = " ".join(k["w"] for k in kelimeler).strip()
     # karşılaştırma harf düzeyinde: Whisper'ın kelime bölme/birleştirme ve küçük yazım farkları sorun sayılmaz
-    a, b = sade(soz), sade(rakamlari_yaz(duyulan))
+    a, b = sade(rakamlari_yaz(soz)), sade(rakamlari_yaz(duyulan))   # senaryoda da rakam olabilir ("430 metrekare")
     ha, hb = "".join(a), "".join(b)
     benzerlik = difflib.SequenceMatcher(None, ha, hb).ratio()
     eksik = []; agir = []
