@@ -360,6 +360,7 @@ def main():
     # --- 3) harita açılışı ---
     harita_kareleri, harita_konum = [], []
     google_yakin = False                            # açılışın yakın planı Google Earth görüntüsünden mi (kaynak yazısı)
+    yz_acilis = False                               # yakın plan yapay zekâ ile netleştirildi mi (kaynak yazısı)
     hs = next((s for s in sahneler if s["tip"] == "harita"), None)
     if hs is not None:
         if not job.get("parsel"): sys.exit("harita sahnesi var ama parsel geometrisi yok")
@@ -375,6 +376,17 @@ def main():
             net_arg = ["esr_tiles_is"]
         except Exception as e:
             print("netleştirilmiş karolar atlandı:", e); net_arg = []
+        # Yapay zekâ ile yakın plan (YZ_YAKIN=1): parsel çevresindeki karolar n8n → OpenAI ile aynı açıda netleştirilir.
+        # Yerleşim değişmişse ya da n8n yanıt vermezse karolara dokunulmaz (harita/yz_yakin.py).
+        yz_acilis = False
+        if net_arg and not onbellek and os.environ.get("YZ_YAKIN") == "1":
+            try:
+                rp2 = os.path.join(tmp, "yz_yakin_rapor.json")
+                calistir([sys.executable, os.path.join(hk, "yz_yakin.py"), net, rp2])
+                yz_rapor = json.load(open(rp2)); print("yapay zekâ yakın plan:", yz_rapor)
+                yz_acilis = bool(yz_rapor.get("kullanildi"))
+            except Exception as e:
+                print("yapay zekâ yakın plan atlandı:", e)
         # Panelden eklenen uydudan drone fotoğrafı (Google Earth): parselle hizalanıp yakın plan karolarına işlenir.
         # Eşleşme güvenilir değilse hiçbir şey yazılmaz, açılış eski karolarla sürer (harita/uydu_yerlestir.py).
         uy = job.get("uydu_yakin")
@@ -394,6 +406,7 @@ def main():
             except Exception as e:
                 print("uydudan yakın plan atlandı:", e)
         kd = os.environ.get("HARITA_KLASOR") or os.path.join(tmp, "harita")
+        if yz_acilis: os.environ["HARITA_CANLI"] = "1"     # uçuşun uzak kısmı da yakın planın canlılığına yaklaşsın
         if not os.path.exists(os.path.join(kd, "konum.json")):
           calistir(["node", os.path.join(hk, "render.mjs"), os.path.join(tmp, "parsel.geojson"), kd,
                   f"{hs['_sure']:.2f}", str(FPS)] + net_arg)
@@ -559,7 +572,7 @@ def main():
             elif s.get("harita_etiket"): golgeli_yazi(kare, (W // 2, int(y) + 200), s["harita_etiket"], font("BlackItalic", 76), BEYAZ, "mm", kolay((yt - 3.3) / 0.45))
             kat = Image.new("RGBA", (W, H), (0, 0, 0, 0))
             ImageDraw.Draw(kat).text((W - 30, H - 30), ("Uydu: © Esri, Google Earth" if google_yakin else "Uydu: © Esri") + " • Yükselti: AWS Terrain • Parsel: TKGM", font=f_kaynak, fill=(255, 255, 255, 170), anchor="rs")
-            if google_yakin == "yz":                 # yapay zekâ ile iyileştirilmiş yakın plan: ayrı satırda açıkça yazılır
+            if google_yakin == "yz" or yz_acilis:    # yapay zekâ ile iyileştirilmiş yakın plan: ayrı satırda açıkça yazılır
                 ImageDraw.Draw(kat).text((W - 30, H - 64), "Yakın plan: yapay zekâ ile iyileştirilmiş temsili görüntü", font=f_kaynak, fill=(255, 255, 255, 190), anchor="rs")
             kare.alpha_composite(kat)
             return kare

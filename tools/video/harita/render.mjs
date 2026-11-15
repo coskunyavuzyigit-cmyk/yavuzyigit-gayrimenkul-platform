@@ -57,7 +57,9 @@ const sayfa = await tarayici.newPage({ viewport: { width: 540, height: 960 }, de
 sayfa.on('pageerror', e => console.error('sayfa hatası:', e.message));
 await sayfa.goto(`http://127.0.0.1:${port}/sahne.html`);
 const net = netYol ? { yol: netYol, bounds: JSON.parse(fs.readFileSync(path.join(kok, netYol, 'bilgi.json'), 'utf8')).bounds } : null;
-await sayfa.evaluate(([g, m, n, h]) => window.kur(g, { merkez: m, abarti: 1.0, net: n, halka: h }), [cizgi, merkez, net, dis]);
+// HARITA_CANLI=1: yakın plan yapay zekâ ile netleştirildi → uzak uydu katmanı da daha canlı (geçiş göze batmasın)
+const canli = process.env.HARITA_CANLI === '1';
+await sayfa.evaluate(([g, m, n, h, c]) => window.kur(g, { merkez: m, abarti: 1.0, net: n, halka: h, canli: c }), [cizgi, merkez, net, dis, canli]);
 
 const konumlar = [];
 const N = Math.round(SURE * FPS);
