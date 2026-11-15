@@ -9,7 +9,8 @@ Güvenlik: yapay zekâ yerleşimi oynattıysa (yol/ev kenarları orijinalle ört
 dokunulmaz; n8n yanıt vermezse de öyle. Video hiçbir durumda bozulmaz.
 
 Kullanım: python yz_yakin.py karo_klasoru [rapor.json]
-Ortam: YZ_YAKIN_URL (varsayılan n8n webhook), YZ_YAKIN_ESIK (yapı benzerliği eşiği, varsayılan 0.30)
+Ortam: YZ_YAKIN_URL (varsayılan n8n webhook), YZ_YAKIN_ESIK (yapı benzerliği eşiği, varsayılan 0.30),
+       YZ_YAKIN_ONIZLEME (klasör verilirse önce/sonra görüntüleri oraya yazılır; deneme için)
 """
 import base64, json, math, os, sys, urllib.request
 import cv2
@@ -74,6 +75,11 @@ def main():
         gelen = cv2.imdecode(np.frombuffer(base64.b64decode(yanit["gorsel_b64"]), np.uint8), cv2.IMREAD_COLOR)
         if gelen is None: raise RuntimeError("gelen görüntü okunamadı")
         yz = cv2.resize(gelen, (cw, ch), interpolation=cv2.INTER_LANCZOS4)
+        onz = os.environ.get("YZ_YAKIN_ONIZLEME")
+        if onz:
+            os.makedirs(onz, exist_ok=True)
+            cv2.imwrite(os.path.join(onz, "yakin_once.jpg"), kirp, [cv2.IMWRITE_JPEG_QUALITY, 90])
+            cv2.imwrite(os.path.join(onz, "yakin_sonra.jpg"), yz, [cv2.IMWRITE_JPEG_QUALITY, 90])
         benzer = yapi_benzerligi(kirp, yz)
         rapor.update(boyut=boyut, alan_px=[cw, ch], yapi_benzerligi=round(benzer, 3))
         if benzer < ESIK:

@@ -1,6 +1,6 @@
 name: harita-acilis-deneme
-# Yalnız elle çalışır. Bir ilanın 3B açılış sahnesini iki kez üretir: bugünkü hâli (Real-ESRGAN yakın plan) ve
-# yapay zekâlı yakın plan (harita/yz_yakin.py, n8n → OpenAI). Yan yana video + son kareler deneme dalına yazılır.
+# Yalnız elle çalışır. Bir ilanın yakın plan karolarını yapay zekâ ile netleştirir (harita/yz_yakin.py, n8n → OpenAI):
+# önce/sonra görüntüleri + yapay zekâlı 3B açılış videosu ve son karesi deneme dalına yazılır.
 # Arşive, panele ya da sosyal medyaya HİÇBİR ŞEY gitmez (ad "gunluk-video" ile başlamaz → gunluk-yukle kabul etmez).
 on:
   workflow_dispatch:
@@ -18,7 +18,7 @@ permissions:
 jobs:
   deneme:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -64,18 +64,26 @@ jobs:
         run: |
           cd tools/video/harita
           python3 karolar.py parsel.geojson esr_tiles_is ../modeller/RealESRGAN_x4plus.pth 160
-          cp -r esr_tiles_is esr_eski
-      - name: Açılış A (bugünkü)
-        run: |
-          cd tools/video/harita
-          rm -rf esr_tiles_is && cp -r esr_eski esr_tiles_is
-          node render.mjs parsel.geojson /tmp/A 6 30 esr_tiles_is | tail -3
       - name: Yapay zekâ yakın plan
         id: yz
         run: |
           cd tools/video/harita
-          python3 yz_yakin.py esr_tiles_is /tmp/yz_rapor.json
+          YZ_YAKIN_ONIZLEME=/tmp/onizleme python3 yz_yakin.py esr_tiles_is /tmp/yz_rapor.json
           python3 -c "import json;r=json.load(open('/tmp/yz_rapor.json'));print('kullanildi=' + ('1' if r.get('kullanildi') else '0'))" >> "$GITHUB_OUTPUT"
+      - name: Önce/sonra görüntülerini kaydet
+        env:
+          ILAN: ${{ steps.parsel.outputs.ilan }}
+          DAL: ${{ inputs.dal }}
+        run: |
+          D="tools/video/deneme/$ILAN"; mkdir -p /tmp/kayit
+          cp /tmp/onizleme/* /tmp/kayit/ 2>/dev/null || true; cp /tmp/yz_rapor.json /tmp/kayit/
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git stash -q -u || true
+          git fetch -q origin "$DAL" && git checkout -q -B "$DAL" "origin/$DAL"
+          mkdir -p "$D" && cp /tmp/kayit/* "$D/"
+          git add "$D" && git commit -qm "Açılış denemesi: $ILAN önce/sonra" && git push -q origin "$DAL"
+          git checkout -q "$GITHUB_SHA" && (git stash pop -q || true)
+          cat /tmp/yz_rapor.json
       - name: Açılış B (yapay zekâlı)
         run: |
           cd tools/video/harita
@@ -87,14 +95,12 @@ jobs:
           DAL: ${{ inputs.dal }}
         run: |
           D="tools/video/deneme/$ILAN"; mkdir -p /tmp/out
-          ffmpeg -v error -y -framerate 30 -i /tmp/A/k%04d.png -framerate 30 -i /tmp/B/k%04d.png \
-            -filter_complex "[0:v]scale=540:-2[a];[1:v]scale=540:-2[b];[a][b]hstack=inputs=2" -c:v libx264 -crf 22 -pix_fmt yuv420p /tmp/out/yan_yana.mp4
-          ffmpeg -v error -y -framerate 30 -i /tmp/B/k%04d.png -c:v libx264 -crf 20 -pix_fmt yuv420p /tmp/out/yeni.mp4
-          SON=$(ls /tmp/A/k*.png | tail -1 | xargs basename)
-          cp "/tmp/A/$SON" /tmp/out/son_kare_eski.png; cp "/tmp/B/$SON" /tmp/out/son_kare_yeni.png
+          ffmpeg -v error -y -framerate 30 -i /tmp/B/k%04d.png -c:v libx264 -crf 20 -pix_fmt yuv420p /tmp/out/acilis_yz.mp4
+          SON=$(ls /tmp/B/k*.png | tail -1); cp "$SON" /tmp/out/son_kare_yz.png
+          cp /tmp/onizleme/* /tmp/out/ 2>/dev/null || true
           cp /tmp/yz_rapor.json /tmp/out/yz_rapor.json
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch -q origin "$DAL" && git checkout -q -B "$DAL" "origin/$DAL"
           mkdir -p "$D" && cp /tmp/out/* "$D/"
-          git add "$D" && git commit -qm "Açılış denemesi: $ILAN (bugünkü vs yapay zekâlı yakın plan)" && git push -q origin "$DAL"
+          git add "$D" && git commit -qm "Açılış denemesi: $ILAN (yapay zekâlı yakın plan)" && git push -q origin "$DAL"
           cat /tmp/out/yz_rapor.json
