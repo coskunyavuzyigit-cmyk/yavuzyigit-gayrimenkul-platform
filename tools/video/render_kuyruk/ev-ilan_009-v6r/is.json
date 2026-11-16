@@ -127,9 +127,9 @@
    "deniz": "",
    "merkez": "",
    "fiyat": "",
-   "oda": "Salon",
+   "oda": "Mutfak",
    "ses": "../../ses_arsiv/78743859fe082d6bced27eed61bd8e73.mp3",
-   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_009/1793798619119-umnxja.jpg",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_009/1793798617501-c3bnif.jpg",
    "islemler": [
     "dikey_duzelt",
     "ton_dengele",
@@ -146,36 +146,17 @@
     },
     "logo_kosesi": "sag",
     "kirpma_merkez_x": 0.629
-   }
-  },
-  {
-   "no": 3,
-   "tip": "foto",
-   "foto_no": 3,
-   "ikinci_foto_no": null,
-   "hareket": "saga_kay",
-   "kadraj": "kirp",
-   "gecis": "kesme",
-   "soz": "Modern mutfak, fonksiyonel ve kullanışlı alan.",
-   "baslik": "",
-   "yer": "",
-   "m2": "",
-   "not": "",
-   "imar": "",
-   "deniz": "",
-   "merkez": "",
-   "fiyat": "",
-   "oda": "Mutfak",
-   "ses": "../../ses_arsiv/d75f8833ff4d810acaefe92bd2bd1429.mp3",
-   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_009/1793798617501-c3bnif.jpg",
-   "islemler": [
+   },
+   "foto2": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_009/1793798619119-umnxja.jpg",
+   "islemler2": [
     "dikey_duzelt",
     "ton_dengele",
     "canli",
     "son_dokunus",
     "pus_gider"
    ],
-   "yerlesim": {
+   "oda2": "Salon",
+   "yerlesim2": {
     "yazi_bandi": "orta",
     "bant_yukleri": {
      "ust": 0.059,
@@ -184,10 +165,11 @@
     },
     "logo_kosesi": "sag",
     "kirpma_merkez_x": 0.371
-   }
+   },
+   "kadraj2": "kirp"
   },
   {
-   "no": 4,
+   "no": 3,
    "tip": "foto",
    "foto_no": 2,
    "ikinci_foto_no": null,
@@ -225,7 +207,7 @@
    }
   },
   {
-   "no": 5,
+   "no": 4,
    "tip": "foto",
    "foto_no": 7,
    "ikinci_foto_no": null,
@@ -263,7 +245,7 @@
    }
   },
   {
-   "no": 6,
+   "no": 5,
    "tip": "bilgi",
    "foto_no": 10,
    "ikinci_foto_no": null,
@@ -301,7 +283,7 @@
    "konum_karti": true
   },
   {
-   "no": 7,
+   "no": 6,
    "tip": "fiyat",
    "foto_no": 1,
    "ikinci_foto_no": null,
@@ -332,7 +314,7 @@
    "foto_no": null,
    "soz": "Detaylar için yoruma EV yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
    "gecis": "yumusak",
-   "no": 8,
+   "no": 7,
    "ses": "../../ses_arsiv/30482b2ac498eb9ef59571943321b619.mp3",
    "not": "",
    "baslik": ""

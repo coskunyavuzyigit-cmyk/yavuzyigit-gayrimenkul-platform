@@ -88,6 +88,11 @@ def plan_denetle(ilan, plan, zeka=None):
     if konut and re.fullmatch(r"\d+\s*\+\s*\d+", oda) and sade(" artı ".join(yazi(x) for x in oda.split("+"))) not in soz \
             and not re.search(r"(?<!\d)" + r"\s*\+\s*".join(x.strip() for x in oda.split("+")) + r"(?!\d)", ham):   # "5+1" rakamla da yazılmış olabilir (ses "beş artı bir" okur)
         hata.append(f"Seste oda sayısı ({oda}) söylenmiyor.")
+    # aynı oda/özellik iki ayrı sahnede söylenmesin (Coşkun Bey: "iki kere mutfak diyor")
+    ODALAR = ["mutfak", "salon", "banyo", "balkon", "teras", "havuz", "bahçe", "yatak odası", "çatı katı", "otopark", "manzara"]
+    for o in ODALAR:
+        gecen = [sh.get("no") for sh in sah if o in sade(sh.get("soz"))]
+        if len(gecen) > 1: hata.append(f"'{o}' {len(gecen)} sahnede söyleniyor (sahne {', '.join(map(str, gecen))}); her özellik bir kez söylenmeli.")
     if "her katta" in soz or "her odada" in soz or "tüm odalar" in soz: hata.append('Seste doğrulanamayan kapsam ifadesi var ("her katta/her odada").')
     # ekran etiketi fotoğrafla uyumlu mu
     if isinstance(zeka, dict): zeka = zeka.get("fotograflar") or []
