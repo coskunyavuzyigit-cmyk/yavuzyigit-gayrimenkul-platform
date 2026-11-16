@@ -55,8 +55,8 @@
     "odak_x": 0.5,
     "hiz": 1,
     "gecis": "kesme",
-    "soz": "Haritada, Kocaali Kadıköy'de üç yüz seksen metrekare parsel.",
-    "baslik": "Parsel Sınırı",
+    "soz": "Kocaali Kadıköy'de üç yüz seksen metrekare arsa.",
+    "baslik": "380 m² Arsa",
     "yer": "Kocaali / Kadıköy",
     "m2": "380",
     "not": "",
@@ -66,33 +66,11 @@
    },
    {
     "no": 3,
-    "tip": "foto",
-    "perde": "kesif",
-    "video_bolum": [
-     4.1,
-     8.8
-    ],
-    "hareket_turu": "donus",
-    "kadraj": "tam",
-    "odak_x": 0.5,
-    "hiz": 0.8,
-    "gecis": "kesme",
-    "soz": "Aynı arsa, gerçek görüntüsüyle ekranda.",
-    "baslik": "",
-    "yer": "",
-    "m2": "",
-    "not": "",
-    "deniz": "",
-    "merkez": "",
-    "fiyat": ""
-   },
-   {
-    "no": 4,
     "tip": "bilgi",
     "perde": "vaat",
     "video_bolum": [
-     8.9,
-     12.9
+     4.1,
+     8.8
     ],
     "hareket_turu": "donus",
     "kadraj": "kirp",
@@ -109,12 +87,12 @@
     "fiyat": ""
    },
    {
-    "no": 5,
+    "no": 4,
     "tip": "bilgi",
     "perde": "vaat",
     "video_bolum": [
-     13,
-     16.5
+     8.9,
+     12.9
     ],
     "hareket_turu": "donus",
     "kadraj": "kirp",
@@ -131,11 +109,11 @@
     "fiyat": ""
    },
    {
-    "no": 6,
+    "no": 5,
     "tip": "bilgi",
     "perde": "vaat",
     "video_bolum": [
-     16.6,
+     13,
      19.2
     ],
     "hareket_turu": "donus",
@@ -153,7 +131,7 @@
     "fiyat": ""
    },
    {
-    "no": 7,
+    "no": 6,
     "tip": "fiyat",
     "perde": "odul",
     "video_bolum": [
@@ -175,7 +153,7 @@
     "fiyat": "2.250.000 TL"
    },
    {
-    "no": 8,
+    "no": 7,
     "tip": "kapanis",
     "gecis": "yumusak",
     "video_bolum": null,
