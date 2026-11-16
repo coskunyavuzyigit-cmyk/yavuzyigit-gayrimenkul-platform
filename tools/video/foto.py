@@ -258,12 +258,14 @@ def renk_uzmani(rgb):
     # 2) vibrance
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV).astype(np.float32)
     H_, S, V = hsv[..., 0], hsv[..., 1] / 255.0, hsv[..., 2] / 255.0
-    S2 = np.clip(S + 0.22 * S * (1 - S) * 2, 0, 1)
+    # neredeyse renksiz pikseller (beyaz duvar/tavan, gri zemin) artırılmaz: gürültüdeki rastgele renk tonu
+    # gökkuşağı lekesine dönüşüyordu (Coşkun Bey: "villa resimleri rezalet")
+    S2 = np.clip(S + 0.22 * S * (1 - S) * 2 * np.clip((S - 0.08) / 0.12, 0, 1), 0, 1)
     # 3) gökyüzü: üst %55'te açık ve az doygun mavi/gri alanlar
     ust = np.zeros((h, w), np.float32); ust[: int(h * 0.55)] = 1.0
     ust = cv2.GaussianBlur(ust, (0, 0), h / 20)
     gok = ust * np.clip((V - 0.55) / 0.45, 0, 1) * np.clip((0.45 - S) / 0.45, 0, 1) \
-          * (((H_ >= 85) & (H_ <= 135)) | (S < 0.12)).astype(np.float32)
+          * ((H_ >= 85) & (H_ <= 135) & (S >= 0.06)).astype(np.float32)   # yalnız gerçekten mavi gök; beyaz/gri yüzeyin tonu değişmez (yeşil/camgöbeği leke yapıyordu)
     gok = cv2.GaussianBlur(gok, (0, 0), max(h, w) / 90)
     H_ = np.where(gok > 0.05, H_ + (108 - H_) * 0.5 * gok, H_)          # griye kaçan gök maviye
     S2 = np.clip(S2 + 0.30 * gok * (1 - S2), 0, 1)
@@ -339,6 +341,45 @@ def dogal_canli(rgb):
     return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB)
 
 
+def ic_duzenle(rgb):
+    """İÇ MEKÂN / VİLLA RENK DÜZENLEMESİ (emlak fotoğrafçısı ayarı, ölçerek, tek seferde):
+    1) beyaz dengesi: açık-nötr yüzeylere (beyaz duvar, tavan, mermer) bakılır, renk kayması (yeşil/mavi/sarı) giderilir
+    2) pozlama: ortalama parlaklık ~%60'a çekilir (karanlık oda aydınlanır, beyazlar patlamaz)
+    3) kontrast: yalnız parlaklık kanalında hafif yerel kontrast (renk tonu değişmez)
+    4) sıcaklık: çok hafif sıcak ton (davetkâr, sarıya kaçmaz)
+    5) canlılık: yalnız zaten renkli yüzeylerde çok hafif; beyaz/gri yüzeye renk eklenmez
+    Gerçekte olmayan hiçbir şey eklenmez."""
+    f = rgb.astype(np.float32) / 255.0
+    # 1) beyaz dengesi (nötr açık pikseller)
+    mx, mn = f.max(2), f.min(2)
+    notr = (mx > 0.55) & ((mx - mn) < 0.12 + 0.10 * mx)
+    if notr.mean() > 0.02:
+        ort = f[notr].mean(0)
+        kaz = np.clip(ort.mean() / np.maximum(ort, 1e-3), 0.85, 1.18)
+        f = f * kaz
+    # 2) pozlama (parlaklık hedefi ~0.60, gamma ile; parlaklar korunur)
+    Y = 0.299 * f[..., 0] + 0.587 * f[..., 1] + 0.114 * f[..., 2]
+    ort = float(np.clip(Y.mean(), 0.05, 0.95))
+    if ort < 0.58:
+        g = float(np.clip(np.log(0.60) / np.log(ort), 0.55, 1.0))
+        Yn = np.power(np.clip(Y, 1e-4, 1), g)
+        f = f * (Yn / np.maximum(Y, 1e-4))[..., None]
+    f = np.clip(f, 0, 1)
+    # 3) yerel kontrast (L kanalı, düşük şiddet)
+    lab = cv2.cvtColor((f * 255).astype(np.uint8), cv2.COLOR_RGB2LAB)
+    L0 = lab[..., 0].copy()
+    L1 = cv2.createCLAHE(clipLimit=1.15, tileGridSize=(8, 8)).apply(L0)
+    lab[..., 0] = cv2.addWeighted(L0, 0.55, L1, 0.45, 0)
+    # 4) sıcaklık: b kanalı hafif sarıya, a kanalına dokunulmaz
+    lab[..., 2] = np.clip(lab[..., 2].astype(np.int16) + 3, 0, 255).astype(np.uint8)
+    out = cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+    # 5) canlılık yalnız renkli yüzeylerde
+    hsv = cv2.cvtColor(out, cv2.COLOR_RGB2HSV).astype(np.float32)
+    S = hsv[..., 1] / 255.0
+    hsv[..., 1] = np.clip((S + 0.12 * S * (1 - S) * np.clip((S - 0.15) / 0.15, 0, 1)) * 255, 0, 255)
+    return cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2RGB)
+
+
 def uygula(im, islemler):
     rgb = np.asarray(im.convert('RGB')).copy()
     for i in islemler:
@@ -381,6 +422,8 @@ def uygula(im, islemler):
             if i == 'kontrast' or i == 'aydinlat':
                 lab[..., 0] = cv2.createCLAHE(clipLimit=1.6, tileGridSize=(8, 8)).apply(lab[..., 0])
             rgb = cv2.cvtColor(lab, cv2.COLOR_LAB2RGB)
+        elif i == 'ic_aydinlat':
+            rgb = ic_duzenle(rgb)
         elif i == 'beyaz_dengesi':
             f = rgb.astype(np.float32); ort = f.reshape(-1, 3).mean(0)
             f *= (ort.mean() / np.maximum(ort, 1)) * 0.6 + 0.4     # yarı şiddette düzelt

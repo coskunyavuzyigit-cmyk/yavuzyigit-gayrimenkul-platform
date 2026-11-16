@@ -1,0 +1,106 @@
+name: harita-acilis-deneme
+# Yalnız elle çalışır. Bir ilanın yakın plan karolarını yapay zekâ ile netleştirir (harita/yz_yakin.py, n8n → OpenAI):
+# önce/sonra görüntüleri + yapay zekâlı 3B açılış videosu ve son karesi deneme dalına yazılır.
+# Arşive, panele ya da sosyal medyaya HİÇBİR ŞEY gitmez (ad "gunluk-video" ile başlamaz → gunluk-yukle kabul etmez).
+on:
+  workflow_dispatch:
+    inputs:
+      ilan_id:
+        description: "İlan kimliği (boş: TKGM parseli olan ilk yayındaki ilan)"
+        required: false
+        default: ""
+      dal:
+        description: "Sonuçların yazılacağı dal"
+        required: false
+        default: "ccr-0155beaf-ac5a4h"
+permissions:
+  contents: write
+jobs:
+  deneme:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Araçlar
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            curl -sSL --retry 4 --fail -o /tmp/ff.tar.xz https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz
+            mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
+            echo "/tmp/ff/bin" >> "$GITHUB_PATH"
+          fi
+          pip install -q torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q opencv-python-headless pillow numpy
+          cd tools/video/harita && npm install --no-audit --no-fund -q
+          npx playwright install chromium >/dev/null || npx playwright install chromium
+          npx playwright install-deps chromium >/dev/null 2>&1 || true
+          mkdir -p ../modeller && cd ../modeller
+          [ -s RealESRGAN_x4plus.pth ] || curl -sSL --fail -o RealESRGAN_x4plus.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
+      - name: Parseli al
+        id: parsel
+        env:
+          ILAN: ${{ inputs.ilan_id }}
+        run: |
+          cd tools/video/harita
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.parse
+          K = "sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0"
+          B = "https://jtguowhsagoihxdqqshf.supabase.co/rest/v1/listing_parcels?select=listing_id,geojson,status"
+          ilan = os.environ.get("ILAN", "").strip()
+          q = B + (f"&listing_id=eq.{urllib.parse.quote(ilan)}" if ilan else "&status=eq.ok&limit=1")
+          r = json.load(urllib.request.urlopen(urllib.request.Request(q, headers={"apikey": K}), timeout=60))
+          r = [x for x in r if x.get("geojson")]
+          if not r: raise SystemExit("parsel bulunamadı: " + (ilan or "(otomatik)"))
+          json.dump(r[0]["geojson"], open("parsel.geojson", "w"))
+          open(os.environ["GITHUB_OUTPUT"], "a").write("ilan=" + r[0]["listing_id"] + "\n")
+          print("ilan:", r[0]["listing_id"])
+          PY
+      - name: Karolar (bugünkü yakın plan)
+        run: |
+          cd tools/video/harita
+          python3 karolar.py parsel.geojson esr_tiles_is ../modeller/RealESRGAN_x4plus.pth 160
+      - name: Yapay zekâ yakın plan
+        id: yz
+        run: |
+          cd tools/video/harita
+          YZ_YAKIN_ONIZLEME=/tmp/onizleme python3 yz_yakin.py esr_tiles_is /tmp/yz_rapor.json
+          python3 -c "import json;r=json.load(open('/tmp/yz_rapor.json'));print('kullanildi=' + ('1' if r.get('kullanildi') else '0'))" >> "$GITHUB_OUTPUT"
+      - name: Önce/sonra görüntülerini kaydet
+        env:
+          ILAN: ${{ steps.parsel.outputs.ilan }}
+          DAL: ${{ inputs.dal }}
+        run: |
+          D="tools/video/deneme/$ILAN"; mkdir -p /tmp/kayit
+          cp /tmp/onizleme/* /tmp/kayit/ 2>/dev/null || true; cp /tmp/yz_rapor.json /tmp/kayit/
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git stash -q -u || true
+          git fetch -q origin "$DAL" && git checkout -q -B "$DAL" "origin/$DAL"
+          mkdir -p "$D" && cp /tmp/kayit/* "$D/"
+          git add "$D" && git commit -qm "Açılış denemesi: $ILAN önce/sonra" && git push -q origin "$DAL"
+          git checkout -q "$GITHUB_SHA" && (git stash pop -q || true)
+          cat /tmp/yz_rapor.json
+      - name: Açılış B (yapay zekâlı)
+        run: |
+          cd tools/video/harita
+          if [ "${{ steps.yz.outputs.kullanildi }}" = "1" ]; then export HARITA_CANLI=1; fi
+          node render.mjs parsel.geojson /tmp/B 6 30 esr_tiles_is | tail -3
+      - name: Karşılaştırma ve kaydet
+        env:
+          ILAN: ${{ steps.parsel.outputs.ilan }}
+          DAL: ${{ inputs.dal }}
+        run: |
+          D="tools/video/deneme/$ILAN"; mkdir -p /tmp/out
+          ffmpeg -v error -y -framerate 30 -i /tmp/B/k%04d.png -c:v libx264 -crf 20 -pix_fmt yuv420p /tmp/out/acilis_yz.mp4
+          SON=$(ls /tmp/B/k*.png | tail -1); cp "$SON" /tmp/out/son_kare_yz.png
+          cp /tmp/onizleme/* /tmp/out/ 2>/dev/null || true
+          cp /tmp/yz_rapor.json /tmp/out/yz_rapor.json
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin "$DAL" && git checkout -q -B "$DAL" "origin/$DAL"
+          mkdir -p "$D" && cp /tmp/out/* "$D/"
+          git add "$D" && git commit -qm "Açılış denemesi: $ILAN (yapay zekâlı yakın plan)" && git push -q origin "$DAL"
+          cat /tmp/out/yz_rapor.json

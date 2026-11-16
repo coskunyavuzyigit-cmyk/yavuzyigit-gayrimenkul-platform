@@ -1,0 +1,357 @@
+{
+ "ilan_id": "ilan_019",
+ "ilan": {
+  "title": "Kocaali Yalı 4+1 Sıfır Tripleks Villa",
+  "city": "Sakarya",
+  "region": "Kocaali",
+  "neighborhood": "Yalı",
+  "category": "ev",
+  "alt_tur": "villa",
+  "konut": {
+   "oda": "4+1",
+   "banyo": 3,
+   "iskan": true,
+   "balkon": 3,
+   "isinma": "yerden ısıtma",
+   "brut_m2": 170,
+   "bina_yasi": 0,
+   "tapu_turu": "kat mülkiyeti",
+   "kat_sayisi": 3,
+   "ozellikler": [
+    "tripleks",
+    "sıfır"
+   ],
+   "deniz_mesafe": "300 m"
+  },
+  "room_count": "4+1",
+  "area_m2": 170,
+  "price": 6000000,
+  "sea_distance": "Denize mesafe 300 metre",
+  "imar_status": "Triblex"
+ },
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799000978-rf29m0.jpg",
+ "parsel": null,
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799000978-rf29m0.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799019404-ubil9i.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799004755-mi5oa5.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799003142-f23n0d.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799006334-67hgkn.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799010623-sy1qww.jpg"
+ ],
+ "drone": null,
+ "uyarilar": [
+  "Eksik çekim: Bahçeden genel villa çekimi (daha geniş açı)",
+  "Eksik çekim: Balkondan manzara veya denize doğru çekim",
+  "Eksik çekim: Salon ve mutfakta yaşam anı (mobilyalı veya dekorlu)"
+ ],
+ "aciklama": "Sıfır, denize 300 metre mesafede tripleks villa!\n📍 Kocaali Yalı\n📐 170 m², 4+1, 3 banyo, 3 balkon\n📄 Kat mülkiyetli tapu, iskanlı\n🏠 Yerden ısıtma, sıfır bina, geniş salon ve modern mutfak\n🌊 Denize 300 metre\n💰 6.000.000 TL\n👇 Detaylar için yoruma EV yazın, size özel mesajla gönderelim!\nWhatsApp 📲 0532 627 61 94\n🌐 https://yavuzyigitgayrimenkul.com/ilanlar/kocaali-yali-4-1-sifir-tripleks-villa-019",
+ "hashtagler": [
+  "#kocaali",
+  "#sakarya",
+  "#yalı",
+  "#satılıkvilla",
+  "#denizeyakın",
+  "#sıfırvilla",
+  "#katmülkiyeti",
+  "#iskanlı",
+  "#emlak",
+  "#gayrimenkul"
+ ],
+ "youtube_baslik": "Kocaali Yalı Sıfır 4+1 Tripleks Villa | Denize 300 m | 6.000.000 TL",
+ "altyazi": true,
+ "hedef_sure_sn": 30,
+ "sure_gerekce": "Konutun güçlü avantajlarını (denize yakınlık, sıfır bina, 3 balkon/banyo, yerden ısıtma, geniş salon ve modern mutfak) göstermek için 6 farklı ve etkili fotoğraf kullanıldı. Fazla dolgu ve tekrar bilgi çıkarıldı.",
+ "kalite": {
+  "puan": 7,
+  "gerekce": "Geniş ve net fotoğraflar mevcut, dış cephe ve yaşam alanları iyi gösterilmiş. Eksik olan tek unsur: bahçe ve balkonun daha detaylı, yaşam anı içeren kareleri ve dıştan genel bir villa çekimi."
+ },
+ "eksik_cekimler": [
+  "Bahçeden genel villa çekimi (daha geniş açı)",
+  "Balkondan manzara veya denize doğru çekim",
+  "Salon ve mutfakta yaşam anı (mobilyalı veya dekorlu)"
+ ],
+ "yardimci_program_onerileri": [
+  "RemBG (Apache 2.0) - Fotoğraflarda istenmeyen objeleri arka plandan temizlemek için",
+  "GFPGAN (MIT) - Düşük çözünürlüklü iç mekan fotoğraflarının yüzey iyileştirmesi için"
+ ],
+ "sahneler": [
+  {
+   "no": 1,
+   "tip": "bilgi",
+   "foto_no": 1,
+   "ikinci_foto_no": null,
+   "hareket": "uzaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Dört artı bir villa, denize üç yüz metre, yüz yetmiş metrekare.",
+   "baslik": "Sıfır villa",
+   "yer": "",
+   "m2": "170",
+   "not": "Tripleks · 4+1",
+   "imar": "",
+   "deniz": "Denize mesafe 300 metre",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Dış cephe",
+   "ses": "../../ses_arsiv/7e90524ef620c79111a84d54c1a1ff96.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799000978-rf29m0.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.243,
+     "orta": 0.21,
+     "alt": 0.148
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.371
+   },
+   "konum_karti": true
+  },
+  {
+   "no": 2,
+   "tip": "foto",
+   "foto_no": 10,
+   "ikinci_foto_no": 3,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Geniş salon ve modern mutfak.",
+   "baslik": "Geniş salon",
+   "yer": "",
+   "m2": "",
+   "not": "Modern mutfak",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Salon",
+   "ses": "../../ses_arsiv/b02e838c89313392f1148abe9c200140.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799019404-ubil9i.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "kontrast",
+    "canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.082,
+     "orta": 0.127,
+     "alt": 0.081
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.629
+   },
+   "foto2": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799004755-mi5oa5.jpg",
+   "islemler2": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "kontrast",
+    "canli",
+    "son_dokunus"
+   ],
+   "yerlesim2": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.103,
+     "orta": 0.119,
+     "alt": 0.19
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.473
+   },
+   "kadraj2": "kirp"
+  },
+  {
+   "no": 3,
+   "tip": "foto",
+   "foto_no": 2,
+   "ikinci_foto_no": null,
+   "hareket": "saga_kay",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Üç balkon, gün ışığı ve ferah kullanım.",
+   "baslik": "3 balkon",
+   "yer": "",
+   "m2": "",
+   "not": "Gün ışığı",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Balkon",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/PdvnE5bPQGR49LYHwTouFT/sandbox/FFb9VHtnUNJ3l6tiB0Ofze_1794416588413_na1fn_L2hvbWUvdWJ1bnR1L3Nlcy9jaWt0aS9zYWhuZS0z.mp3?Expires=1794589402&Signature=MEYCIQDRcZHkqCw-hXZlq1vy-iZrOAqImyJPnDjE~ninyY4CWQIhANGfeUpTY806XxDzjEn~YavpI9flGsS3e5RATCReeqN8&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799003142-f23n0d.jpg",
+   "islemler": [
+    "karart",
+    "canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.076,
+     "orta": 0.055,
+     "alt": 0.046
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.371
+   }
+  },
+  {
+   "no": 4,
+   "tip": "foto",
+   "foto_no": 4,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Üç katlı tripleks antre.",
+   "baslik": "Tripleks villa",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Antre",
+   "ses": "../../ses_arsiv/73d4291d4574be22603764495a31d7f8.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799006334-67hgkn.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.087,
+     "orta": 0.147,
+     "alt": 0.133
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.52
+   }
+  },
+  {
+   "no": 5,
+   "tip": "foto",
+   "foto_no": 5,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Üç banyo ile konforlu bir yaşam.",
+   "baslik": "3 banyo",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Banyo",
+   "ses": "../../ses_arsiv/8ce329f59a85bcf7a4fb937384b8b353.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799010623-sy1qww.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "netlestir",
+    "kontrast",
+    "canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.038,
+     "orta": 0.112,
+     "alt": 0.126
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.629
+   }
+  },
+  {
+   "no": 6,
+   "tip": "bilgi",
+   "foto_no": 7,
+   "ikinci_foto_no": null,
+   "hareket": "uzaklas",
+   "kadraj": "kirp",
+   "gecis": "kaydirma",
+   "soz": "Kat mülkiyetli tapu, iskanlı.",
+   "baslik": "Kat mülkiyetli",
+   "yer": "Kocaali Yalı",
+   "m2": "",
+   "not": "Yerden ısıtma",
+   "imar": "",
+   "deniz": "Denize 300 m",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Mutfak",
+   "ses": "../../ses_arsiv/8023c2de55e6ec1b5e9c224ccb96198d.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799014296-x8jbyi.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.069,
+     "orta": 0.238,
+     "alt": 0.186
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.629
+   }
+  },
+  {
+   "no": 7,
+   "tip": "fiyat",
+   "foto_no": 1,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "yumusak",
+   "soz": "Altı milyon lira.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "6.000.000 TL",
+   "oda": "Dış cephe",
+   "ses": "../../ses_arsiv/e0b751e1d8252421f76a675d052ae665.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_019/1793799000978-rf29m0.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "canli",
+    "son_dokunus"
+   ]
+  },
+  {
+   "tip": "kapanis",
+   "foto_no": null,
+   "soz": "Detaylar için yoruma EV yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+   "gecis": "yumusak",
+   "no": 8,
+   "ses": "../../ses_arsiv/30482b2ac498eb9ef59571943321b619.mp3",
+   "not": "",
+   "baslik": ""
+  }
+ ]
+}

@@ -51,9 +51,38 @@ if not os.path.exists("zeka.json"):
         subprocess.run([sys.executable, f"{V}/gorsel_zeka.py", *yollar] + (["--konut"] if konut else []), stdout=f, stderr=e, check=True)
     zk.close()
 
+# 3b) Panel → "Uydudan drone fotoğrafı" → "İlana ekle" ile gelen görseller (dosya adı .../uydu-drone-<zaman>.jpg).
+# Uydu görüntüsünden renk/ışık/netlik ile dönüştürülmüştür (yeni bir şey çizilmez), gerçek drone çekimi DEĞİLDİR.
+# Yönetmen'e "tur" alanıyla söylenir (n8n bu alanı zaten iletiyor; canlı n8n akışına dokunmak gerekmez) ve
+# görsel/afiş sanılıp elenmesin diye kullanılabilir işaretlenir.
+UYDU_DRONE_TUR = ("uydudan drone fotoğrafı (uydu görüntüsünden dönüştürülmüş yukarıdan bakış, gerçek drone çekimi değil; "
+                  "harita/uydu açılışının hemen ardından parseli yakından gösteren arsa sahnesi olarak kullan, "
+                  "'drone ile çektik' deme; içerik sınıfı: gerçek drone)")
+zj = json.load(open("zeka.json"))
+zliste = zj["fotograflar"] if isinstance(zj, dict) else zj
+degisti = False
+for z in zliste:
+    n = z.get("no")
+    if isinstance(n, int) and 1 <= n <= len(fotolar) and "/uydu-drone-" in fotolar[n - 1] and z.get("kaynak") != "uydu_drone":
+        z.update(kaynak="uydu_drone", tur=UYDU_DRONE_TUR, kullanilamaz=False, yasak_olasilik=0.0)
+        degisti = True
+        log(f"Foto {n}: uydudan dönüştürülmüş drone fotoğrafı olarak işaretlendi")
+# Panel → "Yapay zekâ ile 3B drone görünümü" (…/yz-drone-<zaman>.jpg): evler/ağaçlar yapay zekâ ile yeniden çizilmiş
+# TEMSİLİ görsel. Gerçek çekim gibi sunulmasın diye "görselleştirme" sayılır (plan_isi YASAK → yalnız ilanda başka
+# gerçek fotoğraf yoksa, uyarıyla kullanılır).
+YZ_DRONE_TUR = "görselleştirme (yapay zekâ ile üretilmiş temsili eğik drone görünümü; gerçek çekim değil)"
+for z in zliste:
+    n = z.get("no")
+    if isinstance(n, int) and 1 <= n <= len(fotolar) and "/yz-drone-" in fotolar[n - 1] and z.get("kaynak") != "yz_drone":
+        z.update(kaynak="yz_drone", tur=YZ_DRONE_TUR, kullanilamaz=True)
+        degisti = True
+        log(f"Foto {n}: yapay zekâ görselleştirmesi olarak işaretlendi (gerçek fotoğraf yerine kullanılmaz)")
+if degisti:
+    json.dump(zj, open("zeka.json", "w"), ensure_ascii=False)
+
 # 4) Yönetmen
 if not os.path.exists("yanit.json"):
-    istek = {"ilan_id": ilan["id"], "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
+    istek = {"ilan_id": ilan["id"], "sadece_plan": True, "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
     if ilan.get("ek_fotolar"): istek["ek_fotolar"] = ilan["ek_fotolar"]      # ilana henüz eklenmemiş foto (images'ın başındakiyle aynı sıra)
     if ilan.get("ilan_duzelt"): istek["ilan_duzelt"] = ilan["ilan_duzelt"]   # teyitli düzeltme (veritabanına dokunmadan)
     if os.path.exists("analiz/drone_bilgi.json"):
@@ -78,21 +107,12 @@ if ph:
     if not os.environ.get("ON_KONTROL_ATLA"): raise SystemExit("ÖN KONTROL: plan hatalı, render yapılmadı")
 log("plan:", n, "sahne;", [s.get("tip") for s in plan["sahneler"]], "drone:", plan.get("drone"))
 
-# 5) sesler
+# 5) sesler: Manus, önbellekli (ses_manus.py): daha önce seslendirilmiş cümle bir daha Manus'a gitmez.
 if not os.path.exists("ses.json"):
-    for _ in range(120):
-        time.sleep(20)
-        try:
-            s = json.load(urllib.request.urlopen(N8N + "video-yonetmen-ses-k8p3?task=" + y["manus_task_id"], timeout=60))
-        except Exception as ex:
-            log("ses sorgu hata", ex); continue
-        json.dump(s, open("ses_durum.json", "w"), ensure_ascii=False)
-        ses = s.get("sesler") or {}
-        log("ses durumu", s.get("durum"), len(ses), "/", n)
-        if s.get("hata"): raise SystemExit("Manus hata")
-        if len(ses) >= n: json.dump(ses, open("ses.json", "w")); break
-    else:
-        raise SystemExit("sesler gelmedi")
+    import ses_manus
+    ses = ses_manus.sesle(plan["sahneler"], ".", ilan["id"])
+    if len(ses) < n: raise SystemExit("sesler eksik")
+    json.dump(ses, open("ses.json", "w"))
 
 # 6) plan + render + kontrol (render tek tek: bellek)
 import fcntl

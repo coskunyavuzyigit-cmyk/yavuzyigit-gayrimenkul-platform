@@ -50,7 +50,12 @@ def ilan_denetle(ilan):
         t = sayi(lp.get("area_m2")); pr = lp.get("properties") or {}
         irtifak = "irtifak" in sade(ar.get("tapu_turu")) + sade(kn.get("tapu_turu")) + sade(pr.get("zemin")) or "hisse" in sade(ar.get("tapu_turu")) + sade(ilan.get("title"))
         hedef = sayi(kn.get("arsa_m2")) if konut else m2      # konutta ilan m²'si evin alanıdır; parselle yalnız arsa_m2 karşılaştırılır
-        if t and hedef and not irtifak and not (konut and ilan.get("alt_tur") in ("daire",)) and abs(t - hedef) > max(5, hedef * 0.05):
+        # Ana parsel ifrazla eşit parçalara bölünmüşse (ör. 3.584 m² → 6 × ~596 m²) tapudaki alan ilanın katıdır: hata değil
+        kat = round(t / hedef) if t and hedef else 0
+        ifraz = 2 <= kat <= 12 and abs(t / kat - hedef) <= max(5, hedef * 0.05)
+        if ifraz:
+            uy.append(f"Tapudaki parsel ({pr.get('ada')}/{pr.get('parsel')}) {t:g} m²; ilan bunun {kat} eşit parçasından biri ({hedef:g} m²). Ana parsel bölünmüş sayıldı; haritada bütün parsel görünür.")
+        elif t and hedef and not irtifak and not (konut and ilan.get("alt_tur") in ("daire",)) and abs(t - hedef) > max(5, hedef * 0.05):
             sor.append(f"İlanda {hedef:g} m², tapudaki parsel ({pr.get('ada')}/{pr.get('parsel')}) {t:g} m². Ada/parsel ya da m² yanlış olabilir. Hangisi doğru?")
     elif not konut or ilan.get("alt_tur") in ("mustakil_ev", "villa"):
         uy.append("Parsel çizimi yok; videoda harita sahnesi olmayacak (ada/parsel girilirse eklenir).")
@@ -83,6 +88,11 @@ def plan_denetle(ilan, plan, zeka=None):
     if konut and re.fullmatch(r"\d+\s*\+\s*\d+", oda) and sade(" artı ".join(yazi(x) for x in oda.split("+"))) not in soz \
             and not re.search(r"(?<!\d)" + r"\s*\+\s*".join(x.strip() for x in oda.split("+")) + r"(?!\d)", ham):   # "5+1" rakamla da yazılmış olabilir (ses "beş artı bir" okur)
         hata.append(f"Seste oda sayısı ({oda}) söylenmiyor.")
+    # aynı oda/özellik iki ayrı sahnede söylenmesin (Coşkun Bey: "iki kere mutfak diyor")
+    ODALAR = ["mutfak", "salon", "banyo", "balkon", "teras", "havuz", "bahçe", "yatak odası", "çatı katı", "otopark", "manzara"]
+    for o in ODALAR:
+        gecen = [sh.get("no") for sh in sah if o in sade(sh.get("soz"))]
+        if len(gecen) > 1: hata.append(f"'{o}' {len(gecen)} sahnede söyleniyor (sahne {', '.join(map(str, gecen))}); her özellik bir kez söylenmeli.")
     if "her katta" in soz or "her odada" in soz or "tüm odalar" in soz: hata.append('Seste doğrulanamayan kapsam ifadesi var ("her katta/her odada").')
     # ekran etiketi fotoğrafla uyumlu mu
     if isinstance(zeka, dict): zeka = zeka.get("fotograflar") or []

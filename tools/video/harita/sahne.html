@@ -22,13 +22,16 @@ window.kur = function (parsel, ayar) {
   const katmanlar = [
     { id: 'zemin', type: 'background', paint: { 'background-color': '#9fb7c9' } },
     { id: 'uydu', type: 'raster', source: 'uydu',
-      paint: { 'raster-saturation': 0.18, 'raster-contrast': 0.12, 'raster-brightness-min': 0.03, 'raster-resampling': 'linear' } }
+      paint: ayar.canli
+        ? { 'raster-saturation': 0.34, 'raster-contrast': 0.18, 'raster-brightness-min': 0.03, 'raster-resampling': 'linear' }
+        : { 'raster-saturation': 0.18, 'raster-contrast': 0.12, 'raster-brightness-min': 0.03, 'raster-resampling': 'linear' } }
   ];
   if (ayar.net) {
     kaynaklar.net = { type: 'raster', tileSize: 256, minzoom: 19, maxzoom: 20, bounds: ayar.net.bounds,
       tiles: [location.origin + '/' + ayar.net.yol + '/{z}/{x}/{y}.jpg'] };
     katmanlar.push({ id: 'net', type: 'raster', source: 'net',
-      paint: { 'raster-saturation': 0.10, 'raster-contrast': 0.06, 'raster-fade-duration': 0 } });
+      paint: ayar.canli ? { 'raster-saturation': 0.0, 'raster-contrast': 0.0, 'raster-fade-duration': 0 }
+                        : { 'raster-saturation': 0.10, 'raster-contrast': 0.06, 'raster-fade-duration': 0 } });
   }
   katmanlar.push(
     { id: 'golge', type: 'hillshade', source: 'dem2',

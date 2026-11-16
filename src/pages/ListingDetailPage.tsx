@@ -40,10 +40,9 @@ import {
   listingWhatsAppMessage,
   hasValidCoordinates,
   normalizeZoningCoefficient,
-  CONTACT_PERSON,
 } from '@/lib/format';
 import type { Listing } from '@/lib/supabase';
-import ShareListingModal from '@/components/ShareListingModal';
+import { shareListing } from '@/lib/ogShare';
 import DetailGallery from '@/components/DetailGallery';
 import { INFRA_OPTIONS, INFRA_LABELS, type InfraKey } from '@/lib/descriptionParser';
 import { usePageTitle } from '@/lib/brand';
@@ -68,7 +67,7 @@ export default function ListingDetailPage({ id }: { id: string }) {
   const { settings } = useSiteSettings();
   const [tab, setTab] = useState<Tab>('imar');
   const [showAppt, setShowAppt] = useState(false);
-  const [showShareModal, setShowShareModal] = useState(false);
+  const [shareState, setShareState] = useState<'idle' | 'shared' | 'copied' | 'failed'>('idle');
 
   if (loading) {
     return (
@@ -191,9 +190,13 @@ export default function ListingDetailPage({ id }: { id: string }) {
                   <Calendar className="h-4 w-4" />
                   Randevu Al
                 </button>
-                <button onClick={() => setShowShareModal(true)} className="btn-ghost !py-2.5 !text-sm" type="button">
+                <button
+                  onClick={() => { void shareListing(listing).then((r) => { setShareState(r); window.setTimeout(() => setShareState('idle'), 2600); }); }}
+                  className="btn-ghost !py-2.5 !text-sm"
+                  type="button"
+                >
                   <Share2 className="h-4 w-4" />
-                  Paylaş
+                  {shareState === 'copied' ? 'Link kopyalandı' : 'Paylaş'}
                 </button>
                 <button onClick={() => { void generateListingPdfReport(listing, settings); }} className="btn-ghost !py-2.5 !text-sm" type="button">
                   <Download className="h-4 w-4" />
@@ -339,7 +342,6 @@ export default function ListingDetailPage({ id }: { id: string }) {
       </div>
 
       {showAppt && <AppointmentModal listing={listing} whatsappPhone={waPhone} phoneDisplay={settings.phone_display} phoneTel={settings.phone_tel} onClose={() => setShowAppt(false)} />}
-      {showShareModal && <ShareListingModal listing={listing} brandName={CONTACT_PERSON} phoneDisplay={settings.phone_display} onClose={() => setShowShareModal(false)} />}
     </div>
   );
 }

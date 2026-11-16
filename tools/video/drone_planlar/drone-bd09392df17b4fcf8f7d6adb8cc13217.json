@@ -1,0 +1,128 @@
+{
+ "plan": {
+  "gorsel_hikaye": "Açılışta geniş açıyla arsanın ve çevresi tek karede, ardından harita animasyonuyla parsel sınırları beliriyor. Haritadan gerçek drone görüntüsüne geçiş yapılıyor. Sonraki sahnelerde yavaş yörünge hareketiyle arsanın farklı cepheleri ve büyüklüğü vurgulanıyor. Bilgi sahnesinde altyapı ve imar avantajı, denize yakınlık ekranda öne çıkarılıyor. Fiyat sahnesinde, en aydınlık ve sakin bölümde fiyat belirgin şekilde ekrana geliyor.",
+  "hedef_sure_sn": 30,
+  "altyazi": true,
+  "kalite": {
+   "puan": 7,
+   "gerekce": "Görüntüler net ve ışık dengesi iyi; ancak yalnızca yörünge hareketi mevcut, çeşitlilik ve yakın plan eksik."
+  },
+  "eksik_cekimler": [
+   "Arsanın üstünden denize doğru yükselme (reveal)",
+   "Yol cephesi boyunca yana kayma",
+   "Yakın planda arsa dokusu"
+  ],
+  "uyarilar": [
+   "Merkez mesafesi bilgisi yok.",
+   "Ruhsat bilgisi eksik.",
+   "Yol cephesiyle ilgili bilgi verilmemiş."
+  ],
+  "aciklama": "Yüzde kırk imarlı, altyapısı hazır, 430 metrekare arsa. 📍 Sakarya Kocaali Demiraçma, 📐 430 m², 🌊 Denize 2 km, 💰 1.750.000 TL. 👇 Detaylar için yoruma ARSA yazın, size özel mesajla gönderelim! WhatsApp 📲 0532 627 61 94, 🌐 https://yavuzyigitgayrimenkul.com/ilanlar/kocaali-demiracma-430-m-proje-ruhsatli-imarli-arsa-ilan_1790356594677",
+  "hashtagler": [
+   "#kocaali",
+   "#sakarya",
+   "#arsa",
+   "#yatirim",
+   "#imarlıarsa",
+   "#satılıkarsa",
+   "#drone",
+   "#denizeyakın",
+   "#yavuzyiğit"
+  ],
+  "youtube_baslik": "Kocaali Demiraçma 430 m² Proje İmarlı Satılık Arsa | Denize 2 km",
+  "sahneler": [
+   {
+    "no": 1,
+    "tip": "foto",
+    "perde": "merak",
+    "video_bolum": [
+     0,
+     3
+    ],
+    "hareket_turu": "donus",
+    "kadraj": "acilim",
+    "odak_x": 0.5,
+    "hiz": 0.7,
+    "gecis": "kesme",
+    "soz": "Yüzde kırk imarlı, 430 metrekare arsa.",
+    "baslik": "Yüzde 40 İmar",
+    "yer": "",
+    "m2": "430",
+    "not": "",
+    "deniz": "",
+    "merkez": "",
+    "fiyat": ""
+   },
+   {
+    "no": 2,
+    "tip": "harita",
+    "perde": "kesif",
+    "video_bolum": null,
+    "hareket_turu": "",
+    "kadraj": "tam",
+    "odak_x": 0.5,
+    "hiz": 1,
+    "gecis": "kesme",
+    "soz": "Kocaali Demiraçma'da dört yüz otuz metrekare arsa.",
+    "baslik": "430 m² Arsa",
+    "yer": "Demiraçma",
+    "m2": "430",
+    "not": "",
+    "deniz": "",
+    "merkez": "",
+    "fiyat": ""
+   },
+   {
+    "no": 3,
+    "tip": "bilgi",
+    "perde": "vaat",
+    "video_bolum": [
+     3.5,
+     13
+    ],
+    "hareket_turu": "donus",
+    "kadraj": "kirp",
+    "odak_x": 0.35,
+    "hiz": 0.7,
+    "gecis": "kesme",
+    "soz": "Altyapı var, denize sadece iki kilometre.",
+    "baslik": "",
+    "yer": "",
+    "m2": "",
+    "not": "Altyapı var",
+    "deniz": "2 km",
+    "merkez": "",
+    "fiyat": ""
+   },
+   {
+    "no": 4,
+    "tip": "fiyat",
+    "perde": "odul",
+    "video_bolum": [
+     13.5,
+     16
+    ],
+    "hareket_turu": "donus",
+    "kadraj": "tam",
+    "odak_x": 0.5,
+    "hiz": 0.7,
+    "gecis": "yumusak",
+    "soz": "Fiyatı bir milyon yedi yüz elli bin lira.",
+    "baslik": "",
+    "yer": "",
+    "m2": "",
+    "not": "",
+    "deniz": "",
+    "merkez": "",
+    "fiyat": "1.750.000 TL"
+   },
+   {
+    "no": 5,
+    "tip": "kapanis",
+    "soz": "Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+    "gecis": "yumusak",
+    "video_bolum": null
+   }
+  ]
+ }
+}

@@ -1,0 +1,333 @@
+{
+ "ilan_id": "ilan_010",
+ "ilan": {
+  "title": "Kocaali Alandere 4+1 Havuzlu Tripleks Villa",
+  "city": "Sakarya",
+  "region": "Kocaali",
+  "neighborhood": "Alandere",
+  "category": "ev",
+  "alt_tur": "villa",
+  "konut": {
+   "oda": "4+1",
+   "havuz": true,
+   "brut_m2": 170,
+   "kat_sayisi": 3,
+   "ozellikler": [
+    "tripleks",
+    "kendine ait havuz"
+   ],
+   "deniz_mesafe": "200 m"
+  },
+  "room_count": "4+1",
+  "area_m2": 170,
+  "price": 6950000,
+  "sea_distance": "Denize mesafe için bilgi alınız",
+  "imar_status": "İmar ve ruhsat durumu için bilgi alınız"
+ },
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793960354698-g3snf1.jpg",
+ "parsel": null,
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793799772034-2ruel6.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793960354698-g3snf1.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793960364195-350rki.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793960360800-id464u.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793960362477-sx2auv.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793960370310-wmjh7i.jpg"
+ ],
+ "drone": null,
+ "uyarilar": [
+  "Tapu türü ve imar/ruhsat bilgisi eksik, videoda bu konulara değinilmedi.",
+  "Bina yaşı ve ısınma tipi belirtilmemiş.",
+  "Eksik çekim: Mobilyalı salon ve mutfak çekimi",
+  "Eksik çekim: Gün batımında havuz başı yaşam karesi",
+  "Eksik çekim: Teras ve balkonlardan manzara çekimi",
+  "Eksik çekim: Havuzda insanlı/yazlık yaşam anı"
+ ],
+ "aciklama": "Kendine ait havuzuyla yazlık konforu, ferah ve modern 4+1 tripleks villa!\n📍 Kocaali Alandere\n📐 170 m², 4+1 tripleks\n🏊 Kendine ait havuz\n🌊 Denize 200 m\n💰 6.950.000 TL\n👇 Detaylar için yoruma EV yazın, size özel mesajla gönderelim!\nWhatsApp 📲 0532 627 61 94\n🌐 https://yavuzyigitgayrimenkul.com/ilanlar/kocaali-alandere-4-1-havuzlu-tripleks-villa-010",
+ "hashtagler": [
+  "#kocaali",
+  "#sakarya",
+  "#alandere",
+  "#satılıkvilla",
+  "#denizeyakın",
+  "#havuzluvilla",
+  "#emlak",
+  "#gayrimenkul"
+ ],
+ "youtube_baslik": "Kocaali Alandere 4+1 Havuzlu Tripleks Villa | 6.950.000 TL",
+ "altyazi": true,
+ "hedef_sure_sn": 30,
+ "sure_gerekce": "Dış cephe, havuz, iç mekân ve teras gibi villa yaşamını vurgulayan sahneler için yeterli süre ve sahne çeşitliliği sağlanıyor. Ekstra dolgu ifadeler çıkarılarak süre kısaltıldı.",
+ "kalite": {
+  "puan": 7,
+  "gerekce": "Dış cephe ve havuz güçlü, iç mekanlar ferah ve aydınlık. Ancak salon ve oda fotoğraflarında mobilya/yaşam eksikliği, manzara ve gün ışığında havuz videosu olmaması nedeniyle duygu eksik."
+ },
+ "eksik_cekimler": [
+  "Mobilyalı salon ve mutfak çekimi",
+  "Gün batımında havuz başı yaşam karesi",
+  "Teras ve balkonlardan manzara çekimi",
+  "Havuzda insanlı/yazlık yaşam anı"
+ ],
+ "yardimci_program_onerileri": [
+  "MiDaS (MIT) - iç mekân fotoğraflarında derinlik haritası çıkarıp kamera hareketini daha doğal yapmak için"
+ ],
+ "sahneler": [
+  {
+   "no": 1,
+   "tip": "foto",
+   "foto_no": 1,
+   "ikinci_foto_no": 2,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Kendine ait havuzlu, yazlık konforlu villa.",
+   "baslik": "Havuzlu Villa",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Havuz",
+   "ses": "../../ses_arsiv/8f2bce895d8729d99fff371beaaa1776.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793799772034-2ruel6.jpg",
+   "islemler": [
+    "buyut",
+    "aydinlat",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.209,
+     "orta": 0.209,
+     "alt": 0.127
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.629
+   },
+   "foto2": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793960354698-g3snf1.jpg",
+   "oda2": "havuz",
+   "islemler2": [
+    "canli",
+    "son_dokunus"
+   ],
+   "yerlesim2": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.256,
+     "orta": 0.116,
+     "alt": 0.089
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.41
+   },
+   "kadraj2": "kirp"
+  },
+  {
+   "no": 2,
+   "tip": "bilgi",
+   "foto_no": 6,
+   "ikinci_foto_no": null,
+   "hareket": "uzaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Denize sadece iki yüz metre mesafede, Alandere’de.",
+   "baslik": "",
+   "yer": "Alandere",
+   "m2": "",
+   "not": "Denize 200 m",
+   "imar": "",
+   "deniz": "200 m",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Banyo",
+   "ses": "../../ses_arsiv/aba2cc83273ca6bd7c8cd3c9416d6a25.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793960364195-350rki.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "orta",
+    "bant_yukleri": {
+     "ust": 0.158,
+     "orta": 0.082,
+     "alt": 0.107
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.371
+   },
+   "konum_karti": true
+  },
+  {
+   "no": 3,
+   "tip": "foto",
+   "foto_no": 4,
+   "ikinci_foto_no": 5,
+   "hareket": "saga_kay",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Dört artı bir, modern mutfak ve geniş salon, yüz yetmiş metrekare ferah yaşam.",
+   "baslik": "",
+   "yer": "",
+   "m2": "170",
+   "not": "4+1 tripleks",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Mutfak",
+   "ses": "../../ses_arsiv/c6cc9e17b3ed2f8d3d12ff8a5328be1d.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793960360800-id464u.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "kontrast",
+    "canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.127,
+     "orta": 0.219,
+     "alt": 0.134
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.629
+   },
+   "foto2": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793960362477-sx2auv.jpg",
+   "islemler2": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "kontrast",
+    "canli",
+    "son_dokunus"
+   ],
+   "yerlesim2": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.094,
+     "orta": 0.11,
+     "alt": 0.024
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.629
+   },
+   "kadraj2": "kirp"
+  },
+  {
+   "no": 4,
+   "tip": "foto",
+   "foto_no": 10,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Modern banyolar ve şık detaylar.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Teras",
+   "ses": "../../ses_arsiv/4ce10a0654dedb5feb19eccc306f9f39.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793960370310-wmjh7i.jpg",
+   "islemler": [
+    "karart",
+    "canli",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.129,
+     "orta": 0.134,
+     "alt": 0.032
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.371
+   }
+  },
+  {
+   "no": 5,
+   "tip": "foto",
+   "foto_no": 8,
+   "ikinci_foto_no": null,
+   "hareket": "sola_kay",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Terasında açık havada keyifli anlar.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Teras",
+   "ses": "../../ses_arsiv/accc79c506951ba2500f1702283264f0.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793960367416-s0j5q3.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.046,
+     "orta": 0.121,
+     "alt": 0.067
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.629
+   }
+  },
+  {
+   "no": 6,
+   "tip": "fiyat",
+   "foto_no": 1,
+   "ikinci_foto_no": null,
+   "hareket": "uzaklas",
+   "kadraj": "kirp",
+   "gecis": "yumusak",
+   "soz": "Altı milyon dokuz yüz elli bin lira.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "6.950.000 TL",
+   "oda": "",
+   "ses": "../../ses_arsiv/b75cd6ad83771c4e3c7df92570caad9a.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_010/1793799772034-2ruel6.jpg",
+   "islemler": [
+    "buyut",
+    "aydinlat",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ]
+  },
+  {
+   "tip": "kapanis",
+   "foto_no": null,
+   "soz": "Detaylar için yoruma EV yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+   "gecis": "yumusak",
+   "no": 7,
+   "ses": "../../ses_arsiv/30482b2ac498eb9ef59571943321b619.mp3",
+   "not": "",
+   "baslik": ""
+  }
+ ]
+}

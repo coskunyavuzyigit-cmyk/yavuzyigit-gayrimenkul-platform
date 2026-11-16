@@ -5,7 +5,10 @@ Akış (her ilan için aynı):
   1. Plan (n8n "Video Yönetmen"): sahneler, fotoğraf seçimi ve iyileştirme işlemleri, drone bölümü
   2. Sesler (Manus, sahne başına bir mp3) -> sahne süreleri sesten hesaplanır (tam senkron)
   3. Harita açılışı: MapLibre + Esri uydu (Real-ESRGAN netleştirilmiş yakın karolar) + AWS yükselti,
-     kırmızı parsel sınırı (harita/render.mjs)
+     kırmızı parsel sınırı (harita/render.mjs). Panelden "uydudan drone fotoğrafı" eklendiyse (is.json "uydu_yakin")
+     yakın plan karoları o görüntüyle değiştirilir: TKGM parseliyle hizalanır, eşleşmezse atlanır
+     (harita/uydu_yerlestir.py); kullanıldığında kaynak yazısına "Google Earth" eklenir. Yapay zekâ görseli
+     (yz-drone, "ham") da aynı yolla, sarı parsel çerçevesinden hizalanır; kaynak yazısında "temsili" denir.
   4. Fotoğraflar: foto.py ile ölçüm + önerilen iyileştirmeler (orijinallere dokunulmaz)
   5. Drone: plandaki temiz video bölümü
   6. Birleştirme: FFmpeg + Pillow (v5 görsel dili: logo, telefon kutusu, el yazısı notlar, kapanış)
@@ -101,7 +104,10 @@ def mesafe_kartlari(kare, deniz, merkez, t, y_bas=None):
     kare.alpha_composite(kat)
 
 
-def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp"):
+TAM_MERKEZ = float(os.environ.get("TAM_MERKEZ", "0.54"))   # "tam" kadrajda fotoğraf kartının dikey merkezi (0.5 = tam orta)
+
+
+def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp", ic_mekan=False):
     """Ken Burns için 1.22x kadraj.
     kadraj: "kirp"     — 9:16'ya kırp (konut iç mekân, dikey fotoğraf); odak noktası ortalanır.
             "tam"      — yatay fotoğrafın TAMAMI ortada görünür, arkası aynı fotoğrafın bulanık hali (arsa: zemin kaybolmasın).
@@ -112,7 +118,7 @@ def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp"):
     bw, bh = int(W * 1.22), int(H * 1.22)
     if kadraj == "acilim" and im.width > im.height * 1.05:
         return acilim_hazirla(im, merkez_x)
-    if kadraj in ("tam", "panorama") and im.width > im.height * 1.05:
+    if kadraj in ("tam", "panorama") and (im.width > im.height * 1.05 or (ic_mekan and kadraj == "tam")):
         if kadraj == "panorama":
             ph = int(H * 1.06)
             pw = max(int(W * 1.06), int(im.width * ph / im.height))
@@ -124,7 +130,9 @@ def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp"):
         on = im.resize((on_w, int(im.height * on_w / im.width)), Image.LANCZOS)
         maske = Image.new("L", on.size, 0); ImageDraw.Draw(maske).rounded_rectangle([0, 0, on.width - 1, on.height - 1], 28, fill=255)
         golge = Image.new("RGBA", arka.size, (0, 0, 0, 0))
-        x, y = (bw - on.width) // 2, int(bh * 0.60 - on.height / 2)      # fotoğraf alt-ortada; m², not, fiyat, mesafe kartları üstteki bulanık bantta
+        # fotoğraf kartı dikeyde: üstte bilgi kartlarına (m², mesafe, fiyat) yer kalsın ama kart "aşağı kaymış"
+        # görünmesin. 0.60 çok aşağıdaydı (üstte kocaman boş bulanık alan kalıyordu) -> TAM_MERKEZ.
+        x, y = (bw - on.width) // 2, int(bh * TAM_MERKEZ - on.height / 2)
         ImageDraw.Draw(golge).rounded_rectangle([x + 6, y + 14, x + on.width + 6, y + on.height + 14], 30, fill=(0, 0, 0, 150))
         arka = Image.alpha_composite(arka.convert("RGBA"), golge.filter(ImageFilter.GaussianBlur(16))).convert("RGB")
         arka.paste(on, (x, y), maske)
@@ -385,15 +393,21 @@ def main():
         if anahtar in onb: return onb[anahtar]
         ham = v4.indir(url, os.path.join(tmp, f"f{len(onb)}.jpg"))
         islem = [x for x in (islemler or []) if x in ("dikey_duzelt", "ufuk_duzelt", "ton_dengele", "pus_gider", "golge_ac", "dogal_canli", "renk_uzmani", "netlestir", "buyut", "gurultu", "aydinlat", "karart", "kontrast", "beyaz_dengesi", "canli")]
-        if islemler is not None:
-            # FOTOĞRAF KALİTESİ (her fotoğrafa): ölçüm (ışık, renk kayması, gürültü, bulanıklık, kontrast) kendi
-            # önerdiği düzeltmeleri ekler; iç mekân/konutta eğik dikey çizgiler düzeltilir. Hepsi aslını bozmayan
+        ic = konut_ilan and oda_var
+        if ic:
+            # İÇ MEKÂN (Coşkun Bey: "renkler rezalet, oda yarım görünüyor, karanlık"): renk oyunu yok
+            # (canlılık/renk uzmanı/kontrast beyaz duvarda leke yapıyordu), yalnız doğal aydınlatma; oda bütün görünür
+            islem = [x for x in islem if x in ("dikey_duzelt", "netlestir", "buyut", "gurultu", "beyaz_dengesi")] + ["ic_aydinlat"]
+            if kadraj == "kirp": kadraj = "tam"
+        elif islemler is not None:
+            # FOTOĞRAF KALİTESİ (iç mekân dışındaki her fotoğrafa): ölçüm (ışık, renk kayması, gürültü, bulanıklık,
+            # kontrast) kendi önerdiği düzeltmeleri ekler; konutta eğik dikey çizgiler düzeltilir. Hepsi aslını bozmayan
             # işlemler (gök değiştirme, eşya ekleme yok). Sonuç seçeneklerle yarışır; kötüleştiren elenir.
             try:
                 oneri = [x for x in foto_mod.analiz(Image.open(ham))["islemler"] if x != "son_dokunus"]
             except Exception as e:
                 oneri = []; print("fotoğraf ölçümü atlandı:", e)
-            if (konut_ilan or oda_var) and "dikey_duzelt" not in islem: oneri = ["dikey_duzelt"] + oneri
+            if konut_ilan and "dikey_duzelt" not in islem: oneri = ["dikey_duzelt"] + oneri
             islem = islem + [x for x in oneri if x not in islem]
         if islemler is not None and not ({"buyut", "netlestir"} & set(islem)) and min(Image.open(ham).size) < 1700:
             islem = ["buyut"] + islem      # dikey kırpmada bulanık kalmasın: Real-ESRGAN ile büyüt
@@ -408,11 +422,11 @@ def main():
             hafif_ton = [x for x in ton if x in ("beyaz_dengesi", "aydinlat", "karart", "golge_ac")]
             # renk uzmanı: her fotoğraf için son kat renk kalibrasyonu bir seçenek olarak yarışır;
             # kötüleştirirse en_iyi_secenek zaten orijinali/diğerini seçer (tek seferde doğru, elle düzeltme yok)
-            ton_u = ton + (["renk_uzmani"] if "renk_uzmani" not in ton else [])
+            ton_u = ton + (["renk_uzmani"] if "renk_uzmani" not in ton and not ic else [])
             secenek = {"tam": foto_mod.uygula(taban, ton_u + ["son_dokunus"])}
             if ton_u != ton: secenek["renksiz"] = foto_mod.uygula(taban, ton + ["son_dokunus"])
-            if hafif_ton != ton: secenek["hafif"] = foto_mod.uygula(taban, hafif_ton + ["renk_uzmani", "son_dokunus"])
-            secenek["sadece_buyutme" if buyutme else "orijinal"] = foto_mod.uygula(taban, [])
+            if hafif_ton != ton and not ic: secenek["hafif"] = foto_mod.uygula(taban, hafif_ton + ["renk_uzmani", "son_dokunus"])
+            secenek["sadece_buyutme" if buyutme else "orijinal"] = foto_mod.uygula(taban, ["ic_aydinlat"] if ic else [])
             try:
                 import gorsel_zeka
                 kazanan, puanlar = gorsel_zeka.en_iyi_secenek(secenek)
@@ -429,7 +443,7 @@ def main():
         islenmis_yol[url] = (yol, bool(islem))
         anahtar2 = anahtar + (kadraj,)
         if anahtar2 not in onb:
-            onb[anahtar2] = foto_hazirla_v6(yol, islenmis=bool(islem), merkez_x=merkez_x, kadraj=kadraj)
+            onb[anahtar2] = foto_hazirla_v6(yol, islenmis=bool(islem), merkez_x=merkez_x, kadraj=kadraj, ic_mekan=ic)
         onb[anahtar] = onb[anahtar2]
         return onb[anahtar2]
     onceki_k, ilk_k = None, True
@@ -491,6 +505,8 @@ def main():
     if konut.get("deniz_mesafe"): rozet.append("Denize " + str(konut["deniz_mesafe"]))
     if konut.get("bina_yasi") == 0: rozet.append("Sıfır")
     if konut.get("esyali"): rozet.append("Eşyalı")
+    if not kapak_kaynak and not galeri:
+        raise SystemExit("Videoda kullanılabilir fotoğraf yok (kapak ve galeri boş): ilan görsellerini kontrol edin")
     kapak_im = kapak_mod.kapak_yap(Image.open(kapak_kaynak) if kapak_kaynak else galeri[0], ilan.get("city") or "Sakarya",
                                    ilan.get("region"), ilan.get("neighborhood"), konut.get("brut_m2") or ilan.get("area_m2"), ilan.get("price"),
                                    ilan.get("alt_tur") or ilan.get("category") or "arsa",
@@ -502,6 +518,8 @@ def main():
 
     # --- 3) harita açılışı ---
     harita_kareleri, harita_konum = [], []
+    google_yakin = False                            # açılışın yakın planı Google Earth görüntüsünden mi (kaynak yazısı)
+    yz_acilis = False                               # yakın plan yapay zekâ ile netleştirildi mi (kaynak yazısı)
     hs = next((s for s in sahneler if s["tip"] == "harita"), None)
     if hs is not None:
         if not job.get("parsel"): sys.exit("harita sahnesi var ama parsel geometrisi yok")
@@ -517,7 +535,37 @@ def main():
             net_arg = ["esr_tiles_is"]
         except Exception as e:
             print("netleştirilmiş karolar atlandı:", e); net_arg = []
+        # Yapay zekâ ile yakın plan (YZ_YAKIN=1): parsel çevresindeki karolar n8n → OpenAI ile aynı açıda netleştirilir.
+        # Yerleşim değişmişse ya da n8n yanıt vermezse karolara dokunulmaz (harita/yz_yakin.py).
+        yz_acilis = False
+        if net_arg and not onbellek and os.environ.get("YZ_YAKIN") == "1":
+            try:
+                rp2 = os.path.join(tmp, "yz_yakin_rapor.json")
+                calistir([sys.executable, os.path.join(hk, "yz_yakin.py"), net, rp2])
+                yz_rapor = json.load(open(rp2)); print("yapay zekâ yakın plan:", yz_rapor)
+                yz_acilis = bool(yz_rapor.get("kullanildi"))
+            except Exception as e:
+                print("yapay zekâ yakın plan atlandı:", e)
+        # Panelden eklenen uydudan drone fotoğrafı (Google Earth): parselle hizalanıp yakın plan karolarına işlenir.
+        # Eşleşme güvenilir değilse hiçbir şey yazılmaz, açılış eski karolarla sürer (harita/uydu_yerlestir.py).
+        uy = job.get("uydu_yakin")
+        if uy and not onbellek:
+            try:
+                rp = os.path.join(tmp, "uydu_rapor.json")
+                if uy.get("ham"):                    # yapay zekâ görseli: maske sarı parsel çerçevesinden
+                    tm = v4.indir(uy["ham"], os.path.join(tmp, "uydu_ham.jpg")); mk = "--sari"
+                else:
+                    tm = v4.indir(uy["temiz"], os.path.join(tmp, "uydu_temiz.jpg"))
+                    mk = v4.indir(uy["maske"], os.path.join(tmp, "uydu_maske.png"))
+                calistir([sys.executable, os.path.join(hk, "uydu_yerlestir.py"), os.path.join(tmp, "parsel.geojson"), tm, mk, net, rp])
+                uydu_rapor = json.load(open(rp))
+                print("uydudan yakın plan:", uydu_rapor)
+                if uydu_rapor.get("kullanildi"):
+                    google_yakin = "yz" if uy.get("ham") else True; net_arg = ["esr_tiles_is"]
+            except Exception as e:
+                print("uydudan yakın plan atlandı:", e)
         kd = os.environ.get("HARITA_KLASOR") or os.path.join(tmp, "harita")
+        if yz_acilis: os.environ["HARITA_CANLI"] = "1"     # uçuşun uzak kısmı da yakın planın canlılığına yaklaşsın
         if not os.path.exists(os.path.join(kd, "konum.json")):
           calistir(["node", os.path.join(hk, "render.mjs"), os.path.join(tmp, "parsel.geojson"), kd,
                   f"{hs['_sure']:.2f}", str(FPS)] + net_arg)
@@ -685,7 +733,9 @@ def main():
             if m2_h: golgeli_yazi(kare, (W // 2, int(y) + 230), f"{m2_h} m²", f_m2, BEYAZ, "mm", kolay((yt - 3.3) / 0.45))
             elif s.get("harita_etiket"): golgeli_yazi(kare, (W // 2, int(y) + 200), s["harita_etiket"], font("BlackItalic", 76), BEYAZ, "mm", kolay((yt - 3.3) / 0.45))
             kat = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-            ImageDraw.Draw(kat).text((W - 30, H - 30), "Uydu: © Esri • Yükselti: AWS Terrain • Parsel: TKGM", font=f_kaynak, fill=(255, 255, 255, 170), anchor="rs")
+            ImageDraw.Draw(kat).text((W - 30, H - 30), ("Uydu: © Esri, Google Earth" if google_yakin else "Uydu: © Esri") + " • Yükselti: AWS Terrain • Parsel: TKGM", font=f_kaynak, fill=(255, 255, 255, 170), anchor="rs")
+            if google_yakin == "yz" or yz_acilis:    # yapay zekâ ile iyileştirilmiş yakın plan: ayrı satırda açıkça yazılır
+                ImageDraw.Draw(kat).text((W - 30, H - 64), "Yakın plan: yapay zekâ ile iyileştirilmiş temsili görüntü", font=f_kaynak, fill=(255, 255, 255, 190), anchor="rs")
             kare.alpha_composite(kat)
             return kare
         if tip == "drone" and drone_kareleri.get(id(s)):

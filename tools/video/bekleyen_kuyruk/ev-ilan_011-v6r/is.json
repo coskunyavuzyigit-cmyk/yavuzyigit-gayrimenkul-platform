@@ -1,0 +1,389 @@
+{
+ "ilan_id": "ilan_011",
+ "ilan": {
+  "title": "Kocaali Alandere 3+1 Tripleks Villa",
+  "city": "Sakarya",
+  "region": "Kocaali",
+  "neighborhood": "Alandere",
+  "category": "ev",
+  "alt_tur": "villa",
+  "konut": {
+   "oda": "3+1",
+   "site": false,
+   "bahce": true,
+   "banyo": 3,
+   "iskan": true,
+   "balkon": 2,
+   "esyali": false,
+   "isinma": "Kombi (doğalgaz)",
+   "net_m2": 130,
+   "brut_m2": 130,
+   "manzara": "deniz",
+   "otopark": "yok",
+   "bina_yasi": 0,
+   "tapu_turu": "Kat mülkiyeti",
+   "kat_sayisi": 3,
+   "ozellikler": [
+    "tripleks"
+   ],
+   "deniz_mesafe": "50 m",
+   "krediye_uygun": true
+  },
+  "room_count": "3+1",
+  "area_m2": 130,
+  "price": 6400000,
+  "sea_distance": "50 metre",
+  "imar_status": "İmar ve ruhsat durumu için bilgi alınız"
+ },
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799262642-6oc48q.jpg",
+ "parsel": null,
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799274533-fiinku.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799262642-6oc48q.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799264351-187792.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799268572-mdihrt.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799267069-pkeaq6.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799273097-uhfuk4.jpg"
+ ],
+ "drone": null,
+ "uyarilar": [
+  "Eksik çekim: Salonun geniş açıdan çekimi",
+  "Eksik çekim: Bahçenin tamamı ve dış cephe önünden gün ışığında çekim",
+  "Eksik çekim: Banyo ve terasın detaylı çekimi"
+ ],
+ "aciklama": "Denize sadece 50 metre, sıfır tripleks villa!\n📍 Kocaali Alandere\n📐 130 m², 3+1 tripleks\n📄 Kat mülkiyetli tapu, iskanlı\n🏠 Ferah iç mekân, deniz manzaralı teras\n🌊 Denize 50 metre\n💰 6.400.000 TL\n👇 Detaylar için yoruma EV yazın, size özel mesajla gönderelim!\nWhatsApp 📲 0532 627 61 94\n🌐 https://yavuzyigitgayrimenkul.com/ilanlar/kocaali-alandere-3-1-tripleks-villa-011",
+ "hashtagler": [
+  "#kocaali",
+  "#sakarya",
+  "#alandere",
+  "#satılıkvilla",
+  "#denizeyakın",
+  "#sıfırvilla",
+  "#katmülkiyeti",
+  "#emlak",
+  "#gayrimenkul"
+ ],
+ "youtube_baslik": "Kocaali Alandere Denize 50 m Sıfır 3+1 Tripleks Villa | 6.400.000 TL",
+ "altyazi": true,
+ "hedef_sure_sn": 34,
+ "sure_gerekce": "En güçlü avantajlar ve oda çeşitliliği gösterildi, gereksiz tekrar ve dolgu ifadeler çıkarılarak süre 30 saniyeye indirildi. (Yazılım: korunması gereken bilgiler 30 sn'ye sığmadı.)",
+ "kalite": {
+  "puan": 7,
+  "gerekce": "Fotoğraflar net ve gün ışığında, oda çeşitliliği yeterli, deniz manzarası ve dış cephe avantajı iyi aktarılıyor. Eksik: Salonun geniş açıdan çekimi, banyo ve teras detayları daha iyi çekilebilirdi."
+ },
+ "eksik_cekimler": [
+  "Salonun geniş açıdan çekimi",
+  "Bahçenin tamamı ve dış cephe önünden gün ışığında çekim",
+  "Banyo ve terasın detaylı çekimi"
+ ],
+ "yardimci_program_onerileri": [
+  "rembg (Apache 2.0) – Dış cephe ve teras fotoğraflarında gökyüzü ve çevreyi daha belirginleştirmek için arka plan ayrıştırma"
+ ],
+ "sahneler": [
+  {
+   "no": 1,
+   "tip": "bilgi",
+   "foto_no": 9,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Denize elli metre, sıfır tripleks villa.",
+   "baslik": "Denize 50 m",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "50 metre",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Teras",
+   "ses": "../../ses_arsiv/3c73fff40f42fda736ebec9488371200.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799274533-fiinku.jpg",
+   "islemler": [
+    "son_dokunus",
+    "pus_gider"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.073,
+     "orta": 0.226,
+     "alt": 0.152
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.371
+   },
+   "konum_karti": true
+  },
+  {
+   "no": 2,
+   "tip": "foto",
+   "foto_no": 1,
+   "ikinci_foto_no": null,
+   "hareket": "uzaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Üç artı bir, Alandere'de yüz otuz metrekare.",
+   "baslik": "",
+   "yer": "",
+   "m2": "130",
+   "not": "3+1 · Tripleks",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Dış cephe",
+   "ses": "../../ses_arsiv/fa3d6132e94feeb806270ad3fdfb3a39.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799262642-6oc48q.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "karart",
+    "canli",
+    "son_dokunus",
+    "pus_gider"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.227,
+     "orta": 0.139,
+     "alt": 0.102
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.566
+   }
+  },
+  {
+   "no": 3,
+   "tip": "foto",
+   "foto_no": 2,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Ferah ve aydınlık mutfak, yeni yapı avantajı.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Mutfak",
+   "ses": "../../ses_arsiv/1fb885a7639b2a6df78147553d50a80f.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799264351-187792.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "netlestir",
+    "kontrast",
+    "canli",
+    "son_dokunus",
+    "pus_gider"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.124,
+     "orta": 0.136,
+     "alt": 0.062
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.371
+   }
+  },
+  {
+   "no": 4,
+   "tip": "foto",
+   "foto_no": 5,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Geniş yatak odası, deniz manzarası.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Yatak odası",
+   "ses": "../../ses_arsiv/1f72ac8563191fbb0dc1bb2020f4b8da.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799268572-mdihrt.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "netlestir",
+    "kontrast",
+    "canli",
+    "son_dokunus",
+    "pus_gider"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.053,
+     "orta": 0.03,
+     "alt": 0.003
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.605
+   }
+  },
+  {
+   "no": 5,
+   "tip": "foto",
+   "foto_no": 4,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Modern banyoda konfor bir arada.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Banyo",
+   "ses": "https://private-us-east-1.manuscdn.com/sessionFile/YHqC63WxwJzYRVdGrxJ37S/sandbox/XGj6WptHo5lHGf695wnAKL_1794416644001_na1fn_L2hvbWUvdWJ1bnR1L3ZvL21wMy9zYWhuZS01.mp3?Expires=1794589455&Signature=MEYCIQCA8PQmVPa7hImI6kFq3aaoFfETNFkof4CMuYX7b31f1QIhANLgzugf8KBOPdqzO~k7mTHf0nDZGMGSMD38U2GoNNtg&Key-Pair-Id=K1K5N5YNBUUMMN",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799267069-pkeaq6.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "netlestir",
+    "canli",
+    "son_dokunus",
+    "pus_gider"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.075,
+     "orta": 0.143,
+     "alt": 0.089
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.371
+   }
+  },
+  {
+   "no": 6,
+   "tip": "foto",
+   "foto_no": 8,
+   "ikinci_foto_no": null,
+   "hareket": "uzaklas",
+   "kadraj": "kirp",
+   "gecis": "kesme",
+   "soz": "Çatı katında çok amaçlı bir oda.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "Çatı katı",
+   "ses": "../../ses_arsiv/c4435510f7e28ce4e4b215ca13fb7260.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799273097-uhfuk4.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele",
+    "netlestir",
+    "canli",
+    "son_dokunus",
+    "pus_gider"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "ust",
+    "bant_yukleri": {
+     "ust": 0.03,
+     "orta": 0.049,
+     "alt": 0.075
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.371
+   }
+  },
+  {
+   "no": 7,
+   "tip": "bilgi",
+   "foto_no": 6,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Kat mülkiyetli tapu, iskanlı, krediye uygun.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "../../ses_arsiv/a9ac53ddb178f7612a813cac66c3b9d5.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799270268-mlzdzr.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "ton_dengele"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.033,
+     "orta": 0.069,
+     "alt": 0.02
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.371
+   }
+  },
+  {
+   "no": 8,
+   "tip": "fiyat",
+   "foto_no": 1,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "kirp",
+   "gecis": "yumusak",
+   "soz": "Altı milyon dört yüz bin lira.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "6.400.000 TL",
+   "oda": "",
+   "ses": "../../ses_arsiv/fca1f223a0136d5d0d0a02a00be5b763.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_011/1793799262642-6oc48q.jpg",
+   "islemler": [
+    "dikey_duzelt",
+    "karart",
+    "canli",
+    "son_dokunus",
+    "pus_gider"
+   ]
+  },
+  {
+   "tip": "kapanis",
+   "foto_no": null,
+   "soz": "Detaylar için yoruma EV yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+   "gecis": "yumusak",
+   "no": 9,
+   "ses": "../../ses_arsiv/30482b2ac498eb9ef59571943321b619.mp3",
+   "not": "",
+   "baslik": ""
+  }
+ ]
+}

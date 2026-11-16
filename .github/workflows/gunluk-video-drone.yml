@@ -66,6 +66,13 @@ jobs:
           mkdir -p tools/video/modeller && cd tools/video/modeller
           [ -s RealESRGAN_x4plus.pth ] || curl -sSL --fail -o RealESRGAN_x4plus.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
           [ -s realesr-general-x4v3.pth ] || curl -sSL --fail -o realesr-general-x4v3.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth
+      - if: steps.is.outputs.var == '1'
+        name: Ses önbelleği (aynı cümle bir daha Manus'a gitmez)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ses_manus
+          key: ses-manus-${{ github.run_id }}-${{ github.job }}-${{ strategy.job-index }}
+          restore-keys: ses-manus-
       - name: Videoları hazırla ve Reels akışına yükle (onay bekliyor)
         if: steps.is.outputs.var == '1'
         run: |
@@ -84,6 +91,7 @@ jobs:
             if ! python tools/video/drone_is_hazirla.py "$G" "$K" 2>&1 | tail -60; then echo "$IS_ID hazırlanamadı"; HATA=1; echo "::endgroup::"; continue; fi
             [ -s "$K/video.mp4" ] || { echo "$IS_ID: video yok"; HATA=1; echo "::endgroup::"; continue; }
             cd "$K"
+            bash "$GITHUB_WORKSPACE/tools/video/sikistir.sh" video.mp4   # görüntü aynı, dosya yarı boyut; sorun olursa orijinal kalır
             B=$(stat -c %s video.mp4)
             if [ "$B" -gt 47000000 ]; then
               SURE=$(ffprobe -v error -show_entries format=duration -of csv=p=0 video.mp4)
