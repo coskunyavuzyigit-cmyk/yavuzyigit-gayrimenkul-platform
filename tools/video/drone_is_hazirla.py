@@ -19,7 +19,8 @@ log = lambda *a: print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 
 YASAK_SOZ = ["sınırları işaretli", "sınırlar önünüzde", "sınırları net", "sınırları önünüzde", "huzurlu yaşam", "ferah ortam",
-             "özgür yaşam", "hayalinizdeki", "eşsiz", "kaçırılmayacak", "evli arsa", "bahçeli evli"]
+             "özgür yaşam", "hayalinizdeki", "eşsiz", "kaçırılmayacak", "evli arsa", "bahçeli evli",
+             "muhteşem", "büyüleyici", "şahane", "rüya gibi", "değerli takipçiler", "emekliler için", "aileler için"]
 # söz -> bu bilgi yalnız bilgi alanlarında/notlarda geçiyorsa söylenebilir
 IDDIA = [(r"tapu", r"tapu"), (r"ruhsat|inşaat izni", r"ruhsat|inşaat izni|izin"), (r"\byol\b|yola|cephe|asfalt|ulaşım", r"\byol|cephe|asfalt|ulaşım"),
          (r"elektrik|\bsu\b|altyapı", r"elektrik|\bsu\b|altyapı"), (r"deniz", r"deniz"), (r"merkez", r"merkez")]
@@ -36,8 +37,12 @@ def soz_hatalari(plan, b):
         for iddia, kanit in IDDIA:
             if re.search(iddia, soz) and not re.search(kanit, kaynak):
                 hatalar.append(f"Sahne {s.get('no')}: \"{re.search(iddia, soz).group(0)}\" bilgisi ilan bilgisinde/notlarda yok, uydurma; çıkar.")
+        if s.get("tip") != "kapanis" and len(soz.split()) > 14:
+            hatalar.append(f"Sahne {s.get('no')}: {len(soz.split())} kelime; en çok 12 kelimelik tek cümle olmalı.")
         if b.get("alt_tur") and re.search(r"\b(bu|satılık) arsa\b", soz):
             hatalar.append(f"Sahne {s.get('no')}: üzerinde ev var, satılan şey ev; 'arsa' diye satma.")
+    toplam = sum(len((x.get("soz") or "").split()) for x in plan.get("sahneler") or [] if x.get("tip") != "kapanis")
+    if toplam > 78: hatalar.append(f"Kapanış hariç toplam {toplam} kelime; 55–70 kelime olmalı.")
     return hatalar
 
 
