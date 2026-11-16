@@ -107,6 +107,8 @@ jobs:
           KONTROL: ${{ steps.kontrol.outcome }}
         run: |
           cd "$KLASOR"
+          # Ölçülen renk/ışık hatası varsa video siteye GİTMEZ (kötü video onay listesine düşmesin)
+          if [ -f renk_red ]; then echo "RENK/IŞIK KONTROLÜ GEÇMEDİ, yüklenmedi:"; cat renk_red; exit 1; fi
           bash "$GITHUB_WORKSPACE/tools/video/sikistir.sh" video.mp4   # görüntü aynı, dosya yarı boyut; sorun olursa orijinal kalır
           # Depo sınırı 50 MB: büyük videoyu (drone'lu olanlar) ~40 MB'a sıkıştır (görüntü farkı fark edilmez)
           B=$(stat -c %s video.mp4)
