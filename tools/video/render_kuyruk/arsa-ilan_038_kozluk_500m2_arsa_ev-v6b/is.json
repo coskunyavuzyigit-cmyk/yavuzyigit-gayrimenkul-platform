@@ -1,0 +1,363 @@
+{
+ "ilan_id": "ilan_038_kozluk_500m2_arsa_ev",
+ "ilan": {
+  "title": "Kocaali Kozluk 500 m² Ruhsatlı Arsa + 82 m² Ev Seçeneği",
+  "city": "Sakarya",
+  "region": "Kocaali",
+  "neighborhood": "Kozluk",
+  "category": "arsa",
+  "alt_tur": null,
+  "konut": {},
+  "room_count": "",
+  "area_m2": 500,
+  "price": 2150000,
+  "sea_distance": "4 km (5 dakika)",
+  "imar_status": "Mimari proje ve belediye inşaat ruhsatı hazır; hemen inşaata başlanabilir"
+ },
+ "kapak_foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_038_kozluk_500m2_arsa_ev/1793744086751-0yiuct.jpg",
+ "parsel": {
+  "type": "Feature",
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      30.98464,
+      41.03799
+     ],
+     [
+      30.9846,
+      41.0382
+     ],
+     [
+      30.98457,
+      41.03837
+     ],
+     [
+      30.98444,
+      41.03838
+     ],
+     [
+      30.98434,
+      41.03838
+     ],
+     [
+      30.98418,
+      41.03831
+     ],
+     [
+      30.98425,
+      41.03805
+     ],
+     [
+      30.98433,
+      41.03782
+     ],
+     [
+      30.9844,
+      41.0376
+     ],
+     [
+      30.9845,
+      41.03737
+     ],
+     [
+      30.98452,
+      41.03739
+     ],
+     [
+      30.98471,
+      41.03748
+     ],
+     [
+      30.98469,
+      41.0376
+     ],
+     [
+      30.98468,
+      41.03777
+     ],
+     [
+      30.98464,
+      41.03799
+     ]
+    ]
+   ]
+  },
+  "properties": {}
+ },
+ "galeri": [
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_038_kozluk_500m2_arsa_ev/1793744080651-8in1dp.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_038_kozluk_500m2_arsa_ev/1793744083873-a066ym.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_038_kozluk_500m2_arsa_ev/1793744085282-ust48j.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_038_kozluk_500m2_arsa_ev/1793744086751-0yiuct.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_038_kozluk_500m2_arsa_ev/1793744091975-0fp77v.jpg",
+  "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_038_kozluk_500m2_arsa_ev/1793744082253-aqaxg1.jpg"
+ ],
+ "drone": null,
+ "uyarilar": [
+  "Eksik çekim: Yol cephesinden yerden çekim",
+  "Eksik çekim: Elektrik direği ve su vanası yakın plan",
+  "Eksik çekim: Arsanın içinden, sınırdan çekim"
+ ],
+ "aciklama": "Ruhsatı hazır, hemen inşaata başlayabileceğiniz arsa!\n📍 Kocaali Kozluk\n📐 500 m², kat irtifaklı bağımsız tapu\n📄 Mimari proje ve belediye ruhsatı hazır\n🏠 82 m² anahtar teslim ev seçeneği: 2.700.000 TL (toplam 4.850.000 TL, 6 ayda teslim)\n🌊 Denize 4 km, Kocaali merkeze 17 km\n💰 2.150.000 TL\n👇 Detaylar için yoruma ARSA yazın, size özel mesajla gönderelim!\nWhatsApp 📲 0532 627 61 94\n🌐 https://yavuzyigitgayrimenkul.com/ilanlar/sakarya-kozluk-500m2-ruhsati-hazir-arsa-ev-projesi",
+ "hashtagler": [
+  "#kocaali",
+  "#sakarya",
+  "#kozluk",
+  "#satılıkarsa",
+  "#ruhsatlıarsa",
+  "#anahtarteslimev",
+  "#denizeyakın",
+  "#emlak",
+  "#gayrimenkul"
+ ],
+ "youtube_baslik": "Kocaali Kozluk 500 m² Ruhsatlı Arsa + Ev Seçeneği | 2.150.000 TL",
+ "altyazi": true,
+ "hedef_sure_sn": 34,
+ "sure_gerekce": "Arsa+ev seçeneğinin avantajı, ruhsat, tapu ve konum bilgisi bir arada; harita sahnesi zorunlu ve anlatım için ek süre gerekiyor.",
+ "kalite": {
+  "puan": 7,
+  "gerekce": "Gerçek drone ve geniş arsa fotoğrafları mevcut, sınırlar belirgin; ancak görsel estetik düşük ve yakın yol/altyapı detayı eksik."
+ },
+ "eksik_cekimler": [
+  "Yol cephesinden yerden çekim",
+  "Elektrik direği ve su vanası yakın plan",
+  "Arsanın içinden, sınırdan çekim"
+ ],
+ "yardimci_program_onerileri": [
+  "Segment Anything (Apache 2.0) - Parsel sınırlarını otomatik vurgulama ve netleştirme"
+ ],
+ "sahneler": [
+  {
+   "no": 1,
+   "tip": "foto",
+   "foto_no": 4,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Ruhsatı hazır, hemen inşaata başlayabileceğiniz beş yüz metrekare arsa.",
+   "baslik": "Ruhsatı Hazır",
+   "yer": "",
+   "m2": "500",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "ses/1.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_038_kozluk_500m2_arsa_ev/1793744080651-8in1dp.jpg",
+   "islemler": [
+    "kontrast",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.392,
+     "orta": 0.251,
+     "alt": 0.135
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.156
+   }
+  },
+  {
+   "no": 2,
+   "tip": "harita",
+   "foto_no": 4,
+   "ikinci_foto_no": null,
+   "hareket": "uzaklas",
+   "kadraj": "tam",
+   "gecis": "kaydirma",
+   "soz": "Kat irtifaklı, bağımsız tapulu arsa; Kocaali Kozluk’ta, beş yüz metrekare.",
+   "baslik": "Kat İrtifaklı Tapu",
+   "yer": "Kocaali / Kozluk",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "ses/2.mp3",
+   "harita_etiket": "Ana parsel"
+  },
+  {
+   "no": 3,
+   "tip": "foto",
+   "foto_no": 6,
+   "ikinci_foto_no": 7,
+   "hareket": "saga_kay",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Asfalt yol cepheli, elektrik ve şebeke suyu yanı başında.",
+   "baslik": "Altyapı Hazır",
+   "yer": "",
+   "m2": "",
+   "not": "Yol ve altyapı",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "ses/3.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_038_kozluk_500m2_arsa_ev/1793744083873-a066ym.jpg",
+   "islemler": [
+    "kontrast",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "orta",
+    "bant_yukleri": {
+     "ust": 0.404,
+     "orta": 0.088,
+     "alt": 0.118
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.156
+   },
+   "foto2": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_038_kozluk_500m2_arsa_ev/1793744085282-ust48j.jpg",
+   "islemler2": [
+    "kontrast",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim2": {
+    "yazi_bandi": "orta",
+    "bant_yukleri": {
+     "ust": 0.307,
+     "orta": 0.067,
+     "alt": 0.102
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.156
+   },
+   "kadraj2": "tam"
+  },
+  {
+   "no": 4,
+   "tip": "bilgi",
+   "foto_no": 8,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Dileyenlere seksen iki metrekare anahtar teslim ev, altı ayda teslim.",
+   "baslik": "Anahtar Teslim Ev",
+   "yer": "",
+   "m2": "82",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "",
+   "oda": "",
+   "ses": "ses/4.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_038_kozluk_500m2_arsa_ev/1793744086751-0yiuct.jpg",
+   "islemler": [
+    "kontrast",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "orta",
+    "bant_yukleri": {
+     "ust": 0.196,
+     "orta": 0.131,
+     "alt": 0.179
+    },
+    "logo_kosesi": "sol",
+    "kirpma_merkez_x": 0.156
+   }
+  },
+  {
+   "no": 5,
+   "tip": "bilgi",
+   "foto_no": 11,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "kesme",
+   "soz": "Denize dört kilometre, Kocaali merkeze on yedi kilometre.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "4 km",
+   "merkez": "Kocaali merkeze 17 km",
+   "fiyat": "",
+   "oda": "",
+   "ses": "ses/5.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_038_kozluk_500m2_arsa_ev/1793744091975-0fp77v.jpg",
+   "islemler": [
+    "gurultu",
+    "kontrast",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.108,
+     "orta": 0.056,
+     "alt": 0.052
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.156
+   },
+   "konum_karti": true
+  },
+  {
+   "no": 6,
+   "tip": "fiyat",
+   "foto_no": 5,
+   "ikinci_foto_no": null,
+   "hareket": "yaklas",
+   "kadraj": "tam",
+   "gecis": "yumusak",
+   "soz": "Fiyat: iki milyon yüz elli bin lira.",
+   "baslik": "",
+   "yer": "",
+   "m2": "",
+   "not": "",
+   "imar": "",
+   "deniz": "",
+   "merkez": "",
+   "fiyat": "2.150.000 TL",
+   "oda": "",
+   "ses": "ses/6.mp3",
+   "foto": "https://yavuzyigitgayrimenkul.com/api/public/medya/ilan_038_kozluk_500m2_arsa_ev/1793744082253-aqaxg1.jpg",
+   "islemler": [
+    "kontrast",
+    "beyaz_dengesi",
+    "son_dokunus"
+   ],
+   "yerlesim": {
+    "yazi_bandi": "alt",
+    "bant_yukleri": {
+     "ust": 0.46,
+     "orta": 0.192,
+     "alt": 0.122
+    },
+    "logo_kosesi": "sag",
+    "kirpma_merkez_x": 0.156
+   }
+  },
+  {
+   "tip": "kapanis",
+   "foto_no": null,
+   "soz": "Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
+   "gecis": "yumusak",
+   "no": 7,
+   "ses": "ses/7.mp3",
+   "not": "",
+   "baslik": ""
+  }
+ ]
+}

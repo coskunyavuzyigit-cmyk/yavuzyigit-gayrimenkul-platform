@@ -96,6 +96,9 @@ def mesafe_kartlari(kare, deniz, merkez, t, y_bas=None):
     kare.alpha_composite(kat)
 
 
+TAM_MERKEZ = float(os.environ.get("TAM_MERKEZ", "0.54"))   # "tam" kadrajda fotoğraf kartının dikey merkezi (0.5 = tam orta)
+
+
 def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp"):
     """Ken Burns için 1.22x kadraj.
     kadraj: "kirp"     — 9:16'ya kırp (konut iç mekân, dikey fotoğraf); odak noktası ortalanır.
@@ -119,7 +122,9 @@ def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp"):
         on = im.resize((on_w, int(im.height * on_w / im.width)), Image.LANCZOS)
         maske = Image.new("L", on.size, 0); ImageDraw.Draw(maske).rounded_rectangle([0, 0, on.width - 1, on.height - 1], 28, fill=255)
         golge = Image.new("RGBA", arka.size, (0, 0, 0, 0))
-        x, y = (bw - on.width) // 2, int(bh * 0.60 - on.height / 2)      # fotoğraf alt-ortada; m², not, fiyat, mesafe kartları üstteki bulanık bantta
+        # fotoğraf kartı dikeyde: üstte bilgi kartlarına (m², mesafe, fiyat) yer kalsın ama kart "aşağı kaymış"
+        # görünmesin. 0.60 çok aşağıdaydı (üstte kocaman boş bulanık alan kalıyordu) -> TAM_MERKEZ.
+        x, y = (bw - on.width) // 2, int(bh * TAM_MERKEZ - on.height / 2)
         ImageDraw.Draw(golge).rounded_rectangle([x + 6, y + 14, x + on.width + 6, y + on.height + 14], 30, fill=(0, 0, 0, 150))
         arka = Image.alpha_composite(arka.convert("RGBA"), golge.filter(ImageFilter.GaussianBlur(16))).convert("RGB")
         arka.paste(on, (x, y), maske)
