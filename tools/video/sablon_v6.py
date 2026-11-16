@@ -99,7 +99,7 @@ def mesafe_kartlari(kare, deniz, merkez, t, y_bas=None):
 TAM_MERKEZ = float(os.environ.get("TAM_MERKEZ", "0.54"))   # "tam" kadrajda fotoğraf kartının dikey merkezi (0.5 = tam orta)
 
 
-def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp"):
+def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp", ic_mekan=False):
     """Ken Burns için 1.22x kadraj.
     kadraj: "kirp"     — 9:16'ya kırp (konut iç mekân, dikey fotoğraf); odak noktası ortalanır.
             "tam"      — yatay fotoğrafın TAMAMI ortada görünür, arkası aynı fotoğrafın bulanık hali (arsa: zemin kaybolmasın).
@@ -110,7 +110,7 @@ def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp"):
     bw, bh = int(W * 1.22), int(H * 1.22)
     if kadraj == "acilim" and im.width > im.height * 1.05:
         return acilim_hazirla(im, merkez_x)
-    if kadraj in ("tam", "panorama") and im.width > im.height * 1.05:
+    if kadraj in ("tam", "panorama") and (im.width > im.height * 1.05 or (ic_mekan and kadraj == "tam")):
         if kadraj == "panorama":
             ph = int(H * 1.06)
             pw = max(int(W * 1.06), int(im.width * ph / im.height))
@@ -279,6 +279,12 @@ def main():
         if anahtar in onb: return onb[anahtar]
         ham = v4.indir(url, os.path.join(tmp, f"f{len(onb)}.jpg"))
         islem = [x for x in (islemler or []) if x in ("dikey_duzelt", "ufuk_duzelt", "ton_dengele", "pus_gider", "golge_ac", "dogal_canli", "renk_uzmani", "netlestir", "buyut", "gurultu", "aydinlat", "karart", "kontrast", "beyaz_dengesi", "canli")]
+        ic = konut_ilan and oda_var
+        if ic:
+            # İÇ MEKÂN (Coşkun Bey: "renkler rezalet, oda yarım görünüyor, karanlık"): renk oyunu yok
+            # (canlılık/renk uzmanı/kontrast beyaz duvarda leke yapıyordu), yalnız doğal aydınlatma; oda bütün görünür
+            islem = [x for x in islem if x in ("dikey_duzelt", "netlestir", "buyut", "gurultu", "beyaz_dengesi")] + ["ic_aydinlat"]
+            if kadraj == "kirp": kadraj = "tam"
         if islemler is not None and not ({"buyut", "netlestir"} & set(islem)) and min(Image.open(ham).size) < 1700:
             islem = ["buyut"] + islem      # dikey kırpmada bulanık kalmasın: Real-ESRGAN ile büyüt
         yol = ham
@@ -292,11 +298,11 @@ def main():
             hafif_ton = [x for x in ton if x in ("beyaz_dengesi", "aydinlat", "karart", "golge_ac")]
             # renk uzmanı: her fotoğraf için son kat renk kalibrasyonu bir seçenek olarak yarışır;
             # kötüleştirirse en_iyi_secenek zaten orijinali/diğerini seçer (tek seferde doğru, elle düzeltme yok)
-            ton_u = ton + (["renk_uzmani"] if "renk_uzmani" not in ton else [])
+            ton_u = ton + (["renk_uzmani"] if "renk_uzmani" not in ton and not ic else [])
             secenek = {"tam": foto_mod.uygula(taban, ton_u + ["son_dokunus"])}
             if ton_u != ton: secenek["renksiz"] = foto_mod.uygula(taban, ton + ["son_dokunus"])
-            if hafif_ton != ton: secenek["hafif"] = foto_mod.uygula(taban, hafif_ton + ["renk_uzmani", "son_dokunus"])
-            secenek["sadece_buyutme" if buyutme else "orijinal"] = foto_mod.uygula(taban, [])
+            if hafif_ton != ton and not ic: secenek["hafif"] = foto_mod.uygula(taban, hafif_ton + ["renk_uzmani", "son_dokunus"])
+            secenek["sadece_buyutme" if buyutme else "orijinal"] = foto_mod.uygula(taban, ["ic_aydinlat"] if ic else [])
             try:
                 import gorsel_zeka
                 kazanan, puanlar = gorsel_zeka.en_iyi_secenek(secenek)
@@ -312,7 +318,7 @@ def main():
                     print(f"dar açı önleme: {os.path.basename(url)} kırpmada %{g_ * 100:.0f} görünür -> açılım"); kadraj = "acilim"
             except Exception as e:
                 print("görünür oran ölçülemedi:", e)
-        onb[anahtar] = foto_hazirla_v6(yol, islenmis=bool(islem), merkez_x=merkez_x, kadraj=kadraj)
+        onb[anahtar] = foto_hazirla_v6(yol, islenmis=bool(islem), merkez_x=merkez_x, kadraj=kadraj, ic_mekan=ic)
         return onb[anahtar]
     for s in sahneler:
         if s.get("foto"): s["_im"] = hazir_foto(s["foto"], s.get("islemler"), (s.get("yerlesim") or {}).get("kirpma_merkez_x"), s.get("kadraj") or "kirp", bool(s.get("oda")))
