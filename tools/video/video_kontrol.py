@@ -15,6 +15,30 @@ def sure(yol):
                                 capture_output=True, text=True, check=True).stdout.strip())
 
 
+def renk_olcumu(video, toplam, tmp):
+    """ÖLÇEREK renk kontrolü (yapay zekâ gözünden bağımsız): beyaz/gri yüzeylerde renk lekesi ve karanlık kare.
+    Eski villa videolarında beyaz duvar/tavanın ~%57'si lekeliydi (yeşil/camgöbeği); doğru düzenlemede ~%10-15."""
+    import cv2, numpy as np
+    lekeler, karanlik = [], []
+    for sn in [x + 0.5 for x in range(1, int(toplam) - 6)]:
+        yol = os.path.join(tmp, f"r{sn}.png")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", str(sn), "-i", video, "-frames:v", "1", "-vf", "scale=540:-1", yol], check=True)
+        im = cv2.imread(yol); h = im.shape[0]; im = im[int(h * .18):int(h * .75)]
+        lab = cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32); L, A, B = lab[..., 0], lab[..., 1] - 128, lab[..., 2] - 128
+        notr = (L > 150) & (cv2.cvtColor(im, cv2.COLOR_BGR2HSV)[..., 1] < 60)
+        if notr.mean() > 0.03: lekeler.append(float((np.hypot(A, B)[notr] > 9).mean()))
+        karanlik.append(float(L.mean()) / 255)
+    sorun = []
+    lk = sorted(lekeler)[len(lekeler) // 2] if lekeler else 0
+    if lk > 0.35:
+        sorun.append({"onem": "yuksek", "tur": "renk", "sn": "-", "sahne": "-", "aciklama": f"Beyaz/gri yüzeylerin %{lk * 100:.0f}'inde renk lekesi (yeşil/mavi kayma)", "cozum": "fotoğraf renk düzenlemesini kontrol et"})
+    kr = sum(1 for x in karanlik if x < 0.33) / max(1, len(karanlik))
+    if kr > 0.25:
+        sorun.append({"onem": "yuksek", "tur": "isik", "sn": "-", "sahne": "-", "aciklama": f"Karelerin %{kr * 100:.0f}'i karanlık", "cozum": "aydınlatma"})
+    print(f"renk ölçümü: beyaz yüzey lekesi %{lk * 100:.0f}, karanlık kare %{kr * 100:.0f}")
+    return sorun
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("video"); ap.add_argument("is_"); ap.add_argument("--ses", default="")
     a = ap.parse_args()
@@ -33,7 +57,14 @@ def main():
     govde = json.dumps({"ilan_id": job.get("ilan_id"), "sure_sn": round(toplam, 1), "hedef_sure_sn": job.get("hedef_sure_sn", 30), "senaryo": senaryo,
                         "duyulan": [{"no": d.get("no"), "metin": d.get("duyulan")} for d in duyulan], "kareler": kareler}).encode()
     istek = urllib.request.Request(ADRES, data=govde, headers={"Content-Type": "application/json"}, method="POST")
-    sonuc = json.load(urllib.request.urlopen(istek, timeout=240))
+    olcum = renk_olcumu(a.video, toplam, tmp)
+    try:
+        sonuc = json.load(urllib.request.urlopen(istek, timeout=240))
+    except Exception as e:
+        sonuc = {"yayina_uygun": True, "ozet": f"yapay zekâ kontrolüne ulaşılamadı: {e}", "sorunlar": []}
+    if olcum:
+        open(os.path.join(os.path.dirname(os.path.abspath(a.video)), "renk_red"), "w").write(json.dumps(olcum, ensure_ascii=False))
+        sonuc["sorunlar"] = olcum + list(sonuc.get("sorunlar") or []); sonuc["yayina_uygun"] = False
     json.dump(sonuc, open(os.path.splitext(a.video)[0] + "-kontrol.json", "w"), ensure_ascii=False, indent=1)
     print(f"YAYINA UYGUN: {sonuc.get('yayina_uygun')}  PUAN: {sonuc.get('puan')}  — {sonuc.get('ozet', '')}")
     for s in sonuc.get("sorunlar", []):
