@@ -63,8 +63,8 @@
     "odak_x": 0.5,
     "hiz": 1,
     "gecis": "kesme",
-    "soz": "Haritada parsel sınırları ve konumu görüyorsunuz.",
-    "baslik": "Parsel Sınırı",
+    "soz": "Kocaali Demiraçma'da dört yüz otuz metrekare arsa.",
+    "baslik": "430 m² Arsa",
     "yer": "Demiraçma",
     "m2": "430",
     "not": "",
@@ -74,32 +74,10 @@
    },
    {
     "no": 3,
-    "tip": "foto",
-    "perde": "kesif",
-    "video_bolum": [
-     3.5,
-     7
-    ],
-    "hareket_turu": "donus",
-    "kadraj": "kirp",
-    "odak_x": 0.65,
-    "hiz": 0.7,
-    "gecis": "kesme",
-    "soz": "Aynı arsayı drone görüntüsüyle yakından inceleyin.",
-    "baslik": "",
-    "yer": "",
-    "m2": "",
-    "not": "",
-    "deniz": "",
-    "merkez": "",
-    "fiyat": ""
-   },
-   {
-    "no": 4,
     "tip": "bilgi",
     "perde": "vaat",
     "video_bolum": [
-     7.5,
+     3.5,
      13
     ],
     "hareket_turu": "donus",
@@ -117,7 +95,7 @@
     "fiyat": ""
    },
    {
-    "no": 5,
+    "no": 4,
     "tip": "fiyat",
     "perde": "odul",
     "video_bolum": [
@@ -139,7 +117,7 @@
     "fiyat": "1.750.000 TL"
    },
    {
-    "no": 6,
+    "no": 5,
     "tip": "kapanis",
     "soz": "Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi.",
     "gecis": "yumusak",
