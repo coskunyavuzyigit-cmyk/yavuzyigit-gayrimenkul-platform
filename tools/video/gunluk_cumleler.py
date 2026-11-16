@@ -129,3 +129,74 @@ if __name__ == "__main__":
         print("yazıldı:", a.json)
     else:
         for s in eksik: print(" -", s)
+
+
+# --- günlük video iş paketi (n8n "İlan Seç ve Talimat Hazırla" düğümünün karşılığı) -------------
+KANCA_DOGA = [
+    {"soz": "Şehrin kalabalığından uzak, doğayla iç içe yaşamak isteyenlere müjde!", "ekran": "Doğayla iç içe bir hayat"},
+    {"soz": "Kendi bahçenizde huzurlu bir yaşam hayal ediyor musunuz?", "ekran": "Kendi bahçen, kendi huzurun"},
+    {"soz": "Hafta sonu kaçamağı ya da emeklilik hayali için tam aradığınız yer!", "ekran": "Hafta sonu kaçamağın hazır"},
+    {"soz": "İstanbul’un kalabalığından uzaklaşmak isteyenlere müjde!", "ekran": "Kalabalıktan uzak bir hayat"},
+    {"soz": "Sakin, yeşil, doğayla iç içe bir yer arıyorsanız bu ilan tam size göre!", "ekran": "Sakin, yeşil, huzurlu"},
+]
+KANCA_DUZ = [
+    {"soz": "Kendi evinizi yapmak için doğru yeri arıyorsanız bu ilanı kaçırmayın!", "ekran": "Evini yapacağın yer burası"},
+    {"soz": "Yatırım için değerli bir yer mi arıyorsunuz? İşte fırsat!", "ekran": "Yatırımlık fırsat"},
+    {"soz": "Hayalinizdeki eve ilk adımı burada atın!", "ekran": "Hayalindeki eve ilk adım"},
+]
+
+
+def para(n):
+    return f"{round(float(n)):,}".replace(",", ".")
+
+
+def paket(r, is_id=None):
+    """İlan kaydından v5 iş paketi üretir; sesler ses_arsiv'den bağlanır."""
+    dg = doga(r)
+    bolge = str(r.get("region") or "").strip()
+    mah = str(r.get("neighborhood") or "").replace("Mahallesi", "").strip()
+    yer = f"{bolge} / {mah}" if mah else bolge
+    kind = "arsa ve ev" if r.get("category") == "arsa-ev" else "arsa"
+    m2 = float(r.get("area_m2") or 0); fiyat = float(r.get("price") or 0)
+    imar = str(r.get("imar_status") or "").strip(); deniz = str(r.get("sea_distance") or "").strip()
+
+    tum = []
+    for x in (r.get("images") or []):
+        u = x if isinstance(x, str) else (x or {}).get("url") or (x or {}).get("src")
+        if u and str(u).startswith("http") and not re.search(r"\.gif(\?|$)", str(u), re.I): tum.append(u)
+    if not tum and r.get("image"): tum.append(r["image"])
+    afis = len(tum) <= 1
+    imgs = tum[1:] if len(tum) > 1 else tum                      # ilk görsel afiş kabul edilir
+
+    kl = KANCA_DOGA if dg else KANCA_DUZ
+    kanca = kl[sum(ord(c) for c in str(r["id"])) % len(kl)]
+
+    sozler = cumleler(r)
+    sahneler = [{"tip": "kanca", "soz": sozler[0], "ust": f"SATILIK {buyuk(kind)} • {buyuk(bolge)}", "ekran": kanca["ekran"]}]
+    if m2: sahneler.append({"tip": "konum", "soz": sozler[1], "ekran": yer, "alt": f"{para(m2)} m² {kind}"})
+    else:  sahneler.append({"tip": "konum", "soz": sozler[1], "ekran": yer, "alt": buyuk(kind)})
+    i = 2
+    if imar or deniz:
+        sahneler.append({"tip": "detay", "soz": sozler[i], "imar": imar, "deniz": deniz}); i += 1
+    if fiyat > 0:
+        sahneler.append({"tip": "fiyat", "soz": sozler[i], "ekran": f"{para(fiyat)} TL"}); i += 1
+    sahneler.append({"tip": "kapanis", "soz": sozler[i]})
+    for n, s in enumerate(sahneler):
+        s["no"] = n + 1
+        s["gorsel"] = imgs[n % len(imgs)] if imgs else ""
+
+    link = "https://yavuzyigitgayrimenkul.com/ilanlar/" + (r.get("slug") or r["id"])
+    et = "#satılıkev" if r.get("category") == "arsa-ev" else "#satılıkarsa"
+    bolge_et = "#" + kucuk(r.get("region") or "sakarya").replace(" ", "")
+    etiketler = [bolge_et, "#sakarya", et, "#doğa" if dg else "#yatırım", "#emlak"]
+    satir = [f"{kanca['soz']} {yer}" + (f" bölgesinde {para(m2)} m² {kind}" if m2 else "") + " satılık.", "",
+             f"📍 {yer}"]
+    if m2: satir.append(f"📐 {para(m2)} m²")
+    if imar: satir.append(f"📄 İmar: {imar}")
+    if deniz: satir.append(f"🌊 Denize: {deniz}")
+    if fiyat > 0: satir.append(f"💰 {para(fiyat)} TL")
+    satir += ["", "👇 Fiyat ve detaylar için yoruma ARSA yazın, size özel mesajla gönderelim!",
+              "Ya da WhatsApp 📲 0532 627 61 94", "🔖 Kaydet, alıcı arayan tanıdığına gönder.", "",
+              f"🌐 {link}", "", " ".join(etiketler)]
+    return {"is_id": is_id or f"gunluk-{r['id']}", "ilan_id": r["id"], "link": link,
+            "aciklama": "\n".join(satir), "afis": afis, "galeri": imgs[:6], "sablon": "v5", "sahneler": sahneler}
