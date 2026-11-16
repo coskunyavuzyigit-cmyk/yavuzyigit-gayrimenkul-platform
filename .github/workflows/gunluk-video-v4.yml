@@ -55,7 +55,7 @@ jobs:
         run: |
           sudo apt-get update -y -qq
           sudo apt-get install -y -qq ffmpeg
-          pip install -q pillow numpy
+          pip install -q pillow numpy edge-tts
       - if: steps.is.outputs.var == '1'
         name: Ses önbelleği (aynı cümle bir daha Manus'a gitmez)
         uses: actions/cache@v4
