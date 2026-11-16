@@ -33,9 +33,22 @@ def main():
     # İlanın TÜM görselleri görselleştirme/afiş sayıldıysa video fotoğrafsız kalıp çöküyordu (Kocaali Yayla, 12 Kas 2026):
     # o zaman ölçüm yasağı kalkar, Yönetmen'in "kullan" dediği görseller kullanılır ve uyarı eklenir.
     temsili = bool(zeka) and all(zeka.get(n, {}).get("kullanilamaz") for n in range(1, len(fotolar) + 1))
+    # BULANIK FOTOĞRAF AYIKLAMA: ölçümde çok bulanık (netlik < 60) fotoğraf videoya girmez — yeterince net
+    # fotoğraf varsa. Büyütme/netleştirme hafif bulanığı kurtarır, çok bulanığı kurtaramaz.
+    bulanik = set()
+    olcum_yolu = os.path.join(os.path.dirname(os.path.abspath(a.yanit)), "olcum.json")
+    if os.path.exists(olcum_yolu):
+        try:
+            olc = {x["no"]: x["olcum"] for x in json.load(open(olcum_yolu))}
+            aday = {n for n, o in olc.items() if o.get("netlik", 999) < 60}
+            if len(olc) - len(aday) >= 4: bulanik = aday
+            if bulanik: print("bulanık fotoğraf ayıklandı:", sorted(bulanik))
+        except Exception as e:
+            print("netlik ölçümü okunamadı:", e)
     def uygun(no):
         f = bilgi.get(no, {}); ic = (f.get("icerik") or "").lower()
         if zeka.get(no, {}).get("kullanilamaz") and not temsili: return False      # ölçüm: afiş/plan/render/yazılı görsel
+        if no in bulanik: return False
         return 1 <= no <= len(fotolar) and no not in haric and (temsili or not any(w in ic for w in YASAK))
     sira = [n for n in sorted(bilgi) if bilgi[n].get("kullan") and uygun(n)]
     sira = sira[::2] + sira[1::2]          # ardışık (birbirine çok benzeyen) kareler yerine aralıklı

@@ -43,6 +43,14 @@ KARSI = {0: 1, 1: 0, 2: 3, 3: 2, 4: 5, 5: 4}                        # ikinci aç
 KIRP_PAY = 1.10
 ZOOM_V6 = 0.07
 MIN_GORUNEN = 0.40
+# AKILLI KADRAJ (Coşkun Bey: "resmi boyutlandıracam diye ufak bir alan görünür kalıyor — kökünden çöz"):
+# yatay fotoğraf dikey kadraja kırpılınca genişliğin ancak %35-50'si görünür. En iyi sistemler (Instagram/CapCut
+# "bulanık arka plan", HeyGen/AutoReel "pan ve zoom", Google AutoFlip "önemli alan sığmıyorsa kırpma") kırpmayı
+# yalnız fotoğrafın çoğu sığıyorsa kullanır; sığmıyorsa fotoğrafı ya bütün olarak gösterir ya da kamera bütün
+# genişliği gezer. Bu kural HER fotoğrafa (arsa, konut, iç mekân) uygulanır; Yönetmen kararı ile değil ölçümle.
+KIRP_ESIK = 0.62          # kırpmada genişliğin en az %62'si görünmüyorsa kırpma YOK
+PANORAMA_MIN_SN = 3.4     # kamera bütün genişliği gezecekse sahne en az bu kadar sürmeli (yoksa hızlı kayar)
+PANORAMA_MAX_EN = 2.4     # bundan geniş fotoğraf (panoramik) kart olarak gösterilir: gezinti çok hızlı olur
 KAPAK_SN = 0.8          # kural: her video kapakla açılır (il/ilçe, mahalle, m², fiyat)
 MODELLER = os.environ.get("MODEL_KLASORU", os.path.join(BURADA, "modeller"))
 
@@ -140,6 +148,30 @@ def foto_hazirla_v6(yol, islenmis=False, merkez_x=None, kadraj="kirp", ic_mekan=
     return ImageOps.fit(im, (int(W * KIRP_PAY), int(H * KIRP_PAY)), Image.LANCZOS, centering=(odak, 0.5))
 
 
+def ikili_hazirla(a_, b_):
+    """İki yatay fotoğraf alt alta, ikisi de bütün olarak (kırpma yok); arkası birincinin bulanık hali."""
+    ims = []
+    for yol, islenmis in (a_, b_):
+        im = ImageOps.exif_transpose(Image.open(yol)).convert("RGB")
+        ims.append(im if islenmis else canli_filtre(im))
+    bw, bh = int(W * 1.22), int(H * 1.22)
+    arka = ImageOps.fit(ims[0], (bw // 3, bh // 3), Image.LANCZOS).filter(ImageFilter.GaussianBlur(13))
+    arka = Image.blend(arka, Image.new("RGB", arka.size, (8, 12, 20)), 0.42).resize((bw, bh), Image.BILINEAR)
+    bosluk = int(bh * 0.018); alan_ust, alan_alt = int(bh * 0.17), int(bh * 0.75)
+    yuks = (alan_alt - alan_ust - bosluk) // 2
+    gen = min(int(bw * 0.90), min(int(yuks * im.width / im.height) for im in ims))
+    y = alan_ust + (alan_alt - alan_ust - (2 * yuks + bosluk)) // 2
+    for im in ims:
+        on = ImageOps.fit(im, (gen, yuks), Image.LANCZOS, centering=(0.5, 0.5)) if abs(im.width / im.height - gen / yuks) > 0.02 else im.resize((gen, yuks), Image.LANCZOS)
+        x = (bw - gen) // 2
+        golge = Image.new("L", (bw, bh), 0); ImageDraw.Draw(golge).rounded_rectangle([x + 6, y + 12, x + gen + 6, y + yuks + 12], 26, fill=140)
+        arka = Image.composite(Image.new("RGB", (bw, bh), (0, 0, 0)), arka, golge.filter(ImageFilter.GaussianBlur(14)))
+        maske = Image.new("L", on.size, 0); ImageDraw.Draw(maske).rounded_rectangle([0, 0, gen - 1, yuks - 1], 26, fill=255)
+        arka.paste(on, (x, y), maske); y += yuks + bosluk
+    arka.info["kadraj"] = "ikili"
+    return arka
+
+
 def gorunen_oran(im):
     """9:16 kırpma (geniş açı sonrası) fotoğrafın genişliğinin ne kadarını gösterir? (0-1)"""
     if im.width <= im.height * 1.05: return 1.0
@@ -214,11 +246,40 @@ def panorama_kamera(im, t, sure_, yon):
     x0 = (pw - gw) * (bas + (son - bas) * p); y0 = (ph - gh) / 2
     return im.resize((W, H), Image.BILINEAR, box=(x0, y0, x0 + gw, y0 + gh))
 
+def vurus_zamanlari(yol, sure):
+    """Müzikteki vuruş zamanları (sn): spektral akı başlangıç zarfı + otokorelasyonla tempo + en güçlü faz.
+    (librosa gerektirmez; numpy + ffmpeg)."""
+    sr, hop, n = 22050, 512, 2048
+    ham = subprocess.run(["ffmpeg", "-v", "error", "-stream_loop", "-1", "-i", yol, "-t", f"{sure:.1f}", "-ac", "1", "-ar", str(sr),
+                          "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    x = np.frombuffer(ham, np.float32)
+    if len(x) < sr * 4: return []
+    kare = np.lib.stride_tricks.sliding_window_view(x, n)[::hop] * np.hanning(n)
+    spek = np.log1p(np.abs(np.fft.rfft(kare, axis=1)))
+    aki = np.maximum(0, np.diff(spek, axis=0)).sum(1)
+    aki = (aki - aki.mean()) / (aki.std() + 1e-9)
+    fps = sr / hop
+    ac = np.correlate(aki, aki, "full")[len(aki) - 1:]
+    lo, hi = int(fps * 60 / 160), int(fps * 60 / 70)            # 70–160 BPM
+    d0 = lo + int(np.argmax(ac[lo:hi]))
+    en, en_p, en_f = -1e9, float(d0), 0.0
+    for p_ in np.arange(d0 - 1.0, d0 + 1.0, 0.02):            # kesirli dönem: uzun videoda vuruş ızgarası kaymasın
+        k_ = np.arange(int(len(aki) / p_))
+        for f_ in np.arange(0, p_, 0.5):
+            idx = np.round(f_ + k_ * p_).astype(int); idx = idx[idx < len(aki)]
+            t_ = aki[idx].sum()
+            if t_ > en: en, en_p, en_f = t_, p_, f_
+    gecikme = n / 2 / sr                                         # pencere merkezi düzeltmesi
+    return [float(max(0.0, (en_f + k * en_p + 1) / fps - gecikme)) for k in range(int((len(aki) - en_f) / en_p) + 1)]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--is", dest="is_", required=True); ap.add_argument("--cikis", required=True)
     ap.add_argument("--muzik", default=os.path.join(BURADA, "muzik.mp3"))
     ap.add_argument("--hizli", action="store_true")
+    ap.add_argument("--markasiz", action="store_true", help="logo ve telefon kutusu olmadan (telefon/logo kabul etmeyen ilan siteleri için)")
+    ap.add_argument("--yatay", action="store_true", help="ek olarak 16:9 yatay sürüm de üret (<cikis>-yatay.mp4)")
     a = ap.parse_args()
     job = json.load(open(a.is_, encoding="utf-8"))
     import time as _time; t_basla = _time.time()
@@ -227,6 +288,26 @@ def main():
     tmp = tempfile.mkdtemp(prefix="v6_")
     ilan = job.get("ilan", {})
     sahneler = job["sahneler"]
+    # KONUTTA GEZİ SIRASI (Reel-E "Magic Sort"): alıcı evi kafasında kurabilsin diye kanca sahnesinden sonraki
+    # art arda fotoğraf sahneleri oda sırasına dizilir: dış cephe -> salon -> mutfak -> odalar -> banyo -> balkon/bahçe.
+    # Yalnız komşu "foto" sahneleri yer değiştirir; kanca, harita, bilgi, fiyat, kapanış yerinde kalır (söz-ses birlikte gider).
+    if (ilan.get("alt_tur") or ilan.get("category") in ("ev", "arsa-ev")) and not os.environ.get("GEZI_SIRASI_KAPALI"):
+        ODA_SIRA = ["dış cephe", "site alanı", "giriş", "salon", "oturma odası", "yemek odası", "mutfak", "yatak odası",
+                    "çocuk odası", "çalışma odası", "banyo", "tuvalet", "balkon", "teras", "bahçe", "havuz", "manzara"]
+        def sira_no(x):
+            o = str(x.get("oda") or "").lower()
+            return next((k for k, ad in enumerate(ODA_SIRA) if ad in o), len(ODA_SIRA))
+        i = 1
+        while i < len(sahneler):
+            j = i
+            while j < len(sahneler) and sahneler[j]["tip"] == "foto" and sahneler[j].get("oda"): j += 1
+            if j - i >= 2:
+                eski = [x.get("oda") for x in sahneler[i:j]]
+                sahneler[i:j] = sorted(sahneler[i:j], key=sira_no)
+                yeni = [x.get("oda") for x in sahneler[i:j]]
+                if eski != yeni: print("gezi sırası:", eski, "->", yeni)
+            i = max(j, i + 1)
+        for k, x in enumerate(sahneler, 1): x["no"] = k
 
     # --- 1) sesler ve süreler ---
     for i, s in enumerate(sahneler):
@@ -270,12 +351,45 @@ def main():
     for i, s in enumerate(sahneler):
         baslar.append(t); t += s["_sure"] - (GECIS if i < len(sahneler) - 1 else 0)
     toplam = t
+    # MÜZİK RİTMİNE KESME (Reel-E: geçişler müzik vuruşuna denk gelir): her sahne geçişi bir sonraki vuruşa
+    # kaydırılır. Yalnız UZATILIR (konuşma asla kesilmez), en çok 0,45 sn; toplam süre birkaç saniyeden fazla artmaz.
+    if a.muzik and os.path.exists(a.muzik) and not os.environ.get("RITIM_KAPALI"):
+        try:
+            vuruslar = vurus_zamanlari(a.muzik, toplam + 8)
+            if len(vuruslar) > 8:
+                kayma = []
+                for i in range(1, len(sahneler)):
+                    b = KAPAK_SN + sum(x["_sure"] - GECIS for x in sahneler[:i])
+                    sonraki = next((v for v in vuruslar if v >= b - 0.02), None)
+                    if sonraki is not None and sonraki - b <= 0.45:
+                        sahneler[i - 1]["_sure"] += max(0.0, sonraki - b); kayma.append(round(sonraki - b, 2))
+                baslar, t = [], KAPAK_SN
+                for i, s in enumerate(sahneler):
+                    baslar.append(t); t += s["_sure"] - (GECIS if i < len(sahneler) - 1 else 0)
+                toplam = t
+                print(f"ritim: {len(vuruslar)} vuruş, geçiş kaydırmaları {kayma} sn")
+        except Exception as e:
+            print("ritim eşleme atlandı:", e)
 
     # --- 2) fotoğraflar: indir + plan işlemleri ---
-    onb = {}
+    onb = {}; islenmis_yol = {}
     konut_ilan = bool(ilan.get("alt_tur")) or ilan.get("category") in ("ev", "arsa-ev")
-    def hazir_foto(url, islemler, merkez_x=None, kadraj="kirp", oda_var=False):
-        anahtar = (url, tuple(islemler or []), kadraj)
+    def akilli_kadraj(im_, sahne_sure, ilk_foto, onceki, ad):
+        """Kırpma fotoğrafın çoğunu gösteriyorsa kırp; göstermiyorsa: ilk fotoğraf -> açılım (bütünden yakına dalış),
+        uzun sahne -> panorama (kamera bütün genişliği gezer), kısa sahne / çok geniş fotoğraf -> kart (bütün fotoğraf,
+        arkası bulanık). Art arda aynı çözüm gelmez (tekdüze olmasın)."""
+        if im_.width <= im_.height * 1.05: return "kirp"              # dikey fotoğraf zaten dikey kadraja sığar
+        g_ = gorunen_oran(im_)
+        if g_ >= KIRP_ESIK: return "kirp"
+        en_boy = im_.width / im_.height
+        if ilk_foto: secim = "acilim"
+        elif sahne_sure >= PANORAMA_MIN_SN and en_boy <= PANORAMA_MAX_EN and onceki != "panorama": secim = "panorama"
+        else: secim = "tam" if onceki != "tam" or sahne_sure < PANORAMA_MIN_SN else "panorama"
+        if secim == "panorama" and (sahne_sure < PANORAMA_MIN_SN or en_boy > PANORAMA_MAX_EN): secim = "tam"
+        print(f"akıllı kadraj: {ad} kırpmada %{g_ * 100:.0f} görünürdü -> {secim} (sahne {sahne_sure:.1f} sn)")
+        return secim
+    def hazir_foto(url, islemler, merkez_x=None, kadraj="kirp", oda_var=False, sahne_sure=0.0, ilk_foto=False, onceki=None, detay=False):
+        anahtar = (url, tuple(islemler or []), kadraj, round(sahne_sure >= PANORAMA_MIN_SN), ilk_foto, onceki, detay)
         if anahtar in onb: return onb[anahtar]
         ham = v4.indir(url, os.path.join(tmp, f"f{len(onb)}.jpg"))
         islem = [x for x in (islemler or []) if x in ("dikey_duzelt", "ufuk_duzelt", "ton_dengele", "pus_gider", "golge_ac", "dogal_canli", "renk_uzmani", "netlestir", "buyut", "gurultu", "aydinlat", "karart", "kontrast", "beyaz_dengesi", "canli")]
@@ -285,6 +399,16 @@ def main():
             # (canlılık/renk uzmanı/kontrast beyaz duvarda leke yapıyordu), yalnız doğal aydınlatma; oda bütün görünür
             islem = [x for x in islem if x in ("dikey_duzelt", "netlestir", "buyut", "gurultu", "beyaz_dengesi")] + ["ic_aydinlat"]
             if kadraj == "kirp": kadraj = "tam"
+        elif islemler is not None:
+            # FOTOĞRAF KALİTESİ (iç mekân dışındaki her fotoğrafa): ölçüm (ışık, renk kayması, gürültü, bulanıklık,
+            # kontrast) kendi önerdiği düzeltmeleri ekler; konutta eğik dikey çizgiler düzeltilir. Hepsi aslını bozmayan
+            # işlemler (gök değiştirme, eşya ekleme yok). Sonuç seçeneklerle yarışır; kötüleştiren elenir.
+            try:
+                oneri = [x for x in foto_mod.analiz(Image.open(ham))["islemler"] if x != "son_dokunus"]
+            except Exception as e:
+                oneri = []; print("fotoğraf ölçümü atlandı:", e)
+            if konut_ilan and "dikey_duzelt" not in islem: oneri = ["dikey_duzelt"] + oneri
+            islem = islem + [x for x in oneri if x not in islem]
         if islemler is not None and not ({"buyut", "netlestir"} & set(islem)) and min(Image.open(ham).size) < 1700:
             islem = ["buyut"] + islem      # dikey kırpmada bulanık kalmasın: Real-ESRGAN ile büyüt
         yol = ham
@@ -311,18 +435,42 @@ def main():
             print("fotoğraf iyileştirme:", os.path.basename(url), islem, "->", kazanan, puanlar)
             yol = os.path.join(tmp, f"e{len(onb)}.jpg")
             secenek[kazanan].save(yol, quality=93)
-        if kadraj == "kirp" and islemler is not None and not konut_ilan and not oda_var:
+        if kadraj == "kirp" and islemler is not None and not detay:
             try:
-                g_ = gorunen_oran(ImageOps.exif_transpose(Image.open(yol)))
-                if g_ < MIN_GORUNEN:
-                    print(f"dar açı önleme: {os.path.basename(url)} kırpmada %{g_ * 100:.0f} görünür -> açılım"); kadraj = "acilim"
+                kadraj = akilli_kadraj(ImageOps.exif_transpose(Image.open(yol)), sahne_sure, ilk_foto, onceki, os.path.basename(url))
             except Exception as e:
-                print("görünür oran ölçülemedi:", e)
-        onb[anahtar] = foto_hazirla_v6(yol, islenmis=bool(islem), merkez_x=merkez_x, kadraj=kadraj, ic_mekan=ic)
-        return onb[anahtar]
+                print("akıllı kadraj ölçülemedi:", e)
+        islenmis_yol[url] = (yol, bool(islem))
+        anahtar2 = anahtar + (kadraj,)
+        if anahtar2 not in onb:
+            onb[anahtar2] = foto_hazirla_v6(yol, islenmis=bool(islem), merkez_x=merkez_x, kadraj=kadraj, ic_mekan=ic)
+        onb[anahtar] = onb[anahtar2]
+        return onb[anahtar2]
+    onceki_k, ilk_k = None, True
     for s in sahneler:
-        if s.get("foto"): s["_im"] = hazir_foto(s["foto"], s.get("islemler"), (s.get("yerlesim") or {}).get("kirpma_merkez_x"), s.get("kadraj") or "kirp", bool(s.get("oda")))
-        if s.get("foto2"): s["_im2"] = hazir_foto(s["foto2"], s.get("islemler2"), (s.get("yerlesim2") or {}).get("kirpma_merkez_x"), s.get("kadraj2") or s.get("kadraj") or "kirp", bool(s.get("oda")))
+        # Yönetmen "detay" derse (tezgâh, şömine gibi bir ayrıntı) bilinçli yakın kırpma kalır; aksi hâlde akıllı kadraj
+        detay = bool(s.get("detay")) or (s.get("yerlesim") or {}).get("detay") is True
+        iki = bool(s.get("foto2"))
+        if s.get("foto"):
+            s["_im"] = hazir_foto(s["foto"], s.get("islemler"), (s.get("yerlesim") or {}).get("kirpma_merkez_x"), s.get("kadraj") or "kirp", bool(s.get("oda")),
+                                  s["_sure"] / (2 if iki else 1), ilk_k and s["tip"] != "harita", onceki_k, detay)
+            onceki_k = s["_im"].info.get("kadraj") or "kirp"; ilk_k = False
+        if s.get("foto2"):
+            s["_im2"] = hazir_foto(s["foto2"], s.get("islemler2"), (s.get("yerlesim2") or {}).get("kirpma_merkez_x"), s.get("kadraj2") or s.get("kadraj") or "kirp", bool(s.get("oda")),
+                                   s["_sure"] / 2, False, onceki_k, detay)
+            onceki_k = s["_im2"].info.get("kadraj") or "kirp"
+        # İKİLİ KART: iki yatay fotoğraflı kısa sahnede ikisi de dar kırpılacak/küçülecekse alt alta, ikisi de TAM
+        # görünür (Reels şablonları). Yalnız yazısız sahnede (başlık/m²/not yok) — yazılarla çakışmasın.
+        if (iki and s.get("_im") is not None and s.get("_im2") is not None and not detay
+                and s["_im"].info.get("kadraj") in ("tam", "panorama", "acilim") and s["_im2"].info.get("kadraj") in ("tam", "panorama", "acilim")
+                and not (s.get("baslik") or s.get("m2") or s.get("not")) and s["tip"] == "foto"
+                and s["foto"] in islenmis_yol and s["foto2"] in islenmis_yol):
+            try:
+                s["_im"] = ikili_hazirla(islenmis_yol[s["foto"]], islenmis_yol[s["foto2"]]); s["_im2"] = None
+                s["oda2"] = None; onceki_k = "ikili"
+                print(f"ikili kart: sahne {s.get('no')}")
+            except Exception as e:
+                print("ikili kart atlandı:", e)
     # derinlikli kamera hareketi (Depth Anything V2 Small): her sahne fotoğrafı için bir kez derinlik haritası
     derinlikler = {}
     if not os.environ.get("DERINLIK_KAPALI"):
@@ -341,7 +489,7 @@ def main():
             return panorama_kamera(im_, yt_, sure_, yon_)
         if im_.info.get("kadraj") == "acilim":
             return acilim_kamera(im_, yt_, sure_, yon_)
-        if im_.info.get("kadraj") == "tam" and yon_ not in (0, 1):   # kart kenardan taşmasın: tam kadrajda yalnız yavaş itme/çekme
+        if im_.info.get("kadraj") in ("tam", "ikili") and yon_ not in (0, 1):   # kart kenardan taşmasın: tam kadrajda yalnız yavaş itme/çekme
             yon_ = 0 if yon_ in (2, 4) else 1
         d_ = derinlikler.get(id(im_))
         return derinlik_mod.paralaks_kare(im_, d_, yt_, sure_, yon_, zoom=ZOOM_V6) if d_ is not None else ken_burns_v6(im_, yt_, sure_, yon_)
@@ -441,7 +589,7 @@ def main():
         except Exception:
             vh_ = 1080
         dar_bant = bool(bant) and (bant[1] - bant[0]) < 0.85 * vh_
-        k_, ilk = 0, True
+        k_, ilk, onceki_dk = 0, True, None
         for ds in dsler:
             if ds.get("video_bolum"):
                 bas = float(ds["video_bolum"][0]); bit = float(ds["video_bolum"][1])
@@ -458,6 +606,9 @@ def main():
             tur = max(set(turler), key=turler.count) if turler else None
             kadraj = ds.get("kadraj") if ds.get("kadraj") in ("kirp", "tam", "acilim") else ("tam" if dar_bant else ("acilim" if ilk else "kirp"))
             if dar_bant and kadraj == "kirp": kadraj = "tam"          # yazılı hazır kurguda bant dar: kırpma çok daralır
+            # akıllı kadraj (drone): 16:9 görüntü dikeye kırpılınca genişliğin ~%32'si kalır; art arda iki dar kırpma yok
+            if kadraj == "kirp" and onceki_dk == "kirp" and not ds.get("detay"): kadraj = "tam"
+            onceki_dk = kadraj
             dd = os.path.join(tmp, f"drone{len(drone_kareleri)}")
             kareler_ = drone_kurgu.segment_kareleri(vy, bas, hedef, dd, kadraj, ds.get("odak_x"), hiz, egim,
                                                     bant if (bant and dar_bant) else None, sars, vsure, tur)
@@ -483,7 +634,7 @@ def main():
     calistir(["ffmpeg", "-y", "-loglevel", "error", *girdi, "-filter_complex", ";".join(filtre), "-map", son, "-c:a", "aac", "-b:a", "192k", ses_cikis])
 
     logo = v5.logo_rozeti(300)                      # kapanışta büyük logo
-    kose_logo = v5.logo_rozeti(150)                 # sahnelerde küçük köşe logosu (görüntüyü örtmesin)
+    kose_logo = None if a.markasiz else v5.logo_rozeti(150)   # sahnelerde küçük köşe logosu (markasız sürümde yok)
     tel = v5.telefon_kutusu(); vin = v4.vinyet(); ust_g = v4.gradyan(380, False, 120)
     karartma = Image.new("RGBA", (W, H), (6, 12, 24, 120))
     f_yer, f_m2, f_kaynak = font("BlackItalic", 64), font("BlackItalic", 120), font("Bold", 24)
@@ -651,13 +802,13 @@ def main():
             for k in kel:
                 grup.append(k)
                 if len(grup) >= 4 or sum(len(x["w"]) + 1 for x in grup) > 22 or k["w"][-1:] in ",.;":
-                    parcalar.append((t0 + grup[0]["b"], t0 + grup[-1]["e"], " ".join(x["w"] for x in grup))); grup = []
-            if grup: parcalar.append((t0 + grup[0]["b"], t0 + grup[-1]["e"], " ".join(x["w"] for x in grup)))
+                    parcalar.append((t0 + grup[0]["b"], t0 + grup[-1]["e"], " ".join(x["w"] for x in grup), [(t0 + x["b"], x["w"]) for x in grup])); grup = []
+            if grup: parcalar.append((t0 + grup[0]["b"], t0 + grup[-1]["e"], " ".join(x["w"] for x in grup), [(t0 + x["b"], x["w"]) for x in grup]))
             # aynı cümlede boşluk kalmasın: her parça bir sonrakine kadar ekranda; son parça sahne sonuna kadar
             ilk = len(parcalar) - len([1 for x in parcalar if x[0] >= t0])
             for j in range(ilk, len(parcalar)):
                 son = parcalar[j + 1][0] if j + 1 < len(parcalar) else min(baslar[i] + s["_sure"] - GECIS, parcalar[j][1] + 0.6)
-                parcalar[j] = (parcalar[j][0], max(parcalar[j][1], son), parcalar[j][2])
+                parcalar[j] = (parcalar[j][0], max(parcalar[j][1], son), parcalar[j][2], parcalar[j][3])
     f_alt = font("Black", 62)
     def altyazi_yaz(kare, t):
         p_ = next((x for x in parcalar if x[0] <= t < x[1]), None)
@@ -669,13 +820,44 @@ def main():
             boy -= 4; fa = font("Black", boy)
         x0, y0, x1, y1 = d.textbbox((W // 2, int(H * 0.795)), metin, font=fa, anchor="mm")
         d.rounded_rectangle([x0 - 26, y0 - 16, x1 + 26, y1 + 18], 22, fill=(0, 0, 0, 150))
-        d.text((W // 2, int(H * 0.795)), metin, font=fa, fill=(255, 255, 255, 255), anchor="mm")
+        # KELİME KELİME ALTYAZI: o an söylenen kelime sarı (izleyicilerin çoğu sessiz izler; göz sesi takip eder)
+        x = x0; bosluk = d.textlength(" ", font=fa); ym = int(H * 0.795)
+        for k_, (tb, w_) in enumerate(p_[3]):
+            sonraki = p_[3][k_ + 1][0] if k_ + 1 < len(p_[3]) else p_[1]
+            renk = (255, 214, 0, 255) if tb <= t < sonraki else (255, 255, 255, 255)
+            d.text((x, ym), w_, font=fa, fill=renk, anchor="lm"); x += d.textlength(w_, font=fa) + bosluk
         kare.alpha_composite(kat)
 
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                            "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast" if a.hizli else "medium",
                            "-crf", "23" if a.hizli else "19", "-pix_fmt", "yuv420p", os.path.join(tmp, "video.mp4")], stdin=subprocess.PIPE)
     son_sahne = len(sahneler) - 1
+    # KANCA (ilk 3 saniye): izleyici ilk 3 saniyede kalır ya da geçer; fiyat ve m² ilk sahnede büyük bir şeritte
+    # görünür (kapak 0,8 sn'de geçip gidiyor). İlk sahne zaten fiyat sahnesiyse ya da fiyat yoksa şerit çizilmez.
+    KANCA_SN = 3.2
+    kanca_serit = None
+    try:
+        _fy = int(float(ilan.get("price") or 0)); _m2 = ilan.get("area_m2")
+        if _fy > 0 and sahneler and sahneler[0]["tip"] != "fiyat":
+            _par = [f"{_fy:,}".replace(",", ".") + " TL"] + ([f"{int(float(_m2))} m²"] if _m2 else [])
+            _f1 = font("Black", 58); _f2 = font("Black", 46)
+            _d = ImageDraw.Draw(Image.new("RGB", (1, 1)))
+            _w1 = _d.textlength(_par[0], font=_f1); _w2 = _d.textlength(_par[1], font=_f2) if len(_par) > 1 else 0
+            sw = int(_w1 + (_w2 + 70 if _w2 else 0) + 90); sh = 104
+            kanca_serit = Image.new("RGBA", (sw, sh), (0, 0, 0, 0)); _k = ImageDraw.Draw(kanca_serit)
+            _k.rounded_rectangle([0, 0, sw - 1, sh - 1], 52, fill=(255, 214, 0, 245))
+            _k.text((45, sh / 2), _par[0], font=_f1, fill=(12, 16, 26, 255), anchor="lm")
+            if _w2:
+                _k.ellipse([45 + _w1 + 27, sh / 2 - 8, 45 + _w1 + 43, sh / 2 + 8], fill=(12, 16, 26, 255))
+                _k.text((45 + _w1 + 70, sh / 2), _par[1], font=_f2, fill=(12, 16, 26, 255), anchor="lm")
+    except Exception as e:
+        print("kanca şeridi atlandı:", e); kanca_serit = None
+    def kanca_ciz(kare, yt):
+        a = kolay((yt - 0.05) / 0.3) * (1 - kolay((yt - (KANCA_SN - 0.35)) / 0.35))
+        if a <= 0.01: return
+        k = kanca_serit if a >= 0.99 else Image.fromarray((np.asarray(kanca_serit) * np.array([1, 1, 1, a])).astype(np.uint8))
+        y = int(H * 0.085) + int((1 - a) * -40)
+        kare.alpha_composite(k, (int((W - k.width) / 2), max(0, y)))
     for k in range(int(math.ceil(toplam * FPS))):
         t = k / FPS
         if t < KAPAK_SN:
@@ -696,7 +878,9 @@ def main():
             elif gecis != "kesme":                         # yumuşak geçiş (çapraz kararma)
                 kare = Image.blend(sahne_karesi(i - 1, t - baslar[i - 1]).convert("RGB"), kare.convert("RGB"), p).convert("RGBA")
         if altyazi_acik: altyazi_yaz(kare, t)
-        tp = kolay_geri((t - KAPAK_SN - 0.4) / 0.5)
+        if kanca_serit is not None and i == 0 and t - baslar[0] < KANCA_SN:
+            kanca_ciz(kare, t - baslar[0])
+        tp = 0 if a.markasiz else kolay_geri((t - KAPAK_SN - 0.4) / 0.5)
         if tp > 0:
             nabiz = 1 + (0.03 * math.sin((t - baslar[son_sahne]) * 6.5) if i == son_sahne else 0)
             tk = tel if nabiz == 1 else v5.telefon_kutusu(nabiz)
@@ -706,6 +890,16 @@ def main():
     if ff.returncode: sys.exit("ffmpeg video hatası")
     calistir(["ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(tmp, "video.mp4"), "-i", ses_cikis,
               "-c:v", "copy", "-c:a", "copy", "-shortest", "-movflags", "+faststart", a.cikis])
+    if a.yatay or job.get("yatay"):
+        # YATAY SÜRÜM (YouTube, sahibinden, web): aynı video 16:9'da ortada, arkası kendisinin bulanık geniş hali.
+        # Yeniden çizim yok (dakikalar değil saniyeler); dikey kurgu birebir korunur.
+        yatay = os.path.splitext(a.cikis)[0] + "-yatay.mp4"
+        calistir(["ffmpeg", "-y", "-loglevel", "error", "-i", a.cikis, "-filter_complex",
+                  "[0:v]split=2[a][b];[a]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,boxblur=40:2,eq=brightness=-0.12:saturation=1.1[bg];"
+                  "[b]scale=-2:1080[fg];[bg][fg]overlay=(W-w)/2:0,format=yuv420p[v]",
+                  "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-preset", "veryfast" if a.hizli else "medium", "-crf", "21",
+                  "-c:a", "copy", "-movflags", "+faststart", yatay])
+        print("yatay sürüm:", yatay)
     # rapor: render süresi + kullanılan yazılım/model sürümleri (her video için kayıt)
     def surum(paket):
         try:

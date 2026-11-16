@@ -5,7 +5,7 @@ Kullanım: python drone_is_hazirla.py <girdi.json> <klasor>
 girdi.json (panelin "Drone Video" bölümünden; GET /api/public/drone-isleri):
   {"id": "...", "is_id": "drone-...", "video_url": "https://...", "listing_id": "ilan_..." | null,
    "bilgi": {"baslik", "il", "bolge", "mahalle", "m2", "fiyat", "imar", "tapu_turu", "ruhsat", "deniz", "merkez",
-             "yol", "altyapi", "alt_tur", "notlar", "ilan_linki"},
+             "yol", "altyapi", "alt_tur", "ev_m2", "oda", "notlar", "ilan_linki"},
    "parsel": <GeoJSON> | null}
 Çıktı: klasor/video.mp4, klasor/video-kapak.jpg, klasor/is.json
 """
@@ -18,12 +18,53 @@ N8N = os.environ.get("N8N_WEBHOOK", "https://yavuzyigit.app.n8n.cloud/webhook/")
 log = lambda *a: print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 
+YASAK_SOZ = ["sınırları işaretli", "sınırlar önünüzde", "sınırları net", "sınırları önünüzde", "huzurlu yaşam", "ferah ortam",
+             "özgür yaşam", "hayalinizdeki", "eşsiz", "kaçırılmayacak", "evli arsa", "bahçeli evli",
+             "muhteşem", "büyüleyici", "şahane", "rüya gibi", "değerli takipçiler", "emekliler için", "aileler için"]
+# söz -> bu bilgi yalnız bilgi alanlarında/notlarda geçiyorsa söylenebilir
+IDDIA = [(r"tapu", r"tapu"), (r"ruhsat|inşaat izni", r"ruhsat|inşaat izni|izin"), (r"\byol\b|yola|cephe|asfalt|ulaşım", r"\byol|cephe|asfalt|ulaşım"),
+         (r"elektrik|\bsu\b|altyapı", r"elektrik|\bsu\b|altyapı"), (r"deniz", r"deniz"), (r"merkez", r"merkez")]
+
+
+def soz_hatalari(plan, b):
+    """Üretimden önce söz kontrolü: yasak dolgu/görüntü iddiası, bilgide olmayan iddia, evli ilanda 'arsa' satışı."""
+    kaynak = " ".join(str(v) for k, v in b.items() if k not in ("ilan_linki",) and v).lower()
+    hatalar = []
+    for s in plan.get("sahneler") or []:
+        soz = (s.get("soz") or "").lower()
+        for y in YASAK_SOZ:
+            if y in soz: hatalar.append(f"Sahne {s.get('no')}: \"{y}\" kullanılmış (yasak ifade).")
+        for iddia, kanit in IDDIA:
+            if re.search(iddia, soz) and not re.search(kanit, kaynak):
+                hatalar.append(f"Sahne {s.get('no')}: \"{re.search(iddia, soz).group(0)}\" bilgisi ilan bilgisinde/notlarda yok, uydurma; çıkar.")
+        if s.get("tip") != "kapanis" and len(soz.split()) > 14:
+            hatalar.append(f"Sahne {s.get('no')}: {len(soz.split())} kelime; en çok 12 kelimelik tek cümle olmalı.")
+        if b.get("alt_tur") and re.search(r"\b(bu|satılık) arsa\b", soz):
+            hatalar.append(f"Sahne {s.get('no')}: üzerinde ev var, satılan şey ev; 'arsa' diye satma.")
+    toplam = sum(len((x.get("soz") or "").split()) for x in plan.get("sahneler") or [] if x.get("tip") != "kapanis")
+    if toplam > 78: hatalar.append(f"Kapanış hariç toplam {toplam} kelime; 55–70 kelime olmalı.")
+    return hatalar
+
+
 def main():
     girdi, d = os.path.abspath(sys.argv[1]), sys.argv[2]
     os.makedirs(d, exist_ok=True); os.chdir(d)
     g = json.load(open(girdi))
     b = dict(g.get("bilgi") or {})
     is_id = g.get("is_id") or ("drone-" + str(g.get("id") or int(time.time())))
+    # MÜLK TÜRÜ (Coşkun Bey: "üzerinde ev varsa satılan ev demektir, arsa değil"): tür seçilmemiş ama başlık/notlar
+    # üzerinde ev olduğunu söylüyorsa müstakil ev sayılır (kapanış "EV", kapak ve söz evi anlatır). "Ev yapılabilir" arsa kalır.
+    # Panelde ev m² / oda yazıldıysa Yönetmen bunu somut bilgi olarak notlarda görsün
+    if b.get("alt_tur") and (b.get("ev_m2") or b.get("oda")):
+        ek = " ".join(x for x in [f"{int(b['ev_m2'])} m²" if b.get("ev_m2") else "", str(b.get("oda") or "")] if x)
+        tur = {"villa": "villa", "daire": "daire"}.get(b["alt_tur"], "müstakil ev")
+        b["notlar"] = f"Ev: {ek} {tur}. " + (b.get("notlar") or "")
+    if not b.get("alt_tur"):
+        metin = f"{b.get('baslik') or ''} {b.get('notlar') or ''}"
+        ev = re.search(r"(arsa\s+i[çc]inde|bah[çc]eli|m[üu]stakil|tek\s+katl[ıi]|dubleks|tripleks|k[öo]y)\s+(\S+\s+){0,2}ev\b|\bevi?\s+(ve|ile)\s+(arsa|bah[çc]e)|\bvilla\b", metin, re.I)
+        if ev and not re.search(r"ev\s+yap|ev\s+in[şs]a|yap[ıi]labilir", ev.group(0), re.I):
+            b["alt_tur"] = "villa" if re.search(r"villa", metin, re.I) else "mustakil_ev"
+            log("mülk türü: başlık/notlarda ev geçiyor ->", b["alt_tur"])
     # 1) video
     if not os.path.exists("kaynak.mp4"):
         log("video indiriliyor")
@@ -55,9 +96,14 @@ def main():
                  "video": {"sure": an["sure"], "hareket_ozeti": an.get("hareket_ozeti"), "hazir_kurgu": an.get("hazir_kurgu"),
                            "bolumler": an.get("bolumler") or []},
                  "kareler": kareler}
-        log("Drone Yönetmen isteği gönderiliyor")
-        req = urllib.request.Request(N8N + "video-drone-yonetmen-k8p3", data=json.dumps(istek).encode(), headers={"Content-Type": "application/json"})
-        y = json.load(urllib.request.urlopen(req, timeout=900))
+        for deneme in range(3):
+            log("Drone Yönetmen isteği gönderiliyor", f"(deneme {deneme + 1})")
+            req = urllib.request.Request(N8N + "video-drone-yonetmen-k8p3", data=json.dumps(istek).encode(), headers={"Content-Type": "application/json"})
+            y = json.load(urllib.request.urlopen(req, timeout=900))
+            hatalar = soz_hatalari(y["plan"], b)
+            if not hatalar: break
+            log("söz kontrolü hataları:", *hatalar)
+            istek["onceki_hatalar"] = hatalar  # Yönetmen bir sonraki denemede bunları düzeltir
         json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
     y = json.load(open("yanit.json")); plan = y["plan"]; n = len(plan["sahneler"])
     for s in plan["sahneler"]: log(s["no"], s["tip"], s.get("video_bolum"), s.get("kadraj"), s.get("hiz"), "|", s["soz"])
