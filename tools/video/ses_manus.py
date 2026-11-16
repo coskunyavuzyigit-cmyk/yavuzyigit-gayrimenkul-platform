@@ -95,15 +95,7 @@ def sesle(sahneler, klasor, baslik="video"):
     # Manus bazen cümlenin başını/sonunu kesiyor: her yeni ses Whisper ile dinlenir (ses_kontrol), eksik okunan
     # cümle arşive GİRMEZ ve yalnız o cümleler tekrar istenir (en çok 3 tur).
     for tur in range(1, 4):
-        try:
-            gelen = _manus_iste(eksik, f"{baslik} (tur {tur})")
-        except (Exception, SystemExit) as e:   # Manus kapalı/kredi bitti/500: ücretsiz Edge sesine geç
-            log("Manus çalışmadı (%s); %d cümle ücretsiz Edge sesiyle yapılıyor" % (e, len(eksik)))
-            import ses_edge
-            e_ses = ses_edge.sesle(eksik, klasor)
-            for m in eksik:
-                sonuc[m["no"]] = e_ses[m["no"]]
-            return sonuc
+        gelen = _manus_iste(eksik, f"{baslik} (tur {tur})")
         kalan = []
         for m in eksik:
             goreli = f"ses/{m['no']}.mp3"; yol = os.path.join(klasor, goreli)

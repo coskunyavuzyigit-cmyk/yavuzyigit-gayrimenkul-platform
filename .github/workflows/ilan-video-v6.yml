@@ -78,7 +78,7 @@ jobs:
           fi
           ffmpeg -version | head -1
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -q "transformers<5" faster-whisper opencv-python-headless pillow numpy edge-tts
+          pip install -q "transformers<5" faster-whisper opencv-python-headless pillow numpy
           cd tools/video/harita && npm install --no-audit --no-fund -q
           npx playwright install chromium >/dev/null || npx playwright install chromium
           # sistem kütüphaneleri runner'da hazır; eksikse apt ile dene (başarısız olsa da devam)
