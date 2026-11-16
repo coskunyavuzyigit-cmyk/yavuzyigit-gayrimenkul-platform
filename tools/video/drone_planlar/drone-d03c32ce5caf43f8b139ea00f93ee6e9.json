@@ -1,0 +1,186 @@
+{
+ "plan": {
+  "gorsel_hikaye": "Açılış geniş kare, harita ile parsel, gerçek görüntü, bilgi sahneleri ve fiyat.",
+  "hedef_sure_sn": 30,
+  "altyazi": true,
+  "kalite": {
+   "puan": 8,
+   "gerekce": "Önceki çalışmadan alınan kayıtlı plan."
+  },
+  "eksik_cekimler": [],
+  "uyarilar": [],
+  "aciklama": "Denize yürüme mesafesinde, proje ruhsatı hazır, mahalle içi imarlı arsa! Sakarya Kocaali Kadıköy 380 metrekare. Fiyat: 2.250.000 TL\n👇 Detaylar için yoruma ARSA yazın, size özel mesajla gönderelim!\nWhatsApp 📲 0532 627 61 94\nhttps://yavuzyigitgayrimenkul.com/ilanlar/kocaali-kadikoy-380-m-proje-ruhsatli-arsa-015",
+  "hashtagler": [
+   "#arsa",
+   "#kocaali",
+   "#sakarya",
+   "#yatırım",
+   "#projeruhsatlı",
+   "#satılıkarsa",
+   "#kadıköy",
+   "#denizeyakın",
+   "#satılık"
+  ],
+  "youtube_baslik": "Kocaali Kadıköy 380 m² Proje Ruhsatlı Arsa",
+  "sahneler": [
+   {
+    "no": 1,
+    "tip": "foto",
+    "perde": "merak",
+    "video_bolum": [
+     0,
+     4
+    ],
+    "hareket_turu": "donus",
+    "kadraj": "acilim",
+    "odak_x": 0.5,
+    "hiz": 0.8,
+    "gecis": "kesme",
+    "soz": "Proje ruhsatı hazır, mahalle içi imarlı arsa.",
+    "baslik": "Proje Ruhsatı Hazır",
+    "yer": "",
+    "m2": "380",
+    "not": "",
+    "deniz": "",
+    "merkez": "",
+    "fiyat": ""
+   },
+   {
+    "no": 2,
+    "tip": "harita",
+    "perde": "kesif",
+    "video_bolum": null,
+    "hareket_turu": "",
+    "kadraj": "tam",
+    "odak_x": 0.5,
+    "hiz": 1,
+    "gecis": "kesme",
+    "soz": "Haritada, Kocaali Kadıköy'de üç yüz seksen metrekare parsel.",
+    "baslik": "Parsel Sınırı",
+    "yer": "Kocaali / Kadıköy",
+    "m2": "380",
+    "not": "",
+    "deniz": "",
+    "merkez": "",
+    "fiyat": ""
+   },
+   {
+    "no": 3,
+    "tip": "foto",
+    "perde": "kesif",
+    "video_bolum": [
+     4.1,
+     8.8
+    ],
+    "hareket_turu": "donus",
+    "kadraj": "tam",
+    "odak_x": 0.5,
+    "hiz": 0.8,
+    "gecis": "kesme",
+    "soz": "Aynı arsa, gerçek görüntüsüyle ekranda.",
+    "baslik": "",
+    "yer": "",
+    "m2": "",
+    "not": "",
+    "deniz": "",
+    "merkez": "",
+    "fiyat": ""
+   },
+   {
+    "no": 4,
+    "tip": "bilgi",
+    "perde": "vaat",
+    "video_bolum": [
+     8.9,
+     12.9
+    ],
+    "hareket_turu": "donus",
+    "kadraj": "kirp",
+    "odak_x": 0.5,
+    "hiz": 0.8,
+    "gecis": "kesme",
+    "soz": "Denize yürüme mesafesinde, proje ruhsatı hazır.",
+    "baslik": "",
+    "yer": "",
+    "m2": "",
+    "not": "Proje ruhsatı hazır",
+    "deniz": "Yürüme mesafesi",
+    "merkez": "",
+    "fiyat": ""
+   },
+   {
+    "no": 5,
+    "tip": "bilgi",
+    "perde": "vaat",
+    "video_bolum": [
+     13,
+     16.5
+    ],
+    "hareket_turu": "donus",
+    "kadraj": "kirp",
+    "odak_x": 0.5,
+    "hiz": 0.8,
+    "gecis": "kesme",
+    "soz": "Mahalle içinde, imarlı arsa.",
+    "baslik": "",
+    "yer": "",
+    "m2": "",
+    "not": "Mahalle içi, imarlı",
+    "deniz": "",
+    "merkez": "",
+    "fiyat": ""
+   },
+   {
+    "no": 6,
+    "tip": "bilgi",
+    "perde": "vaat",
+    "video_bolum": [
+     16.6,
+     19.2
+    ],
+    "hareket_turu": "donus",
+    "kadraj": "kirp",
+    "odak_x": 0.5,
+    "hiz": 0.8,
+    "gecis": "kesme",
+    "soz": "Yol, elektrik ve su için bilgi alınız.",
+    "baslik": "",
+    "yer": "",
+    "m2": "",
+    "not": "Yol, elektrik, su: bilgi alınız",
+    "deniz": "",
+    "merkez": "",
+    "fiyat": ""
+   },
+   {
+    "no": 7,
+    "tip": "fiyat",
+    "perde": "odul",
+    "video_bolum": [
+     19.3,
+     22.8
+    ],
+    "hareket_turu": "donus",
+    "kadraj": "tam",
+    "odak_x": 0.5,
+    "hiz": 0.8,
+    "gecis": "kesme",
+    "soz": "Fiyatı iki milyon iki yüz elli bin lira.",
+    "baslik": "",
+    "yer": "",
+    "m2": "",
+    "not": "",
+    "deniz": "",
+    "merkez": "",
+    "fiyat": "2.250.000 TL"
+   },
+   {
+    "no": 8,
+    "tip": "kapanis",
+    "gecis": "yumusak",
+    "video_bolum": null,
+    "soz": "Detaylar için yoruma ARSA yazın ya da hemen arayın. Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi."
+   }
+  ]
+ }
+}
