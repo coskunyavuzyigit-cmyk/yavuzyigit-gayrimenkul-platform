@@ -20,7 +20,9 @@ log = lambda *a: print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 YASAK_SOZ = ["sınırları işaretli", "sınırlar önünüzde", "sınırları net", "sınırları önünüzde", "huzurlu yaşam", "ferah ortam",
              "özgür yaşam", "hayalinizdeki", "eşsiz", "kaçırılmayacak", "evli arsa", "bahçeli evli",
-             "muhteşem", "büyüleyici", "şahane", "rüya gibi", "değerli takipçiler", "emekliler için", "aileler için"]
+             "muhteşem", "büyüleyici", "şahane", "rüya gibi", "değerli takipçiler", "emekliler için", "aileler için",
+             # 17 Kas 2026: ekranı anlatan söz tamamen yasak (kural 10)
+             "önünüzde", "arkada", "ekranda", "haritada gördüğünüz", "farklı açıdan", "gerçek görüntüsüyle"]
 # söz -> bu bilgi yalnız bilgi alanlarında/notlarda geçiyorsa söylenebilir
 IDDIA = [(r"tapu", r"tapu"), (r"ruhsat|inşaat izni", r"ruhsat|inşaat izni|izin"), (r"\byol\b|yola|cephe|asfalt|ulaşım", r"\byol|cephe|asfalt|ulaşım"),
          (r"elektrik|\bsu\b|altyapı", r"elektrik|\bsu\b|altyapı"), (r"deniz", r"deniz"), (r"merkez", r"merkez")]

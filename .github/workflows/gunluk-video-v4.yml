@@ -3,15 +3,16 @@ name: gunluk-video-v4
 # Bu iş günde birkaç kez paketi kontrol eder; yeni paket varsa videoyu 1080x1920 üretip
 # Supabase "gunluk-video" deposuna (video.mp4 + meta.json) yükler. Paylaşımı n8n yapar.
 on:
-  schedule:
+  # 17 Kas 2026: zamanlama KAPATILDI (eski v4 hattı; üretim ilan-video-v6 ile yapılıyor). Elle başlatma duruyor.
+  # schedule:
     # Türkiye saati = UTC+3. Öğle videosu 12:30'da, akşam videosu 20:30'da paylaşılır.
     # GitHub zamanlayıcısı yoğun dakikalarda (:00/:20/:40) çalışmaları geciktirip atlayabiliyor
     # (11 Kas 2026 sabah penceresinin 6 denemesi hiç çalışmadı). Bu yüzden aynı pencerelerde
     # 20 dakikada bir, yoğun olmayan dakikalarda denenir. Yeni paket yoksa iş saniyeler içinde
     # biter; aynı paket iki kez işlenmez (meta.json is_id kontrolü + concurrency).
     # 14 Kas 2026: 10 dakikadan 20 dakikaya seyreltildi (aynı pencereler; asıl üretim n8n/elle başlatmayla da tetikleniyor).
-    - cron: "37,57 7,14 * * *"              # 10:37, 10:57 ve 17:37, 17:57
-    - cron: "17,37,57 8,9,10,15,16,17 * * *"  # 11:17–13:57 ve 18:17–20:57, 20 dakikada bir (paket 6 saat geçerli)
+    # - cron: "37,57 7,14 * * *"              # 10:37, 10:57 ve 17:37, 17:57
+    # - cron: "17,37,57 8,9,10,15,16,17 * * *"  # 11:17–13:57 ve 18:17–20:57, 20 dakikada bir (paket 6 saat geçerli)
   workflow_dispatch:
 permissions:
   contents: read

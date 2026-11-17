@@ -5,7 +5,7 @@ const sahneler = p.plan.sahneler;
 const metinler = sahneler.map(s => 'sahne-' + s.no + '.mp3:' + NL + '"' + s.soz + '"').join(NL + NL);
 const prompt = [
   'Sadece seslendirme hazırla. Video YAPMA, görsel üretme.', '',
-  'Aşağıdaki ' + sahneler.length + ' metni Türkçe, doğal bir kadın sesiyle ayrı ayrı seslendir. Profesyonel bir gayrimenkul tanıtım sunucusu gibi bilgilendirici, sakin, net ve güven veren bir tonla konuş; acele etme, bağırma, abartılı satış dili kullanma. Robot gibi ya da metin okur gibi olmasın, akıcı ve sıcak olsun. Bütün dosyalarda aynı ses ve aynı ton olsun.', '',
+  'Aşağıdaki ' + sahneler.length + ' metni Türkçe, doğal bir kadın sesiyle ayrı ayrı seslendir. Profesyonel bir gayrimenkul tanıtım sunucusu gibi bilgilendirici, sıcak, canlı, net ve güven veren bir tonla konuş; acele etme, bağırma, abartılı satış dili kullanma. Robot gibi ya da metin okur gibi olmasın, akıcı ve sıcak olsun. Bütün dosyalarda aynı ses ve aynı ton olsun.', '',
   'KURALLAR:',
   '- ÇOK ÖNEMLİ: Her metnin TAMAMINI baştan sona eksiksiz oku. Hiçbir cümleyi, kelimeyi ya da sayıyı atlama, kısaltma, kesme. Ses dosyası metnin son kelimesiyle bitmeli.',
   '- Normal konuşma hızında oku (hızlandırma yapma). Sayıları açıkça ve tane tane söyle.',
