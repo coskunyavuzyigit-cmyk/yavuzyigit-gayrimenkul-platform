@@ -1,0 +1,4 @@
+{
+  "aciklama": "Video müzik kütüphanesi. Her parça: dosya (bu klasörde), stil (luks / sakin / enerjik / ilham), kaynak ve lisans. Eklemeden önce: python tools/video/muzik.py analiz",
+  "parcalar": []
+}

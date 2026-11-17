@@ -246,37 +246,13 @@ def panorama_kamera(im, t, sure_, yon):
     x0 = (pw - gw) * (bas + (son - bas) * p); y0 = (ph - gh) / 2
     return im.resize((W, H), Image.BILINEAR, box=(x0, y0, x0 + gw, y0 + gh))
 
-def vurus_zamanlari(yol, sure):
-    """Müzikteki vuruş zamanları (sn): spektral akı başlangıç zarfı + otokorelasyonla tempo + en güçlü faz.
-    (librosa gerektirmez; numpy + ffmpeg)."""
-    sr, hop, n = 22050, 512, 2048
-    ham = subprocess.run(["ffmpeg", "-v", "error", "-stream_loop", "-1", "-i", yol, "-t", f"{sure:.1f}", "-ac", "1", "-ar", str(sr),
-                          "-f", "f32le", "-"], capture_output=True, check=True).stdout
-    x = np.frombuffer(ham, np.float32)
-    if len(x) < sr * 4: return []
-    kare = np.lib.stride_tricks.sliding_window_view(x, n)[::hop] * np.hanning(n)
-    spek = np.log1p(np.abs(np.fft.rfft(kare, axis=1)))
-    aki = np.maximum(0, np.diff(spek, axis=0)).sum(1)
-    aki = (aki - aki.mean()) / (aki.std() + 1e-9)
-    fps = sr / hop
-    ac = np.correlate(aki, aki, "full")[len(aki) - 1:]
-    lo, hi = int(fps * 60 / 160), int(fps * 60 / 70)            # 70–160 BPM
-    d0 = lo + int(np.argmax(ac[lo:hi]))
-    en, en_p, en_f = -1e9, float(d0), 0.0
-    for p_ in np.arange(d0 - 1.0, d0 + 1.0, 0.02):            # kesirli dönem: uzun videoda vuruş ızgarası kaymasın
-        k_ = np.arange(int(len(aki) / p_))
-        for f_ in np.arange(0, p_, 0.5):
-            idx = np.round(f_ + k_ * p_).astype(int); idx = idx[idx < len(aki)]
-            t_ = aki[idx].sum()
-            if t_ > en: en, en_p, en_f = t_, p_, f_
-    gecikme = n / 2 / sr                                         # pencere merkezi düzeltmesi
-    return [float(max(0.0, (en_f + k * en_p + 1) / fps - gecikme)) for k in range(int((len(aki) - en_f) / en_p) + 1)]
+from muzik import vurus_zamanlari  # vuruş bulma muzik.py'ye taşındı (eski çağrılar için)
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--is", dest="is_", required=True); ap.add_argument("--cikis", required=True)
-    ap.add_argument("--muzik", default=os.path.join(BURADA, "muzik.mp3"))
+    ap.add_argument("--muzik", default=None, help="boşsa muzik/katalog.json içinden ilana uygun parça seçilir")
     ap.add_argument("--hizli", action="store_true")
     ap.add_argument("--markasiz", action="store_true", help="logo ve telefon kutusu olmadan (telefon/logo kabul etmeyen ilan siteleri için)")
     ap.add_argument("--yatay", action="store_true", help="ek olarak 16:9 yatay sürüm de üret (<cikis>-yatay.mp4)")
@@ -351,25 +327,38 @@ def main():
     for i, s in enumerate(sahneler):
         baslar.append(t); t += s["_sure"] - (GECIS if i < len(sahneler) - 1 else 0)
     toplam = t
-    # MÜZİK RİTMİNE KESME (Reel-E: geçişler müzik vuruşuna denk gelir): her sahne geçişi bir sonraki vuruşa
-    # kaydırılır. Yalnız UZATILIR (konuşma asla kesilmez), en çok 0,45 sn; toplam süre birkaç saniyeden fazla artmaz.
-    if a.muzik and os.path.exists(a.muzik) and not os.environ.get("RITIM_KAPALI"):
+    # MÜZİK RİTMİNE KESME (Reel-E): müzik kataloğundan ilana uygun parça seçilir (tools/video/muzik.py),
+    # müzik kapak -> ilk sahne geçişi bir vuruşa düşecek yerden başlar, her geçişin görünen kesme anı
+    # (çapraz geçişin ortası) vuruşa ya da yarım vuruşa kaydırılır. Sahneler yalnız UZATILIR (konuşma kesilmez).
+    import muzik as mz
+    muzik_bas, ritim_rapor = 0.0, {"durum": "muzik_yok"}
+    if not a.muzik:
+        secilen = mz.sec(ilan, (job.get("plan") or {}).get("stil") or job.get("stil"), job.get("ilan_id") or ilan.get("id"))
+        a.muzik = secilen["yol"] if secilen else None
+        if secilen: print(f"müzik: {secilen['dosya']} (stil {secilen.get('stil')})")
+    if not a.muzik or not os.path.exists(a.muzik):
+        print("UYARI: müzik bulunamadı (tools/video/muzik/katalog.json boş) -> video müziksiz olur")
+        if os.environ.get("MUZIK_ZORUNLU"):
+            print("MUZIK_ZORUNLU açık, video üretilmedi"); sys.exit(4)
+        a.muzik = None
+    elif not os.environ.get("RITIM_KAPALI"):
         try:
-            vuruslar = vurus_zamanlari(a.muzik, toplam + 8)
-            if len(vuruslar) > 8:
-                kayma = []
-                for i in range(1, len(sahneler)):
-                    b = KAPAK_SN + sum(x["_sure"] - GECIS for x in sahneler[:i])
-                    sonraki = next((v for v in vuruslar if v >= b - 0.02), None)
-                    if sonraki is not None and sonraki - b <= 0.45:
-                        sahneler[i - 1]["_sure"] += max(0.0, sonraki - b); kayma.append(round(sonraki - b, 2))
-                baslar, t = [], KAPAK_SN
-                for i, s in enumerate(sahneler):
-                    baslar.append(t); t += s["_sure"] - (GECIS if i < len(sahneler) - 1 else 0)
-                toplam = t
-                print(f"ritim: {len(vuruslar)} vuruş, geçiş kaydırmaları {kayma} sn")
+            ana = mz.vurus_analizi(a.muzik, toplam + 20)
+            muzik_bas = mz.baslangic_bul(ana["vuruslar"], KAPAK_SN)
+            vuruslar = [v - muzik_bas for v in ana["vuruslar"] if v - muzik_bas >= 0]
+            yeni, ritim_rapor = mz.ritme_hizala([x["_sure"] for x in sahneler], vuruslar, KAPAK_SN, GECIS)
+            ritim_rapor.update({"muzik": os.path.basename(a.muzik), "bpm": ana["bpm"], "netlik": ana["netlik"],
+                                "muzik_baslangic_sn": muzik_bas})
+            for x, d in zip(sahneler, yeni): x["_sure"] = d
+            baslar, t = [], KAPAK_SN
+            for i, s in enumerate(sahneler):
+                baslar.append(t); t += s["_sure"] - (GECIS if i < len(sahneler) - 1 else 0)
+            toplam = t
+            print(f"ritim: {ana['bpm']} BPM, {ritim_rapor.get('vurusta')}/{ritim_rapor.get('toplam_gecis')} geçiş vuruşta, "
+                  f"+{ritim_rapor.get('eklenen_sn')} sn, müzik {muzik_bas} sn'den başlıyor")
         except Exception as e:
-            print("ritim eşleme atlandı:", e)
+            print("ritim eşleme atlandı:", e); ritim_rapor = {"durum": "hata", "hata": str(e)}
+    json.dump(ritim_rapor, open(os.path.splitext(a.cikis)[0] + "-ritim.json", "w"), ensure_ascii=False, indent=1)
 
     # --- 2) fotoğraflar: indir + plan işlemleri ---
     onb = {}; islenmis_yol = {}
@@ -627,7 +616,7 @@ def main():
     filtre.append("".join(f"[a{i}]" for i in range(len(sahneler))) + f"amix=inputs={len(sahneler)}:normalize=0,apad,atrim=0:{toplam:.2f}[ses]")
     son = "[ses]"
     if a.muzik and os.path.exists(a.muzik):
-        mi = len(sahneler); girdi += ["-stream_loop", "-1", "-i", a.muzik]
+        mi = len(sahneler); girdi += ["-stream_loop", "-1", "-ss", f"{muzik_bas:.3f}", "-i", a.muzik]
         filtre.append(f"[{mi}:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.16,atrim=0:{toplam:.2f},afade=t=out:st={max(0, toplam - 1.5):.2f}:d=1.5[m]")
         filtre.append("[ses]asplit=2[sx][sk];[m][sk]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[md];[sx][md]amix=inputs=2:normalize=0[son]")
         son = "[son]"
