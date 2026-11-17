@@ -346,7 +346,8 @@ def main():
             ana = mz.vurus_analizi(a.muzik, toplam + 20)
             muzik_bas = mz.baslangic_bul(ana["vuruslar"], KAPAK_SN)
             vuruslar = [v - muzik_bas for v in ana["vuruslar"] if v - muzik_bas >= 0]
-            yeni, ritim_rapor = mz.ritme_hizala([x["_sure"] for x in sahneler], vuruslar, KAPAK_SN, GECIS)
+            pay = max(0.0, 40.0 - toplam)   # kural 2: ritim uzatması videoyu 40 saniyenin üstüne taşıyamaz
+            yeni, ritim_rapor = mz.ritme_hizala([x["_sure"] for x in sahneler], vuruslar, KAPAK_SN, GECIS, toplam_sinir=min(mz.TOPLAM_SINIR, pay))
             ritim_rapor.update({"muzik": os.path.basename(a.muzik), "bpm": ana["bpm"], "netlik": ana["netlik"],
                                 "muzik_baslangic_sn": muzik_bas})
             for x, d in zip(sahneler, yeni): x["_sure"] = d

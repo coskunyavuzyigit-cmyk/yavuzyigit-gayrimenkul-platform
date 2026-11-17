@@ -9,6 +9,9 @@ Kullanım:  python on_kontrol.py ilan.json [yanit.json] [zeka.json]
 import json, re, sys
 
 B = ["", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz"]
+# Kurallar tablosuyla aynı sınırlar (n8n Kural Bekçisi de aynısını uygular)
+YASAK_EKRAN = ["önünüzde", "arkada", "ekranda", "haritada gördüğünüz", "farklı açıdan", "gerçek görüntüsüyle"]
+KELIME_UST, SAHNE_KELIME, MAKS_SN, HIZ, KAPAK_SN, KAPANIS_SN = 60, 12, 40, 1.9, 0.8, 8
 O = ["", "on", "yirmi", "otuz", "kırk", "elli", "altmış", "yetmiş", "seksen", "doksan"]
 
 
@@ -103,6 +106,20 @@ def plan_denetle(ilan, plan, zeka=None):
         YATAK = {"yatak odası", "çocuk odası", "oda", "genç odası", "misafir odası"}; SALON = {"salon", "oturma odası", "yemek odası", "salon mutfak"}
         if konut and zo and so and zo != so and not any(zo in g and so in g for g in (DIS, YATAK, SALON)) and zo not in ("plan", "afiş", "render", "boş oda"):
             hata.append(f"Sahne {s.get('no')}: etiket '{s.get('oda')}' ama fotoğraf {s.get('foto_no')} '{zo}' görünüyor.")
+    # 17 Kas 2026 kurallar tablosu (n8n yonetmen_kurallari): yasak ifade, ilk kelime, kelime bütçesi, sahne sınırı, fiyat yeri
+    ilk = [s for s in sah if str(s.get("soz") or "").strip()]
+    for y in YASAK_EKRAN:
+        for s in sah:
+            if y in sade(s.get("soz")): hata.append(f"Sahne {s.get('no')}: ekranı anlatan söz \"{y}\" kullanılmış (kural 10).")
+    if ilk and sade(ilk[0].get("soz")).split()[:1] == ["dikkat"]: hata.append("İlk kelime 'Dikkat' olamaz (kural 8).")
+    if ilk and re.search(r"\blira\b|\btl\b", sade(ilk[0].get("soz"))): hata.append("Fiyat ilk sahnede söyleniyor; fiyat sona doğru gelmeli (kural 7/29).")
+    kel = len(soz.split())
+    if kel > KELIME_UST: hata.append(f"Toplam {kel} kelime; kapanış hariç en çok {KELIME_UST} (kural 3).")
+    for s in sah:
+        n = len(str(s.get("soz") or "").split())
+        if n > SAHNE_KELIME: hata.append(f"Sahne {s.get('no')}: {n} kelime; en çok {SAHNE_KELIME} (kural 3).")
+    tahmin = KAPAK_SN + kel / HIZ + KAPANIS_SN
+    if tahmin > MAKS_SN: hata.append(f"Tahmini süre {tahmin:.0f} sn; 40 saniye aşılamaz (kural 2).")
     return hata
 
 

@@ -27,3 +27,21 @@ dikey çizgi + ton düzeltmesi, derinlikli kamera (Depth Anything V2 Small), kon
 Arsa: panel listings.arsa (jsonb: tapu_turu, imar, ruhsat, yol, elektrik, su, egim, cephe_m, ev_durumu, ev_m2, ev_bedeli_tl, teslim_ay)
 alanını zorunlu ister; İlan Bilgisi sorgusu bunu da çeker. Yönetmen bu alanı en güvenilir kaynak sayar; tapu türü girildiyse
 kat irtifakı tahmini (ilan m² < TKGM ana parsel m²) yerine panelin seçimi kullanılır.
+
+## Kural katmanı (17 Kasım 2026, yayındaki sürüm 4b67cb31; geri dönüş c68de997)
+Kurallar artık koda değil n8n veri tablosuna yazılır: **yonetmen_kurallari** (36 kural; sütunlar kural_no, konu, kural,
+kimin_icin, oncelik, aktif, kaynak, tarih). Kural değiştirmek = yeni satır eklemek; aynı kural_no'nun en yeni tarihlisi geçerli.
+
+Yeni düğümler (dosyalar bu klasörde):
+- **Kuralları Oku / Kuralları Topla** (Yönetmen, Drone, Kontrol yolları) → `kurallari_topla.js`: tablodan aktif ve en yeni kuralları seçer.
+- **Kural Katmanı** (Yönetmen, Editör, Kısaltma, Kontrol, Drone Yönetmen, Drone Editör) → `kural_katmani.js` (`__ROL__` yerine rol):
+  her yapay zekâ çağrısından hemen önce eski istemdeki çelişen satırları ayıklar (36–42 kelime, "söz = görüntü", "önünüzde")
+  ve role ait kuralları "MARKA SAHİBİNİN GÜNCEL KURALLARI" başlığıyla ekler.
+- **Kural Bekçisi** (Planı Çöz ve Kısaltmayı Uygula'dan sonra) → `kural_bekcisi.js`: bütçe 60 kelime, sahne ≤12, süre ≤40 sn,
+  ekranı anlatan söz, "Dikkat" ile başlama, ilk sahnede fiyat; sorun varsa Kısaltma turu bunları düzeltir.
+- Ses talimatlarında ton: "sıcak, canlı, abartısız".
+- `ops_A/B/C.json`: n8n'e uygulanan işlem paketleri (kayıt amaçlı).
+
+Aynı sınırlar yazılımda da var: `on_kontrol.py` plan_denetle (render'dan önce), `drone_is_hazirla.py` YASAK_SOZ,
+`sablon_v6.py` ritim uzatması 40 sn'yi aşamaz, `video_kontrol.py` donma + ses seviyesi (LUFS) + sessizlik ölçümü.
+Eski kelime bütçesi satırı (42 + …) geçersizdir.

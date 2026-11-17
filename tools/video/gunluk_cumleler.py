@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# KULLANILMIYOR (17 Kas 2026): eski hat. Güncel üretim sablon_v6.py + ilan-video-v6. Silinmedi, yalnız işaretlendi.
 """Günlük ilan videosunun (n8n "İlan Seç ve Talimat Hazırla") üreteceği seslendirme cümlelerini önceden çıkarır.
 
 Cümleler ilan verisinden kalıpla üretildiği için hangi ilana hangi cümlenin geleceği bellidir.

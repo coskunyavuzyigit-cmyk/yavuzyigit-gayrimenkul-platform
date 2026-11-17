@@ -39,6 +39,39 @@ def renk_olcumu(video, toplam, tmp):
     return sorun
 
 
+def donma_ve_ses_olcumu(video, toplam):
+    """ÖLÇEREK donma ve ses kontrolü (17 Kas 2026): ffmpeg freezedetect, loudnorm ölçümü, silencedetect.
+    Donma: görüntü 2 sn'den uzun hiç kımıldamıyorsa (fotoğraflar hep hareketli olmalı). Ses: Reels için
+    hedef yaklaşık -14 LUFS; -20'den kısık ya da -9'dan yüksekse, tepe -1 dBTP'yi aşıyorsa, ortada 1,5 sn'den uzun sessizlik varsa."""
+    import re
+    sorun = []
+    r = subprocess.run(["ffmpeg", "-v", "info", "-i", video, "-vf", "freezedetect=n=0.002:d=2", "-map", "0:v:0", "-f", "null", "-"],
+                       capture_output=True, text=True).stderr
+    baslar_, sureler_ = re.findall(r"freeze_start: ([\d.]+)", r), re.findall(r"freeze_duration: ([\d.]+)", r)
+    for i, bas in enumerate(baslar_):   # sona kadar süren donmanın süresi yazılmaz
+        bas = float(bas); sure_ = float(sureler_[i]) if i < len(sureler_) else toplam - bas
+        if bas < toplam - 8.5:   # kapanış kartı sabit olabilir
+            sorun.append({"onem": "yuksek", "tur": "donma", "sn": round(bas, 1), "sahne": "-", "aciklama": f"Görüntü {sure_:.1f} sn donuk", "cozum": "o sahneye hareket ver"})
+    r = subprocess.run(["ffmpeg", "-v", "info", "-i", video, "-map", "0:a:0?", "-af", "loudnorm=print_format=json", "-f", "null", "-"],
+                       capture_output=True, text=True).stderr
+    m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", r)
+    if not m:
+        sorun.append({"onem": "yuksek", "tur": "ses", "sn": "-", "sahne": "-", "aciklama": "Videoda ses yok", "cozum": "ses birleştirmesini kontrol et"})
+        print("ses ölçümü: ses yok"); return sorun
+    j = json.loads(m.group(0)); lufs, tepe = float(j["input_i"]), float(j["input_tp"])
+    if lufs < -20 or lufs > -9:
+        sorun.append({"onem": "orta", "tur": "ses", "sn": "-", "sahne": "-", "aciklama": f"Ses seviyesi {lufs:.1f} LUFS (hedef yaklaşık -14)", "cozum": "loudnorm ile -14 LUFS'a getir"})
+    if tepe > -1.0:
+        sorun.append({"onem": "orta", "tur": "ses", "sn": "-", "sahne": "-", "aciklama": f"Ses tepesi {tepe:.1f} dBTP (en çok -1)", "cozum": "sınırlayıcı (limiter) uygula"})
+    r = subprocess.run(["ffmpeg", "-v", "info", "-i", video, "-map", "0:a:0", "-af", "silencedetect=noise=-45dB:d=1.5", "-f", "null", "-"],
+                       capture_output=True, text=True).stderr
+    for bas in re.findall(r"silence_start: ([\d.]+)", r):
+        if 1.0 < float(bas) < toplam - 2:
+            sorun.append({"onem": "orta", "tur": "ses", "sn": round(float(bas), 1), "sahne": "-", "aciklama": "1,5 sn'den uzun sessizlik", "cozum": "müzik/ses boşluğunu kontrol et"})
+    print(f"ses ölçümü: {lufs:.1f} LUFS, tepe {tepe:.1f} dBTP; donma/sessizlik sorunu {len(sorun)}")
+    return sorun
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("video"); ap.add_argument("is_"); ap.add_argument("--ses", default="")
     a = ap.parse_args()
@@ -57,14 +90,17 @@ def main():
     govde = json.dumps({"ilan_id": job.get("ilan_id"), "sure_sn": round(toplam, 1), "hedef_sure_sn": job.get("hedef_sure_sn", 30), "senaryo": senaryo,
                         "duyulan": [{"no": d.get("no"), "metin": d.get("duyulan")} for d in duyulan], "kareler": kareler}).encode()
     istek = urllib.request.Request(ADRES, data=govde, headers={"Content-Type": "application/json"}, method="POST")
-    olcum = renk_olcumu(a.video, toplam, tmp)
+    olcum = renk_olcumu(a.video, toplam, tmp) + donma_ve_ses_olcumu(a.video, toplam)
     try:
         sonuc = json.load(urllib.request.urlopen(istek, timeout=240))
     except Exception as e:
         sonuc = {"yayina_uygun": True, "ozet": f"yapay zekâ kontrolüne ulaşılamadı: {e}", "sorunlar": []}
     if olcum:
-        open(os.path.join(os.path.dirname(os.path.abspath(a.video)), "renk_red"), "w").write(json.dumps(olcum, ensure_ascii=False))
-        sonuc["sorunlar"] = olcum + list(sonuc.get("sorunlar") or []); sonuc["yayina_uygun"] = False
+        sonuc["sorunlar"] = olcum + list(sonuc.get("sorunlar") or [])
+        yuksek = [x for x in olcum if x.get("onem") == "yuksek"]
+        if yuksek:   # yalnız yüksek önemli ölçüm sorunu yayını durdurur (orta: uyarı olarak raporda kalır)
+            open(os.path.join(os.path.dirname(os.path.abspath(a.video)), "renk_red"), "w").write(json.dumps(yuksek, ensure_ascii=False))
+            sonuc["yayina_uygun"] = False
     json.dump(sonuc, open(os.path.splitext(a.video)[0] + "-kontrol.json", "w"), ensure_ascii=False, indent=1)
     print(f"YAYINA UYGUN: {sonuc.get('yayina_uygun')}  PUAN: {sonuc.get('puan')}  — {sonuc.get('ozet', '')}")
     for s in sonuc.get("sorunlar", []):

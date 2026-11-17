@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# KULLANILMIYOR (17 Kas 2026): eski hat. Güncel üretim sablon_v6.py + ilan-video-v6. Silinmedi, yalnız işaretlendi.
 """İlan bilgilerinden seslendirmeli dikey (1080x1920) video + paylaşım yazısı üretir.
 
 Kullanım: make_video.py --id <ilan_id> --voice tr-TR-AhmetNeural --out out/
