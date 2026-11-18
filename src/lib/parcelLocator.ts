@@ -54,7 +54,6 @@ export async function lookupParcelCoordinates(
   district: string,
   ada: string,
   parsel: string,
-  areaM2?: number,
 ): Promise<ParcelLookupResult> {
   const districtTrimmed = district.trim();
   const adaTrimmed = ada.trim();

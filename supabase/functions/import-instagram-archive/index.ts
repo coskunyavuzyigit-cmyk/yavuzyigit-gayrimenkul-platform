@@ -438,12 +438,6 @@ function extractFactsFromText(text: string, fallbackTitle: string): ExtractedFac
   };
 }
 
-// Geri uyumluluk için esken adı koru (artık downloadDriveFolderGrouped kullanılıyor)
-async function downloadDriveFolder(accessToken: string, folderId: string): Promise<ZipFile[]> {
-  const result = await downloadDriveFolderGrouped(accessToken, folderId);
-  return result.allFiles;
-}
-
 // ---------------------------------------------------------------------------
 // ZIP işleme — basit bir PKZIP (stored + deflate) okuyucu.
 // ---------------------------------------------------------------------------
@@ -499,10 +493,13 @@ function findEocd(bytes: Uint8Array, view: DataView): number {
 }
 
 // Minimal DEFLATE çözücü — Deno, DecompressionStream sunar.
-async function inflateStored(comp: Uint8Array, _expected: number): Promise<Uint8Array> {
+async function inflateStored(comp: Uint8Array, expected: number): Promise<Uint8Array> {
   const ds = new DecompressionStream("deflate-raw");
   const stream = new Blob([comp]).stream().pipeThrough(ds);
   const buf = await new Response(stream).arrayBuffer();
+  if (buf.byteLength !== expected) {
+    throw new Error("ZIP içindeki açılmış dosya boyutu eşleşmiyor.");
+  }
   return new Uint8Array(buf);
 }
 
@@ -1012,7 +1009,7 @@ function walkPosts(node: unknown, out: IgPost[], sourceName: string, depth = 0) 
   const obj = node as Record<string, unknown>;
 
   // Yaygın Instagram arşiv kalıplarını yakala
-  const caption = pickString(obj["caption"]) ?? pickString((obj as any)["text"]);
+  const caption = pickString(obj["caption"]) ?? pickString(obj["text"]);
   const pk = pickString(obj["pk"]) ?? pickString(obj["id"]);
   const timestamp = pickString(obj["timestamp"]) ?? pickString(obj["taken_at_timestamp"]);
 
@@ -1024,8 +1021,9 @@ function walkPosts(node: unknown, out: IgPost[], sourceName: string, depth = 0) 
   if (Array.isArray(obj["media"])) {
     for (const m of obj["media"] as unknown[]) {
       if (m && typeof m === "object") {
-        collectMedia((m as any)["uri"], mediaUrls);
-        collectMedia((m as any)["path"], mediaUrls);
+        const mediaItem = m as Record<string, unknown>;
+        collectMedia(mediaItem["uri"], mediaUrls);
+        collectMedia(mediaItem["path"], mediaUrls);
       }
     }
   }
@@ -1203,14 +1201,22 @@ async function pollManusTask(apiKey: string, taskId: string): Promise<string | n
   return null;
 }
 
-function extractAgentOutput(data: any): string | null {
-  const messages: any[] = data?.data?.messages ?? data?.messages ?? [];
+function extractAgentOutput(data: unknown): string | null {
+  if (!data || typeof data !== "object") return null;
+  const root = data as Record<string, unknown>;
+  const nested = root.data && typeof root.data === "object"
+    ? root.data as Record<string, unknown>
+    : undefined;
+  const rawMessages = nested?.messages ?? root.messages;
+  const messages = Array.isArray(rawMessages) ? rawMessages : [];
   for (let i = messages.length - 1; i >= 0; i--) {
-    const m = messages[i];
-    const content = m.content ?? m.text ?? m.message ?? m.output;
+    const message = messages[i];
+    if (!message || typeof message !== "object") continue;
+    const record = message as Record<string, unknown>;
+    const content = record.content ?? record.text ?? record.message ?? record.output;
     if (typeof content === "string" && content.trim()) return content.trim();
   }
-  const direct = data?.data?.result ?? data?.result ?? data?.data?.output ?? data?.output;
+  const direct = nested?.result ?? root.result ?? nested?.output ?? root.output;
   return typeof direct === "string" && direct.trim() ? direct.trim() : null;
 }
 

@@ -233,7 +233,7 @@ function escXml(s: string): string {
 // Builds a 1200x630 SVG preview image with the listing cover photo,
 // price, title, and badges. The cover image is embedded via <image> tag
 // (fetchers must be able to load the image URL).
-function buildOgImageSvg(l: Listing, baseUrl: string): string {
+function buildOgImageSvg(l: Listing): string {
   const title = buildOgTitle(l);
   const desc = buildOgDescription(l);
   const badges = buildBadges(l);
@@ -456,7 +456,7 @@ Deno.serve(async (req: Request) => {
     const listingUrl = `${siteUrl}#/ilan/${listing.id}`;
 
     if (wantsImage) {
-      const svg = buildOgImageSvg(listing, siteUrl);
+      const svg = buildOgImageSvg(listing);
       // Rasterize SVG → PNG. Social platforms (WhatsApp, Facebook, Telegram,
       // Twitter) do NOT render SVG og:images — they require PNG or JPG.
       // resvg-wasm is a pure-WASM SVG renderer that works in the Deno runtime.
