@@ -1632,7 +1632,6 @@ function EditingDrawer({ value, onChange, onClose, onSave, saving, isEdit, listi
         value.district,
         value.ada ?? '',
         value.parsel ?? '',
-        value.area_m2,
       );
       onChange({
         ...value,

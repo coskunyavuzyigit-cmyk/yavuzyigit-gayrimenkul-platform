@@ -173,26 +173,40 @@ function sleep(ms: number): Promise<void> {
 }
 
 // Manus yanıtı farklı şekillerde gelir; en bilgilendirici metin parçasını seçer.
-function extractAgentOutput(data: any): string | null {
-  const messages: any[] = data?.data?.messages ?? data?.messages ?? [];
-  // En son agent / assistant tipi mesajın içeriğini birleştir
-  const agentMsgs = messages.filter(
-    (m) => m.role === "agent" || m.role === "assistant" || m.type === "agent" || m.type === "message",
-  );
-  for (let i = agentMsgs.length - 1; i >= 0; i--) {
-    const m = agentMsgs[i];
-    const content = m.content ?? m.text ?? m.message ?? m.output;
+function extractAgentOutput(data: unknown): string | null {
+  if (!data || typeof data !== "object") return null;
+  const root = data as Record<string, unknown>;
+  const nested = root.data && typeof root.data === "object"
+    ? root.data as Record<string, unknown>
+    : undefined;
+  const rawMessages = nested?.messages ?? root.messages;
+  const messages = Array.isArray(rawMessages) ? rawMessages : [];
+  const agentMessages = messages.filter((message) => {
+    if (!message || typeof message !== "object") return false;
+    const record = message as Record<string, unknown>;
+    return record.role === "agent" || record.role === "assistant" || record.type === "agent" || record.type === "message";
+  });
+
+  for (let i = agentMessages.length - 1; i >= 0; i--) {
+    const message = agentMessages[i] as Record<string, unknown>;
+    const content = message.content ?? message.text ?? message.message ?? message.output;
     if (typeof content === "string" && content.trim()) return content.trim();
     if (Array.isArray(content)) {
       const joined = content
-        .map((c: any) => (typeof c === "string" ? c : c?.text ?? c?.content ?? ""))
+        .map((part) => {
+          if (typeof part === "string") return part;
+          if (!part || typeof part !== "object") return "";
+          const record = part as Record<string, unknown>;
+          const text = record.text ?? record.content;
+          return typeof text === "string" ? text : "";
+        })
         .filter(Boolean)
         .join("\n");
       if (joined.trim()) return joined.trim();
     }
   }
-  // Bazı yanıtlarda doğrudan result alanı olabilir
-  const direct = data?.data?.result ?? data?.result ?? data?.data?.output ?? data?.output;
+
+  const direct = nested?.result ?? root.result ?? nested?.output ?? root.output;
   if (typeof direct === "string" && direct.trim()) return direct.trim();
   return null;
 }
