@@ -1,0 +1,47 @@
+name: ses-ornekleri
+# Ücretsiz Türkçe seslerden örnek üretir (Edge: Emel, Ahmet; Piper: dfki, fahrettin, fettah) ve
+# tools/video/ses_ornekleri/ altına mp3 olarak geri yazar. Yalnız ses seçimi için; video hattına dokunmaz.
+on:
+  push:
+    branches: [ccr-228ec919-fg0xeg]
+    paths: ["tools/video/ses_ornekleri/metin.txt", ".github/workflows/ses-ornekleri.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Araçlar
+        run: |
+          pip install -q edge-tts piper-tts
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+      - name: Edge sesleri
+        run: |
+          cd tools/video/ses_ornekleri
+          T="$(cat metin.txt)"
+          edge-tts --voice tr-TR-EmelNeural  --text "$T" --write-media 1-edge-emel.mp3
+          edge-tts --voice tr-TR-EmelNeural  --rate=+8% --pitch=+2Hz --text "$T" --write-media 2-edge-emel-canli.mp3
+          edge-tts --voice tr-TR-AhmetNeural --text "$T" --write-media 3-edge-ahmet.mp3
+          edge-tts --voice tr-TR-AhmetNeural --rate=+8% --text "$T" --write-media 4-edge-ahmet-canli.mp3
+      - name: Piper sesleri
+        run: |
+          cd tools/video/ses_ornekleri
+          B=https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR
+          n=5
+          for v in dfki fahrettin fettah; do
+            curl -sSL --fail -o $v.onnx "$B/$v/medium/tr_TR-$v-medium.onnx"
+            curl -sSL --fail -o $v.onnx.json "$B/$v/medium/tr_TR-$v-medium.onnx.json"
+            piper -m $v.onnx -f $v.wav < metin.txt
+            ffmpeg -loglevel error -y -i $v.wav -b:a 96k $n-piper-$v.mp3
+            rm -f $v.onnx $v.onnx.json $v.wav; n=$((n+1))
+          done
+          ls -la *.mp3
+      - name: Geri yaz
+        run: |
+          git config user.name "ses-ornekleri"; git config user.email "actions@users.noreply.github.com"
+          git add tools/video/ses_ornekleri/*.mp3
+          git commit -m "Ses örnekleri (Edge + Piper)" && git push || echo "değişiklik yok"
