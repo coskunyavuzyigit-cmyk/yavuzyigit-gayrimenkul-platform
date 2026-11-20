@@ -114,7 +114,7 @@ jobs:
               set -- $P; ok=0
               for d in 1 2 3 4 5; do
                 if curl -sS --fail -o /tmp/yanit.txt -X POST -H "Authorization: Bearer $JETON" --data-binary "@$2" \
-                     "https://jtguowhsagoihxdqqshf.supabase.co/functions/v1/gunluk-yukle?dosya=$1&is=$IS_ID"; then ok=1; break; fi
+                     "https://yavuzyigitgayrimenkul.com/api/public/gunluk-yukle?dosya=$1&is=$IS_ID"; then ok=1; break; fi
                 sleep $((d * 20))
               done
               [ $ok = 1 ] && echo " $IS_ID $1 yüklendi" || { echo " $IS_ID $1 yüklenemedi"; HATA=1; }

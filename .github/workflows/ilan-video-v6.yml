@@ -47,7 +47,7 @@ jobs:
       - name: Zaten arşivde mi?
         id: var
         run: |
-          K=$(curl -s -o /dev/null -w "%{http_code}" -I "https://jtguowhsagoihxdqqshf.supabase.co/storage/v1/object/public/gunluk-video/arsiv/${{ matrix.is }}.mp4")
+          K=$(curl -s -o /dev/null -w "%{http_code}" -I "https://yavuzyigitgayrimenkul.com/api/public/medya/gunluk-video/arsiv/${{ matrix.is }}.mp4")
           if [ "$K" = "200" ]; then echo "Bu video zaten arşivde, atlanıyor"; echo "atla=1" >> "$GITHUB_OUTPUT"; else echo "atla=0" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/setup-python@v5
         if: steps.var.outputs.atla == '0'
@@ -139,7 +139,7 @@ jobs:
             ok=0
             for d in 1 2 3 4 5; do   # Supabase ara sıra 502 veriyor: 5 deneme, artan bekleme
               if curl -sS --fail -o /tmp/yanit.txt -X POST -H "Authorization: Bearer $JETON" --data-binary "@$2" \
-                   "https://jtguowhsagoihxdqqshf.supabase.co/functions/v1/gunluk-yukle?dosya=$1&is=${{ matrix.is }}"; then ok=1; break; fi
+                   "https://yavuzyigitgayrimenkul.com/api/public/gunluk-yukle?dosya=$1&is=${{ matrix.is }}"; then ok=1; break; fi
               echo " deneme $d başarısız, bekleniyor"; sleep $((d * 20))
             done
             [ $ok = 1 ] || { echo "$1 yüklenemedi"; exit 1; }
@@ -156,7 +156,7 @@ jobs:
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for K in tools/video/render_kuyruk/*/; do
             ID=$(basename "$K")
-            C=$(curl -s -o /dev/null -w "%{http_code}" -I "https://jtguowhsagoihxdqqshf.supabase.co/storage/v1/object/public/gunluk-video/arsiv/$ID.mp4")
+            C=$(curl -s -o /dev/null -w "%{http_code}" -I "https://yavuzyigitgayrimenkul.com/api/public/medya/gunluk-video/arsiv/$ID.mp4")
             [ "$C" = "200" ] && git rm -rq "$K" && echo "silindi: $ID" || echo "bekliyor/başarısız: $ID"
           done
           git diff --cached --quiet || { git commit -qm "Render kuyruğu: arşive giren işler silindi"; git pull -q --rebase && git push -q; }

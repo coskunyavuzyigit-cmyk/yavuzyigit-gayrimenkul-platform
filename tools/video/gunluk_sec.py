@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Günün ilanını seçer: yayında olan arsa / arsa+ev ilanlarından sırayla, tekrarsız.
 Kullanım: gunluk_sec.py <durum.json>  -> ilan kimliğini yazdırır, durumu günceller."""
-import json, os, sys, urllib.parse, urllib.request
-SUPA = "https://jtguowhsagoihxdqqshf.supabase.co"
-KEY = "sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0"
-q = urllib.parse.urlencode({"select": "id,category,price", "status": "eq.published",
-                            "category": "in.(arsa,arsa-ev)", "price": "gt.0", "order": "id.asc"})
-req = urllib.request.Request(f"{SUPA}/rest/v1/listings?{q}", headers={"apikey": KEY, "User-Agent": "gunluk"})
-rows = json.load(urllib.request.urlopen(req, timeout=30))
+import json, os, sys, urllib.request
+# Kaynak: sitenin herkese açık ilan listesi (R2 kopyası; Supabase kota kilidinden etkilenmez).
+URL = "https://yavuzyigitgayrimenkul.com/api/public/listings"
+req = urllib.request.Request(URL, headers={"User-Agent": "gunluk"})
+rows = [r for r in json.load(urllib.request.urlopen(req, timeout=30)).get("listings", [])
+        if r.get("property_type") in ("arsa", "arsa-ev") and (r.get("price") or 0) > 0]
+rows.sort(key=lambda r: r["id"])
 ids = [r["id"] for r in rows]
 if not ids: sys.exit("Uygun ilan yok")
 path = sys.argv[1]
