@@ -28,7 +28,7 @@ jobs:
               set -- $P
               [ -f "$KLASOR$2" ] || continue
               curl -sS --fail-with-body -X POST -H "Authorization: Bearer $JETON" --data-binary "@$KLASOR$2" \
-                "https://jtguowhsagoihxdqqshf.supabase.co/functions/v1/gunluk-yukle?dosya=$1&is=$IS_ID"
+                "https://yavuzyigitgayrimenkul.com/api/public/gunluk-yukle?dosya=$1&is=$IS_ID"
               echo " $IS_ID $1"
             done
           done
