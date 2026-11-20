@@ -1,46 +1,29 @@
 name: ses-ornekleri
-# Ücretsiz Türkçe seslerden örnek üretir (Edge: Emel, Ahmet; Piper: dfki, fahrettin, fettah) ve
-# tools/video/ses_ornekleri/ altına mp3 olarak geri yazar. Yalnız ses seçimi için; video hattına dokunmaz.
+# OpenAI seslerinden Türkçe örnek üretir (site üzerinden; anahtar Cloudflare'de, burada yok).
+# Örnekler R2'ye yazılır: https://yavuzyigitgayrimenkul.com/api/public/medya/ses-ornekleri/openai-<ses>.mp3
+# Yalnız ses seçimi için; video hattına dokunmaz.
 on:
   push:
     branches: [ccr-228ec919-fg0xeg]
     paths: ["tools/video/ses_ornekleri/metin.txt", ".github/workflows/ses-ornekleri.yml"]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
+  id-token: write
 jobs:
   uret:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.11" }
-      - name: Araçlar
+      - name: OpenAI sesleri
         run: |
-          pip install -q edge-tts piper-tts
-          sudo apt-get install -y -qq ffmpeg >/dev/null
-      - name: Edge sesleri
-        run: |
-          cd tools/video/ses_ornekleri
-          T="$(cat metin.txt)"
-          edge-tts --voice tr-TR-EmelNeural  --text "$T" --write-media 1-edge-emel.mp3
-          edge-tts --voice tr-TR-EmelNeural  --rate=+8% --pitch=+2Hz --text "$T" --write-media 2-edge-emel-canli.mp3
-          edge-tts --voice tr-TR-AhmetNeural --text "$T" --write-media 3-edge-ahmet.mp3
-          edge-tts --voice tr-TR-AhmetNeural --rate=+8% --text "$T" --write-media 4-edge-ahmet-canli.mp3
-      - name: Piper sesleri
-        run: |
-          cd tools/video/ses_ornekleri
-          B=https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR
-          n=5
-          for v in dfki fahrettin fettah; do
-            if curl -sSL --fail -o $v.onnx "$B/$v/medium/tr_TR-$v-medium.onnx" && curl -sSL --fail -o $v.onnx.json "$B/$v/medium/tr_TR-$v-medium.onnx.json"; then
-              piper -m $v.onnx -f $v.wav < metin.txt && ffmpeg -loglevel error -y -i $v.wav -b:a 96k $n-piper-$v.mp3 && n=$((n+1))
-            else echo "Piper $v bulunamadı, atlandı"; fi
-            rm -f $v.onnx $v.onnx.json $v.wav
+          set -e
+          J=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | jq -r .value)
+          T="$(cat tools/video/ses_ornekleri/metin.txt)"
+          for s in marin cedar coral ash nova onyx; do
+            jq -n --arg m "$T" --arg s "$s" --arg k "ses-ornekleri/openai-$s.mp3" '{metin:$m, ses:$s, kaydet:$k}' > g.json
+            code=$(curl -sS -o $s.mp3 -w "%{http_code}" -X POST https://yavuzyigitgayrimenkul.com/api/public/seslendir \
+              -H "Authorization: Bearer $J" -H "content-type: application/json" --data @g.json)
+            echo "$s -> $code ($(stat -c%s $s.mp3) bayt)"
+            [ "$code" = 200 ] || { cat $s.mp3; exit 1; }
           done
-          ls -la *.mp3
-      - name: Geri yaz
-        run: |
-          git config user.name "ses-ornekleri"; git config user.email "actions@users.noreply.github.com"
-          git add tools/video/ses_ornekleri/*.mp3
-          git commit -m "Ses örnekleri (Edge + Piper)" && git push || echo "değişiklik yok"
