@@ -9,7 +9,8 @@ Güvenlik: yapay zekâ yerleşimi oynattıysa (yol/ev kenarları orijinalle ört
 dokunulmaz; n8n yanıt vermezse de öyle. Video hiçbir durumda bozulmaz.
 
 Kullanım: python yz_yakin.py karo_klasoru [rapor.json]
-Ortam: YZ_YAKIN_URL (varsayılan n8n webhook), YZ_YAKIN_ESIK (yapı benzerliği eşiği, varsayılan 0.30),
+Ortam: YZ_YAKIN_URL (varsayılan n8n webhook), YZ_YAKIN_ESIK (yapı benzerliği eşiği, varsayılan 0.45),
+       YZ_YAKIN_RENK_ESIK (kaba renk farkı sınırı ΔE, varsayılan 14; renkler ayrıca orijinale kilitlenir),
        YZ_YAKIN_ONIZLEME (klasör verilirse önce/sonra görüntüleri oraya yazılır; deneme için)
 """
 import base64, json, math, os, sys, urllib.request
@@ -17,7 +18,8 @@ import cv2
 import numpy as np
 
 URL = os.environ.get("YZ_YAKIN_URL", "https://yavuzyigit.app.n8n.cloud/webhook/video-yakin-yz-m4t8q2")
-ESIK = float(os.environ.get("YZ_YAKIN_ESIK", "0.30"))
+ESIK = float(os.environ.get("YZ_YAKIN_ESIK", "0.45"))
+RENK_ESIK = float(os.environ.get("YZ_YAKIN_RENK_ESIK", "14"))   # kaba renk farkı (ΔE) üstü: içerik değişmiş sayılır
 Z = 19
 
 
@@ -39,6 +41,27 @@ def yapi_benzerligi(a, b):
     ka, kb = kenar(a).ravel(), kenar(b).ravel()
     ka = (ka - ka.mean()) / (ka.std() + 1e-6); kb = (kb - kb.mean()) / (kb.std() + 1e-6)
     return float((ka * kb).mean())
+
+
+def kaba_fark(a, b):
+    """Büyük ölçekli (bina/tarla/su boyutunda) ortalama renk farkı, Lab ΔE. Yeni ev, asfalt, boyanmış deniz bunu büyütür."""
+    s = 128.0 / max(a.shape[:2])
+    a = cv2.resize(a, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
+    b = cv2.resize(b, (a.shape[1], a.shape[0]), interpolation=cv2.INTER_AREA)
+    la = cv2.cvtColor(a, cv2.COLOR_BGR2LAB).astype(np.float32); lb = cv2.cvtColor(b, cv2.COLOR_BGR2LAB).astype(np.float32)
+    return float(np.sqrt(((la - lb) ** 2).sum(-1)).mean())
+
+
+def renk_kilidi(orj, yz):
+    """Renk ve parlaklık orijinalden, yalnız ince ayrıntı (netlik) yapay zekâdan alınır (frekans ayırma).
+    Görüntü onarım programlarındaki "luminance/detail transfer" yöntemi: yapay zekâ rengi kaydırsa da sonuç kaymaz."""
+    sig = max(2.0, min(orj.shape[:2]) / 340.0)
+    lo = cv2.cvtColor(orj, cv2.COLOR_BGR2LAB).astype(np.float32)
+    ly = cv2.cvtColor(yz, cv2.COLOR_BGR2LAB).astype(np.float32)
+    duz = lambda x: cv2.GaussianBlur(x, (0, 0), sig)
+    out = ly - duz(ly) + duz(lo)                  # ayrıntı: yz, taban renk/ışık: orijinal
+    out[..., 1:] = duz(lo)[..., 1:] + 0.35 * (ly[..., 1:] - duz(ly)[..., 1:])   # renk ayrıntısı da kısılır
+    return cv2.cvtColor(np.clip(out, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
 
 
 def main():
@@ -81,9 +104,14 @@ def main():
             cv2.imwrite(os.path.join(onz, "yakin_once.jpg"), kirp, [cv2.IMWRITE_JPEG_QUALITY, 90])
             cv2.imwrite(os.path.join(onz, "yakin_sonra.jpg"), yz, [cv2.IMWRITE_JPEG_QUALITY, 90])
         benzer = yapi_benzerligi(kirp, yz)
-        rapor.update(boyut=boyut, alan_px=[cw, ch], yapi_benzerligi=round(benzer, 3))
+        kaba = kaba_fark(kirp, yz)
+        rapor.update(boyut=boyut, alan_px=[cw, ch], yapi_benzerligi=round(benzer, 3), kaba_renk_farki=round(kaba, 1))
         if benzer < ESIK:
             raise RuntimeError(f"yerleşim değişmiş (yapı benzerliği {benzer:.2f} < {ESIK})")
+        if kaba > RENK_ESIK:
+            raise RuntimeError(f"içerik/renk değişmiş (kaba fark {kaba:.1f} > {RENK_ESIK})")
+        yz = renk_kilidi(kirp, yz)
+        if onz: cv2.imwrite(os.path.join(onz, "yakin_sonra_kilitli.jpg"), yz, [cv2.IMWRITE_JPEG_QUALITY, 90])
         # kenarlarda yumuşak geçiş (%8): yapay zekâ bölgesi eski karolara fark edilmeden bağlansın
         pay = max(16, int(0.08 * min(cw, ch)))
         alfa = np.ones((ch, cw), np.float32)
