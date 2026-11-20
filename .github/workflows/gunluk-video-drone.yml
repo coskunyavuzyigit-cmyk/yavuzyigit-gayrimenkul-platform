@@ -70,7 +70,9 @@ jobs:
         name: Ses önbelleği (aynı cümle bir daha Manus'a gitmez)
         uses: actions/cache@v4
         with:
-          path: ~/.cache/ses_manus
+          path: |
+            ~/.cache/ses_manus
+            ~/.cache/ses_nova
           key: ses-manus-${{ github.run_id }}-${{ github.job }}-${{ strategy.job-index }}
           restore-keys: ses-manus-
       - name: Videoları hazırla ve Reels akışına yükle (onay bekliyor)
