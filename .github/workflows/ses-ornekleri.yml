@@ -33,11 +33,10 @@ jobs:
           B=https://huggingface.co/rhasspy/piper-voices/resolve/main/tr/tr_TR
           n=5
           for v in dfki fahrettin fettah; do
-            curl -sSL --fail -o $v.onnx "$B/$v/medium/tr_TR-$v-medium.onnx"
-            curl -sSL --fail -o $v.onnx.json "$B/$v/medium/tr_TR-$v-medium.onnx.json"
-            piper -m $v.onnx -f $v.wav < metin.txt
-            ffmpeg -loglevel error -y -i $v.wav -b:a 96k $n-piper-$v.mp3
-            rm -f $v.onnx $v.onnx.json $v.wav; n=$((n+1))
+            if curl -sSL --fail -o $v.onnx "$B/$v/medium/tr_TR-$v-medium.onnx" && curl -sSL --fail -o $v.onnx.json "$B/$v/medium/tr_TR-$v-medium.onnx.json"; then
+              piper -m $v.onnx -f $v.wav < metin.txt && ffmpeg -loglevel error -y -i $v.wav -b:a 96k $n-piper-$v.mp3 && n=$((n+1))
+            else echo "Piper $v bulunamadı, atlandı"; fi
+            rm -f $v.onnx $v.onnx.json $v.wav
           done
           ls -la *.mp3
       - name: Geri yaz
