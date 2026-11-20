@@ -1,0 +1,29 @@
+name: ses-ornekleri
+# OpenAI seslerinden Türkçe örnek üretir (site üzerinden; anahtar Cloudflare'de, burada yok).
+# Örnekler R2'ye yazılır: https://yavuzyigitgayrimenkul.com/api/public/medya/ses-ornekleri/openai-<ses>.mp3
+# Yalnız ses seçimi için; video hattına dokunmaz.
+on:
+  push:
+    branches: [ccr-228ec919-fg0xeg]
+    paths: ["tools/video/ses_ornekleri/metin.txt", ".github/workflows/ses-ornekleri.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: OpenAI sesleri
+        run: |
+          set -e
+          J=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | jq -r .value)
+          T="$(cat tools/video/ses_ornekleri/metin.txt)"
+          for s in marin cedar coral ash nova onyx; do
+            jq -n --arg m "$T" --arg s "$s" --arg k "ses-ornekleri/openai-$s.mp3" '{metin:$m, ses:$s, kaydet:$k}' > g.json
+            code=$(curl -sS -o $s.mp3 -w "%{http_code}" -X POST https://yavuzyigitgayrimenkul.com/api/public/seslendir \
+              -H "Authorization: Bearer $J" -H "content-type: application/json" --data @g.json)
+            echo "$s -> $code ($(stat -c%s $s.mp3) bayt)"
+            [ "$code" = 200 ] || { cat $s.mp3; exit 1; }
+          done

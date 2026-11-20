@@ -76,6 +76,10 @@ def _manus_iste(eksik, baslik):
 
 
 def sesle(sahneler, klasor, baslik="video"):
+    # Kasım 2026: varsayılan ses OpenAI "nova" (ses_nova.py). Eski Manus hattı için SES_MOTORU=manus.
+    if os.environ.get("SES_MOTORU", "nova") != "manus":
+        import ses_nova
+        return ses_nova.sesle(sahneler, klasor, baslik)
     os.makedirs(os.path.join(klasor, "ses"), exist_ok=True); os.makedirs(ONBELLEK, exist_ok=True)
     sonuc, eksik = {}, []
     for s in sahneler:
