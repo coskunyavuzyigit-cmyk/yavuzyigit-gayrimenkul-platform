@@ -38,7 +38,10 @@ def yap(ilan, fotolar, zeka=None):
     zliste = (zeka or {}).get("fotograflar") if isinstance(zeka, dict) else (zeka or [])
     odalar = {str(z.get("oda") or "").lower() for z in (zliste or []) if not z.get("kullanilamaz")}
     konut = ilan.get("category") == "ev" or bool(ilan.get("alt_tur"))
-    cumleler = cb.ilan_cumleleri(ilan)
+    # Yalnız Manus sesi arşivde olan cümleler: kaydı olmayan cümle videoyu durdurmaz, atlanır (sonra Manus listesine girer).
+    tum = cb.ilan_cumleleri(ilan)
+    cumleler = [c for c in tum if cb.arsivde(c)]
+    atlanan = [c for c in tum if c not in cumleler]
     fiyat = next((c for c in cumleler if c.startswith("Fiyatı")), None)
     deniz = next((c for c in cumleler if c.startswith("Denize")), None)
     geri = [c for c in cumleler if c not in (fiyat, deniz)]
@@ -70,7 +73,8 @@ def yap(ilan, fotolar, zeka=None):
     # 3) DENİZ (kancada söylenmediyse)
     if deniz and deniz != kanca: sozler.append(("bilgi", deniz, {"deniz": str(ilan.get("sea_distance") or "")}))
     # 4) EN AZ 5 KONUŞAN SAHNE: bilgi azsa kayıtlı genel cümlelerle tamamlanır (fiyat dahil sayılır)
-    for c in DOLGU:
+    dolgu = (["Bahçe içinde müstakil ev."] if ilan.get("category") == "arsa-ev" else []) + DOLGU
+    for c in [x for x in dolgu if cb.arsivde(x)]:
         if len(sozler) + (1 if fiyat else 0) >= 5: break
         if all(c != x[1] for x in sozler): sozler.append(("foto", c, {}))
     # 5) FİYAT sona doğru, 6) KAPANIŞ (üzerinde ev olan her ilanda "yoruma EV")
@@ -104,7 +108,8 @@ def yap(ilan, fotolar, zeka=None):
         "fotograflar": [{"no": i, "icerik": "", "kullan": True, "sinema": 6, "islemler": [], "neden": "kalıp plan"} for i in range(1, len(fotolar) + 1)],
         "drone": {"kullan": False, "baslangic_sn": 0, "bitis_sn": 0, "ikinci_baslangic_sn": None, "ikinci_bitis_sn": None, "neden": "kalıp plan"},
         "aciklama": aciklama, "hashtagler": list(dict.fromkeys(etiket)), "youtube_baslik": baslik[:95],
-        "kalite": {"puan": 6, "gerekce": "kalıp plan (yapay zekâsız)"}, "uyarilar": [], "eksik_cekimler": [],
+        "kalite": {"puan": 6, "gerekce": "kalıp plan (yapay zekâsız)"},
+        "uyarilar": ([f"Manus sesi olmadığı için söylenmedi: {c}" for c in atlanan] if atlanan else []), "eksik_cekimler": [],
         "yardimci_program_onerileri": [], "altyazi": True,
     }
     return {"plan": plan, "fotolar": fotolar, "ilan_id": ilan["id"], "bilgi": {}, "link": None}

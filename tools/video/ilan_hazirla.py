@@ -161,6 +161,9 @@ kilit = open(os.path.join(os.environ.get("TMPDIR", "/tmp"), "render.lock"), "w")
 ek = ["--drone", "analiz/drone_bilgi.json"] if os.path.exists("analiz/drone_bilgi.json") else []
 sh([sys.executable, f"{V}/plan_isi.py", "--yanit", "yanit.json", "--sesler", "ses.json", "--ilan", "ilan.json", "--cikis", "is.json", "--zeka", "zeka.json", *ek])
 with open("render.log", "w") as f:
-    subprocess.run([sys.executable, f"{V}/sablon_v6.py", "--is", "is.json", "--cikis", f"{ad}.mp4"], stdout=f, stderr=subprocess.STDOUT, check=True)
+    r = subprocess.run([sys.executable, f"{V}/sablon_v6.py", "--is", "is.json", "--cikis", f"{ad}.mp4"], stdout=f, stderr=subprocess.STDOUT)
+if r.returncode:
+    print(open("render.log").read()[-2500:], flush=True)   # hata sebebi (ör. Whisper'ın duymadığı kayıtlı ses) iş kaydında görünsün
+    raise SystemExit(f"render başarısız (çıkış {r.returncode})")
 sh([sys.executable, f"{V}/video_kontrol.py", f"{ad}.mp4", "is.json"])
 log("BİTTİ", ad)
