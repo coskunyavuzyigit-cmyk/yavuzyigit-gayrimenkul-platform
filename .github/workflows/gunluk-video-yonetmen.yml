@@ -15,7 +15,7 @@ on:
         description: "İlan kimliği (listings.id)"
         required: true
       is_id:
-        description: "İş kimliği (boşsa ilan slug'ı + çalışma numarası)"
+        description: "İş kimliği (boşsa ilan slug'ı + -yz; aynı kimlikle yeniden çalışınca plan korunur)"
         required: false
       model:
         description: "Yönetmen modeli"
@@ -88,18 +88,33 @@ jobs:
           rows = json.load(urllib.request.urlopen(req, timeout=60))
           if not rows: raise SystemExit("ilan bulunamadı")
           r = rows[0]
-          is_id = os.environ.get("IS_ID") or re.sub(r"[^a-z0-9-]+", "-", (r.get("slug") or r["id"]).lower())[:40].strip("-") + "-yz" + os.environ["GITHUB_RUN_NUMBER"]
+          is_id = os.environ.get("IS_ID") or re.sub(r"[^a-z0-9-]+", "-", (r.get("slug") or r["id"]).lower())[:40].strip("-") + "-yz"
           k = os.path.join(os.environ["RUNNER_TEMP"], "is", is_id); os.makedirs(k, exist_ok=True)
           json.dump(r, open(os.path.join(k, "ilan.json"), "w"), ensure_ascii=False)
           open(os.environ["GITHUB_OUTPUT"], "a").write(f"klasor={k}\nis_id={is_id}\n")
           print("iş:", is_id, "| ilan:", r.get("title"))
           PY
+      - name: Önceki plan (aynı iş yeniden çalışırsa plan ve hazır dosyalar korunur)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.ilan.outputs.klasor }}/yanit.json
+            ${{ steps.ilan.outputs.klasor }}/istek.json
+            ${{ steps.ilan.outputs.klasor }}/zeka.json
+            ${{ steps.ilan.outputs.klasor }}/olcum.json
+            ${{ steps.ilan.outputs.klasor }}/on_kontrol.json
+          key: video-is-${{ steps.ilan.outputs.is_id }}-${{ github.run_id }}
+          restore-keys: video-is-${{ steps.ilan.outputs.is_id }}-
       - name: Yönetmen + ses + video + kontrol
         env:
           MODEL: ${{ inputs.model || 'gpt-4.1' }}
         run: |
           export TMPDIR="$RUNNER_TEMP"
-          python tools/video/ilan_hazirla.py "${{ steps.ilan.outputs.klasor }}" video 2>&1 | tail -120
+          set -o pipefail
+          python tools/video/ilan_hazirla.py "${{ steps.ilan.outputs.klasor }}" video 2>&1 | tail -150 || true
+          if [ -s "${{ steps.ilan.outputs.klasor }}/eksik_sesler.json" ] && [ ! -s "${{ steps.ilan.outputs.klasor }}/video.mp4" ]; then
+            echo "::error::Eksik Manus sesleri var; liste iş özetinde. Sesler eklenince aynı iş kimliğiyle yeniden çalıştırın."; exit 1
+          fi
           test -s "${{ steps.ilan.outputs.klasor }}/video.mp4"
       - name: Arşive yükle (onay bekliyor)
         run: |
