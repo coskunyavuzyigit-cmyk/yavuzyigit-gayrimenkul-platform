@@ -101,9 +101,14 @@ for _deneme in range(3):
         if os.path.exists("onceki_hatalar.json"):
             istek["onceki_hatalar"] = json.load(open("onceki_hatalar.json"))
         json.dump(istek, open("istek.json", "w"), ensure_ascii=False)
-        log("Yönetmen isteği gönderiliyor", f"(deneme {_deneme + 1})")
-        import yonetmen_cagir  # n8n yerine (Kasım 2026): aynı akış GitHub'da, OpenAI sitenin kapısından
-        y = yonetmen_cagir.cagir("plan", istek)
+        if os.environ.get("PLAN_MODU", "kalip") == "yonetmen":
+            log("Yönetmen isteği gönderiliyor", f"(deneme {_deneme + 1})")
+            import yonetmen_cagir  # n8n yerine (Kasım 2026): aynı akış GitHub'da, OpenAI sitenin kapısından
+            y = yonetmen_cagir.cagir("plan", istek)
+        else:  # varsayılan: kalıp plan (yapay zekâsız, ücretsiz; sözler cümle bankasından)
+            import kalip_plan
+            log("kalıp plan hazırlanıyor")
+            y = kalip_plan.yap(ilan, fotolar, json.load(open("zeka.json")))
         json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
     y = json.load(open("yanit.json"))
     # data: adresli ek fotoğraflar çizimde yerel dosyadan okunur
