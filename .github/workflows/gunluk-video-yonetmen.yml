@@ -5,6 +5,10 @@ name: gunluk-video-yonetmen
 #   → sesler (OpenAI "nova", site) → plan_isi → sablon_v6 → otomatik kontrol → sitelerde "onay bekliyor".
 # Panelden ya da elle başlatılır: workflow_dispatch (ilan_id).
 on:
+  # Deneme: bu dosya çalışma dalında değişince ilan_009 ile bir kez çalışır (ana dala geçince kaldırılacak).
+  push:
+    branches: [ccr-228ec919-fg0xeg]
+    paths: [".github/workflows/gunluk-video-yonetmen.yml"]
   workflow_dispatch:
     inputs:
       ilan_id:
@@ -21,7 +25,7 @@ permissions:
   contents: read
   id-token: write
 concurrency:
-  group: video-yonetmen-${{ inputs.ilan_id }}
+  group: video-yonetmen-${{ inputs.ilan_id || 'deneme' }}
   cancel-in-progress: false
 jobs:
   uret:
@@ -69,7 +73,7 @@ jobs:
       - name: İlan bilgisi
         id: ilan
         env:
-          ILAN_ID: ${{ inputs.ilan_id }}
+          ILAN_ID: ${{ inputs.ilan_id || 'ilan_009' }}
           IS_ID: ${{ inputs.is_id }}
         run: |
           python3 - <<'PY'
@@ -90,7 +94,7 @@ jobs:
           PY
       - name: Yönetmen + ses + video + kontrol
         env:
-          MODEL: ${{ inputs.model }}
+          MODEL: ${{ inputs.model || 'gpt-4.1' }}
         run: |
           export TMPDIR="$RUNNER_TEMP"
           python tools/video/ilan_hazirla.py "${{ steps.ilan.outputs.klasor }}" video 2>&1 | tail -120
