@@ -95,6 +95,9 @@ for _deneme in range(3):
             db = json.load(open("analiz/drone_bilgi.json"))
             istek["drone_bilgi"] = db; istek["video_suresi_sn"] = db.get("sure")
             istek["video_kareleri"] = json.load(open("analiz/kareler.json"))
+        # Cümle bankası: Yönetmen sözleri yalnız bu kayıtlı/kaydedilecek cümlelerden seçer (Manus sesi hazır olsun).
+        import cumle_bankasi
+        istek["cumle_bankasi"] = cumle_bankasi.video_bankasi(ilan)
         if os.path.exists("onceki_hatalar.json"):
             istek["onceki_hatalar"] = json.load(open("onceki_hatalar.json"))
         json.dump(istek, open("istek.json", "w"), ensure_ascii=False)

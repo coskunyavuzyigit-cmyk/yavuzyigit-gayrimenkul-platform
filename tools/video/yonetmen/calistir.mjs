@@ -98,11 +98,22 @@ async function kurallar(ad) {
 
 /** Önceki plan ön kontrolden geçemediyse hatalar her yapay zekâ adımına (Yönetmen, Editör, Kısaltma) bildirilir. */
 function hatalariEkle(govde, istek) {
+  bankaEkle(govde, istek);
   const h = Array.isArray(istek.onceki_hatalar) ? istek.onceki_hatalar : [];
   if (!h.length || !govde?.messages?.[0]) return;
   const m = govde.messages[0];
   const ek = "\n\nÖNCEKİ PLANIN ÖN KONTROL HATALARI — bu planda KESİNLİKLE OLMAYACAK (her oda/özellik yalnız BİR sahnenin sözünde geçer; aynı kelimeyi başka sahnede kullanma):\n- " + h.join("\n- ");
   if (typeof m.content === "string") m.content += ek;
+  else if (Array.isArray(m.content)) m.content.push({ type: "text", text: ek });
+}
+
+/** Cümle bankası: sesleri Manus'ta önceden kaydedilmiş cümleler. Söz yalnız bunlardan seçilir. */
+function bankaEkle(govde, istek) {
+  const b = Array.isArray(istek.cumle_bankasi) ? istek.cumle_bankasi : [];
+  if (!b.length || !govde?.messages?.[0]) return;
+  const m = govde.messages[0];
+  const ek = "\n\nSÖZ KURALI (EN ÖNEMLİ, diğer söz kurallarının önüne geçer): Seslendirme kayıtlı bir sesle yapılır. Her sahnenin \"soz\" alanına AŞAĞIDAKİ LİSTEDEN bir cümleyi HARFİ HARFİNE (noktalama dahil) yaz; listede olmayan, değiştirilmiş ya da birleştirilmiş cümle YAZMA. Kapanış sahnesi sabittir. Aynı cümleyi iki sahnede kullanma. Kelime sınırı bu listedeki cümleler için geçerli sayılır.\nCÜMLE LİSTESİ:\n- " + b.join("\n- ");
+  if (typeof m.content === "string") { if (!m.content.includes("SÖZ KURALI (EN ÖNEMLİ")) m.content += ek; }
   else if (Array.isArray(m.content)) m.content.push({ type: "text", text: ek });
 }
 
