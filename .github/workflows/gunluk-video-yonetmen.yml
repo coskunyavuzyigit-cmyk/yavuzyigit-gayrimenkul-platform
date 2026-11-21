@@ -70,6 +70,8 @@ jobs:
           mkdir -p tools/video/modeller && cd tools/video/modeller
           [ -s RealESRGAN_x4plus.pth ] || curl -sSL --fail -o RealESRGAN_x4plus.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
           [ -s realesr-general-x4v3.pth ] || curl -sSL --fail -o realesr-general-x4v3.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth
+          # görsel zekâ estetik puanı (LAION aesthetic predictor, MIT)
+          [ -s sa_0_4_vit_b_32_linear.pth ] || curl -sSL --fail -o sa_0_4_vit_b_32_linear.pth https://github.com/LAION-AI/aesthetic-predictor/raw/main/sa_0_4_vit_b_32_linear.pth
       - name: İlan bilgisi
         id: ilan
         env:
