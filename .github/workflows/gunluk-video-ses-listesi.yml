@@ -46,6 +46,9 @@ jobs:
     env:
       HF_HOME: /home/runner/.cache/huggingface
       SADECE_PLAN: "1"
+      # ilan bilgisindeki sorular (az foto, m² farkı vb.) listeyi durdurmasın; ayrıca raporlanır.
+      # Gerçek video işinde ön kontrol yine geçerlidir.
+      ON_KONTROL_ATLA: "1"
       MODEL: gpt-4.1
     steps:
       - uses: actions/checkout@v4
@@ -102,8 +105,11 @@ jobs:
           import json, os
           k = os.environ["K"]; y = os.path.join(k, "eksik_sesler.json")
           eksik = json.load(open(y)) if os.path.exists(y) else None
+          ok = {}
+          try: ok = json.load(open(os.path.join(k, "on_kontrol.json")))
+          except Exception: pass
           json.dump({"ilan": os.environ["ILAN_ID"], "plan_var": os.path.exists(os.path.join(k, "yanit.json")),
-                     "eksik": [m["soz"] for m in (eksik or [])], "hata": eksik is None},
+                     "eksik": [m["soz"] for m in (eksik or [])], "hata": eksik is None, "sorular": ok.get("sorular") or []},
                     open(os.path.join(os.environ["RUNNER_TEMP"], "cikti", "sonuc.json"), "w"), ensure_ascii=False)
           print("eksik:", None if eksik is None else len(eksik))
           PY
@@ -137,11 +143,12 @@ jobs:
           sys.path.insert(0, "tools/video")
           import ses_manus
           def arsivde(s): return os.path.exists(os.path.join("tools/video/ses_arsiv", ses_manus.anahtar(s) + ".mp3"))
-          ilan, hatali = [], []
+          ilan, hatali, sorular = [], [], []
           for f in sorted(glob.glob("sonuclar/*/sonuc.json")):
               d = json.load(open(f))
               if d.get("hata"): hatali.append(d["ilan"])
               ilan += d.get("eksik") or []
+              for q in d.get("sorular") or []: sorular.append(f"- {d['ilan']}: {q}")
           gunluk = []
           try:
               import gunluk_cumleler
@@ -154,6 +161,7 @@ jobs:
           ozet = f"## Eksik Manus sesleri: {len(tum)} cümle (ilan videoları {len(set(ilan))}, günlük {len(set(gunluk))})\n\n"
           ozet += "\n".join(f"{i}. {s}" for i, s in enumerate(tum, 1))
           if hatali: ozet += f"\n\nPlanı çıkmayan ilanlar ({len(hatali)}): " + ", ".join(hatali)
+          if sorular: ozet += "\n\n## İlan bilgisi soruları (gerçek videoda ön kontrol durdurur)\n" + "\n".join(sorular)
           open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(ozet + "\n")
           print(ozet)
           PY
