@@ -2,6 +2,9 @@ name: gunluk-video-toplu
 # Toplu ilan videosu: yayındaki ilanların hepsi için kalıp planla (yapay zekâsız) bir video;
 # her ilan ayrı iş (gunluk-video-yonetmen). Videolar sitelerde "onay bekliyor" olarak düşer.
 on:
+  push:   # ilk çalıştırma (çalışma dalı); sonra yalnız elle
+    branches: [ccr-228ec919-fg0xeg]
+    paths: [".github/workflows/gunluk-video-toplu.yml"]
   workflow_dispatch:
     inputs:
       atla:
@@ -18,7 +21,7 @@ jobs:
     steps:
       - id: l
         env:
-          ATLA: ${{ inputs.atla }}
+          ATLA: ${{ inputs.atla || 'ilan_009,ilan_010' }}
         run: |
           python3 - <<'PY'
           import json, os, re, urllib.request
