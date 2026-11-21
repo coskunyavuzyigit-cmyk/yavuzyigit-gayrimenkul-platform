@@ -5,6 +5,11 @@ name: gunluk-video-yonetmen
 #   → sesler (OpenAI "nova", site) → plan_isi → sablon_v6 → otomatik kontrol → sitelerde "onay bekliyor".
 # Panelden ya da elle başlatılır: workflow_dispatch (ilan_id).
 on:
+  workflow_call:
+    inputs:
+      ilan_id: { type: string, required: true }
+      is_id: { type: string, required: false }
+      model: { type: string, required: false, default: "gpt-4.1" }
   workflow_dispatch:
     inputs:
       ilan_id:
@@ -126,7 +131,8 @@ jobs:
       - name: Arşive yükle (onay bekliyor)
         run: |
           cd "${{ steps.ilan.outputs.klasor }}"
-          if [ -f renk_red ]; then echo "RENK/IŞIK KONTROLÜ GEÇMEDİ, yüklenmedi:"; cat renk_red; exit 1; fi
+          # Renk/ışık ölçümü sorun bulursa video yine yüklenir ama onay listesinde uyarıyla görünür (siz karar verirsiniz).
+          if [ -f renk_red ]; then echo "RENK/IŞIK UYARISI (video uyarıyla yükleniyor):"; cat renk_red; fi
           bash "$GITHUB_WORKSPACE/tools/video/sikistir.sh" video.mp4
           B=$(stat -c %s video.mp4)
           if [ "$B" -gt 47000000 ]; then
@@ -144,6 +150,9 @@ jobs:
           try: k = json.load(open("video-kontrol.json"))
           except Exception: pass
           uy = list(j.get("uyarilar") or [])
+          import os
+          if os.path.exists("renk_red"):
+              uy.insert(0, "Renk/ışık ölçümü: fotoğraflarda renk kayması olabilir; yayınlamadan önce izleyin.")
           if k and not k.get("yayina_uygun", True):
               uy.insert(0, "Otomatik son kontrol sorun buldu; yayınlamadan önce videoyu izleyin.")
           json.dump({"ilan_id": j.get("ilan_id", ""), "baslik": j.get("youtube_baslik") or (j.get("ilan") or {}).get("title", ""),
