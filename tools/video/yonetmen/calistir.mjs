@@ -96,6 +96,16 @@ async function kurallar(ad) {
   return ciktilar[ad];
 }
 
+/** Önceki plan ön kontrolden geçemediyse hatalar her yapay zekâ adımına (Yönetmen, Editör, Kısaltma) bildirilir. */
+function hatalariEkle(govde, istek) {
+  const h = Array.isArray(istek.onceki_hatalar) ? istek.onceki_hatalar : [];
+  if (!h.length || !govde?.messages?.[0]) return;
+  const m = govde.messages[0];
+  const ek = "\n\nÖNCEKİ PLANIN ÖN KONTROL HATALARI — bu planda KESİNLİKLE OLMAYACAK (her oda/özellik yalnız BİR sahnenin sözünde geçer; aynı kelimeyi başka sahnede kullanma):\n- " + h.join("\n- ");
+  if (typeof m.content === "string") m.content += ek;
+  else if (Array.isArray(m.content)) m.content.push({ type: "text", text: ek });
+}
+
 async function plan(istek) {
   ciktilar["Yönetmen İsteği"] = [{ json: { body: istek, headers: {}, query: {} } }];
   const model = istek.model || "gpt-4.1";
@@ -108,15 +118,12 @@ async function plan(istek) {
   x = await kod("Yönetmen İstemi", x);
   x = await kod("Drone Kuralları", x);
   x = await kod("Kural Katmanı (Yönetmen)", x);
-  // Önceki plan ön kontrolden geçemediyse hatalar Yönetmen'e bildirilir (aynı hatayı tekrarlamasın).
-  if (Array.isArray(istek.onceki_hatalar) && istek.onceki_hatalar.length) {
-    const m = x[0].json.govde.messages;
-    m[0].content += "\n\nÖNCEKİ PLANIN HATALARI (bunları KESİNLİKLE tekrarlama):\n- " + istek.onceki_hatalar.join("\n- ");
-  }
+  hatalariEkle(x[0].json.govde, istek);
   x = await openai("OpenAI Yönetmen", Object.assign({}, x[0].json.govde, { model }));
   x = await kod("Editör İstemi", x);
   x = await kod("Editör Ek Kuralları", x);
   x = await kod("Kural Katmanı (Editör)", x);
+  hatalariEkle(x[0].json.govde, istek);
   x = await openai("OpenAI Editör", Object.assign({}, x[0].json.govde, { model }));
   x = await kod("Planı Çöz", x);
   for (let tur = 0; tur < 5; tur++) {
@@ -125,6 +132,7 @@ async function plan(istek) {
     log("plan uzun, kısaltılıyor (tur " + (tur + 1) + ")");
     x = await kod("Kısaltma İstemi", x);
     x = await kod("Kural Katmanı (Kısaltma)", x);
+    hatalariEkle(x[0].json.govde, istek);
     x = await openai("OpenAI Kısalt", x[0].json.govde);
     x = await kod("Kısaltmayı Uygula", x);
   }
