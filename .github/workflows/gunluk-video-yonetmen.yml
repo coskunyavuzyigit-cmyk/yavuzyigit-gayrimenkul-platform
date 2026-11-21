@@ -5,10 +5,6 @@ name: gunluk-video-yonetmen
 #   → sesler (OpenAI "nova", site) → plan_isi → sablon_v6 → otomatik kontrol → sitelerde "onay bekliyor".
 # Panelden ya da elle başlatılır: workflow_dispatch (ilan_id).
 on:
-  # Deneme: bu dosya çalışma dalında değişince ilan_009 ile bir kez çalışır (ana dala geçince kaldırılacak).
-  push:
-    branches: [ccr-228ec919-fg0xeg]
-    paths: [".github/workflows/gunluk-video-yonetmen.yml", "tools/video/yonetmen/**", "tools/video/*.py"]
   workflow_dispatch:
     inputs:
       ilan_id:
