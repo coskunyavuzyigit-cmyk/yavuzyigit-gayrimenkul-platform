@@ -48,7 +48,10 @@ if not os.path.exists("zeka.json"):
     import fcntl
     zk = open(os.path.join(os.environ.get("TMPDIR", "/tmp"), "zeka.lock"), "w"); fcntl.flock(zk, fcntl.LOCK_EX)
     with open("zeka.json", "w") as f, open("zeka.log", "w") as e:
-        subprocess.run([sys.executable, f"{V}/gorsel_zeka.py", *yollar] + (["--konut"] if konut else []), stdout=f, stderr=e, check=True)
+        r = subprocess.run([sys.executable, f"{V}/gorsel_zeka.py", *yollar] + (["--konut"] if konut else []), stdout=f, stderr=e)
+    if r.returncode != 0:
+        print(open("zeka.log").read()[-3000:], flush=True); os.remove("zeka.json")
+        raise SystemExit("görsel zekâ çalışmadı")
     zk.close()
 
 # 3b) Panel → "Uydudan drone fotoğrafı" → "İlana ekle" ile gelen görseller (dosya adı .../uydu-drone-<zaman>.jpg).
