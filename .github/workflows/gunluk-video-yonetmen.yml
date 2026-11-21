@@ -95,7 +95,7 @@ jobs:
           print("iş:", is_id, "| ilan:", r.get("title"))
           PY
       - name: Önceki plan (aynı iş yeniden çalışırsa plan ve hazır dosyalar korunur)
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             ${{ steps.ilan.outputs.klasor }}/yanit.json
@@ -116,6 +116,17 @@ jobs:
             echo "::error::Eksik Manus sesleri var; liste iş özetinde. Sesler eklenince aynı iş kimliğiyle yeniden çalıştırın."; exit 1
           fi
           test -s "${{ steps.ilan.outputs.klasor }}/video.mp4"
+      - name: Planı sakla (eksik ses eklenince aynı plan kullanılır)
+        if: always() && steps.ilan.outputs.klasor != ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ steps.ilan.outputs.klasor }}/yanit.json
+            ${{ steps.ilan.outputs.klasor }}/istek.json
+            ${{ steps.ilan.outputs.klasor }}/zeka.json
+            ${{ steps.ilan.outputs.klasor }}/olcum.json
+            ${{ steps.ilan.outputs.klasor }}/on_kontrol.json
+          key: video-is-${{ steps.ilan.outputs.is_id }}-${{ github.run_id }}
       - name: Arşive yükle (onay bekliyor)
         run: |
           cd "${{ steps.ilan.outputs.klasor }}"

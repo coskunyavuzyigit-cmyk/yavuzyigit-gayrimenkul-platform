@@ -108,6 +108,11 @@ async function plan(istek) {
   x = await kod("Yönetmen İstemi", x);
   x = await kod("Drone Kuralları", x);
   x = await kod("Kural Katmanı (Yönetmen)", x);
+  // Önceki plan ön kontrolden geçemediyse hatalar Yönetmen'e bildirilir (aynı hatayı tekrarlamasın).
+  if (Array.isArray(istek.onceki_hatalar) && istek.onceki_hatalar.length) {
+    const m = x[0].json.govde.messages;
+    m[0].content += "\n\nÖNCEKİ PLANIN HATALARI (bunları KESİNLİKLE tekrarlama):\n- " + istek.onceki_hatalar.join("\n- ");
+  }
   x = await openai("OpenAI Yönetmen", Object.assign({}, x[0].json.govde, { model }));
   x = await kod("Editör İstemi", x);
   x = await kod("Editör Ek Kuralları", x);
