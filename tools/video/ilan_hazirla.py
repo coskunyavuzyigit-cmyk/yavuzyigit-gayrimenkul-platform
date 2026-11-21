@@ -31,9 +31,21 @@ if ok["sorular"] and not os.environ.get("ON_KONTROL_ATLA"):
 # 1) fotoğraflar (Yönetmen ilk 12'yi görür)
 os.makedirs("foto", exist_ok=True)
 fotolar = [u for u in ilan["images"] if isinstance(u, str) and u.lower().split("?")[0].rsplit(".", 1)[-1] in ("jpg", "jpeg", "png", "webp")][:12]
-for i, u in enumerate(fotolar, 1):
-    if not os.path.exists(f"foto/{i}.jpg"):
-        sh(["curl", "-sSL", "--fail", "-o", f"foto/{i}.jpg", u])
+# İndirilemeyen (silinmiş / eski depoda kalmış) fotoğraf atlanır; video kalan fotoğraflarla çıkar.
+_iyi = []
+for u in fotolar:
+    i = len(_iyi) + 1
+    if os.path.exists(f"foto/{i}.jpg") and os.path.getsize(f"foto/{i}.jpg") > 1000:
+        _iyi.append(u); continue
+    r = subprocess.run(["curl", "-sSL", "--fail", "--retry", "2", "-o", f"foto/{i}.jpg", u])
+    if r.returncode == 0 and os.path.getsize(f"foto/{i}.jpg") > 1000:
+        _iyi.append(u)
+    else:
+        log("FOTOĞRAF İNDİRİLEMEDİ, atlandı:", u)
+        if os.path.exists(f"foto/{i}.jpg"): os.remove(f"foto/{i}.jpg")
+if len(_iyi) < len(fotolar): log(f"{len(fotolar) - len(_iyi)} fotoğraf indirilemedi; {len(_iyi)} fotoğrafla devam")
+fotolar = _iyi
+if len(fotolar) < 3: raise SystemExit("İndirilebilen fotoğraf 3'ten az; video yapılmadı")
 yollar = [f"foto/{i}.jpg" for i in range(1, len(fotolar) + 1)]
 
 # 2) ölçüm
