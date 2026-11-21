@@ -4,7 +4,7 @@ Kullanım: python hazirla.py <klasor> <ad>   (klasor/ilan.json hazır olmalı; v
 import json, os, subprocess, sys, time, urllib.request
 from PIL import Image
 
-V = "/home/claude/yavuzyigit-gayrimenkul-platform/tools/video"
+V = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, V)
 import foto  # noqa
 
@@ -46,7 +46,7 @@ if not os.path.exists("olcum.json"):
 # 3) görsel zekâ
 if not os.path.exists("zeka.json"):
     import fcntl
-    zk = open("/tmp/claude-0/zeka.lock", "w"); fcntl.flock(zk, fcntl.LOCK_EX)
+    zk = open(os.path.join(os.environ.get("TMPDIR", "/tmp"), "zeka.lock"), "w"); fcntl.flock(zk, fcntl.LOCK_EX)
     with open("zeka.json", "w") as f, open("zeka.log", "w") as e:
         subprocess.run([sys.executable, f"{V}/gorsel_zeka.py", *yollar] + (["--konut"] if konut else []), stdout=f, stderr=e, check=True)
     zk.close()
@@ -83,6 +83,7 @@ if degisti:
 # 4) Yönetmen
 if not os.path.exists("yanit.json"):
     istek = {"ilan_id": ilan["id"], "sadece_plan": True, "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
+    if os.environ.get("MODEL"): istek["model"] = os.environ["MODEL"]
     if ilan.get("ek_fotolar"): istek["ek_fotolar"] = ilan["ek_fotolar"]      # ilana henüz eklenmemiş foto (images'ın başındakiyle aynı sıra)
     if ilan.get("ilan_duzelt"): istek["ilan_duzelt"] = ilan["ilan_duzelt"]   # teyitli düzeltme (veritabanına dokunmadan)
     if os.path.exists("analiz/drone_bilgi.json"):
@@ -91,8 +92,8 @@ if not os.path.exists("yanit.json"):
         istek["video_kareleri"] = json.load(open("analiz/kareler.json"))
     json.dump(istek, open("istek.json", "w"), ensure_ascii=False)
     log("Yönetmen isteği gönderiliyor")
-    req = urllib.request.Request(N8N + "video-yonetmen-k8p3", data=json.dumps(istek).encode(), headers={"Content-Type": "application/json"})
-    y = json.load(urllib.request.urlopen(req, timeout=900))
+    import yonetmen_cagir  # n8n yerine (Kasım 2026): aynı akış GitHub'da, OpenAI sitenin kapısından
+    y = yonetmen_cagir.cagir("plan", istek)
     json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
 y = json.load(open("yanit.json"))
 # data: adresli ek fotoğraflar çizimde yerel dosyadan okunur
@@ -107,7 +108,7 @@ if ph:
     if not os.environ.get("ON_KONTROL_ATLA"): raise SystemExit("ÖN KONTROL: plan hatalı, render yapılmadı")
 log("plan:", n, "sahne;", [s.get("tip") for s in plan["sahneler"]], "drone:", plan.get("drone"))
 
-# 5) sesler: Manus, önbellekli (ses_manus.py): daha önce seslendirilmiş cümle bir daha Manus'a gitmez.
+# 5) sesler: OpenAI "nova" (ses_manus.sesle → ses_nova), önbellekli: aynı cümle bir daha üretilmez.
 if not os.path.exists("ses.json"):
     import ses_manus
     ses = ses_manus.sesle(plan["sahneler"], ".", ilan["id"])
@@ -116,7 +117,7 @@ if not os.path.exists("ses.json"):
 
 # 6) plan + render + kontrol (render tek tek: bellek)
 import fcntl
-kilit = open("/tmp/claude-0/render.lock", "w"); log("render sırası bekleniyor"); fcntl.flock(kilit, fcntl.LOCK_EX)
+kilit = open(os.path.join(os.environ.get("TMPDIR", "/tmp"), "render.lock"), "w"); log("render sırası bekleniyor"); fcntl.flock(kilit, fcntl.LOCK_EX)
 ek = ["--drone", "analiz/drone_bilgi.json"] if os.path.exists("analiz/drone_bilgi.json") else []
 sh([sys.executable, f"{V}/plan_isi.py", "--yanit", "yanit.json", "--sesler", "ses.json", "--ilan", "ilan.json", "--cikis", "is.json", "--zeka", "zeka.json", *ek])
 with open("render.log", "w") as f:

@@ -98,8 +98,8 @@ def main():
                  "kareler": kareler}
         for deneme in range(3):
             log("Drone Yönetmen isteği gönderiliyor", f"(deneme {deneme + 1})")
-            req = urllib.request.Request(N8N + "video-drone-yonetmen-k8p3", data=json.dumps(istek).encode(), headers={"Content-Type": "application/json"})
-            y = json.load(urllib.request.urlopen(req, timeout=900))
+            import yonetmen_cagir  # n8n yerine (Kasım 2026): aynı akış GitHub'da, OpenAI sitenin kapısından
+            y = yonetmen_cagir.cagir("drone", istek)
             hatalar = soz_hatalari(y["plan"], b)
             if not hatalar: break
             log("söz kontrolü hataları:", *hatalar)
