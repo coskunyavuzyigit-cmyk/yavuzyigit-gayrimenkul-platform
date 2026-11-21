@@ -36,7 +36,7 @@ async function kapi(govde, deneme = 4) {
     try {
       const r = await fetch(KAPI, {
         method: "POST",
-        headers: { Authorization: "Bearer " + (await oidc()), "Content-Type": "application/json" },
+        headers: { Authorization: "Bearer " + (await oidc()), "Content-Type": "application/json", "User-Agent": "yavuzyigit-video" },
         body: JSON.stringify(govde),
         signal: AbortSignal.timeout(300_000),
       });

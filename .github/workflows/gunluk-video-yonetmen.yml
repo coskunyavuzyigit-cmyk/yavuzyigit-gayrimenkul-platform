@@ -8,7 +8,7 @@ on:
   # Deneme: bu dosya çalışma dalında değişince ilan_009 ile bir kez çalışır (ana dala geçince kaldırılacak).
   push:
     branches: [ccr-228ec919-fg0xeg]
-    paths: [".github/workflows/gunluk-video-yonetmen.yml"]
+    paths: [".github/workflows/gunluk-video-yonetmen.yml", "tools/video/yonetmen/**"]
   workflow_dispatch:
     inputs:
       ilan_id:
@@ -82,7 +82,7 @@ jobs:
           j = json.load(urllib.request.urlopen(urllib.request.Request(u + "&audience=gunluk-yukle", headers={"Authorization": "bearer " + t})))["value"]
           req = urllib.request.Request("https://yavuzyigitgayrimenkul.com/api/public/yonetmen", method="POST",
               data=json.dumps({"islem": "ilan", "ilan_id": os.environ["ILAN_ID"]}).encode(),
-              headers={"Authorization": "Bearer " + j, "Content-Type": "application/json"})
+              headers={"Authorization": "Bearer " + j, "Content-Type": "application/json", "User-Agent": "yavuzyigit-video"})
           rows = json.load(urllib.request.urlopen(req, timeout=60))
           if not rows: raise SystemExit("ilan bulunamadı")
           r = rows[0]
