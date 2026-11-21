@@ -119,7 +119,16 @@ else:
     raise SystemExit("ÖN KONTROL: plan 3 denemede de hatalı, render yapılmadı")
 log("plan:", n, "sahne;", [s.get("tip") for s in plan["sahneler"]], "drone:", plan.get("drone"))
 
-# 5) sesler: OpenAI "nova" (ses_manus.sesle → ses_nova), önbellekli: aynı cümle bir daha üretilmez.
+# 5) sesler: Manus arşivi (ses_arsiv). Eksik cümle varsa eksik_sesler.json yazılır ve iş durur.
+# SADECE_PLAN=1: plan + eksik ses listesi çıkarılır, video yapılmaz (toplu ses listesi için).
+if os.environ.get("SADECE_PLAN"):
+    import ses_manus
+    try:
+        ses_manus.sesle(plan["sahneler"], ".", ilan["id"])
+        json.dump([], open("eksik_sesler.json", "w"))
+    except SystemExit as e:
+        log(str(e))
+    log("SADECE_PLAN: plan ve ses listesi hazır"); raise SystemExit(0)
 if not os.path.exists("ses.json"):
     import ses_manus
     ses = ses_manus.sesle(plan["sahneler"], ".", ilan["id"])

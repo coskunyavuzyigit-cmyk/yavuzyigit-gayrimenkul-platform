@@ -1,0 +1,161 @@
+name: gunluk-video-ses-listesi
+# Toplu ses listesi: yayındaki her ilan için Yönetmen planı bir kez yapılır ve saklanır (gunluk-video-yonetmen
+# aynı planı kullanır), sonra ses arşivinde OLMAYAN bütün cümleler tek listede toplanır (ilan + günlük video).
+# Liste Manus'ta seslendirilip tools/video/ses_ekle.py ile ses_arsiv'e eklenir.
+on:
+  push:
+    branches: [ccr-228ec919-fg0xeg]
+    paths: [".github/workflows/gunluk-video-ses-listesi.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    outputs:
+      isler: ${{ steps.l.outputs.isler }}
+    steps:
+      - id: l
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          u, t = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"], os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+          j = json.load(urllib.request.urlopen(urllib.request.Request(u + "&audience=gunluk-yukle", headers={"Authorization": "bearer " + t})))["value"]
+          req = urllib.request.Request("https://yavuzyigitgayrimenkul.com/api/public/yonetmen", method="POST",
+              data=json.dumps({"islem": "ilanlar"}).encode(),
+              headers={"Authorization": "Bearer " + j, "Content-Type": "application/json", "User-Agent": "yavuzyigit-video"})
+          rows = json.load(urllib.request.urlopen(req, timeout=90))
+          isler = []
+          for r in rows:
+              if not [x for x in (r.get("images") or []) if isinstance(x, str)]: continue
+              is_id = re.sub(r"[^a-z0-9-]+", "-", (r.get("slug") or r["id"]).lower())[:40].strip("-") + "-yz"
+              isler.append({"ilan": r["id"], "is": is_id})
+          print(len(isler), "ilan")
+          open(os.environ["GITHUB_OUTPUT"], "a").write("isler=" + json.dumps(isler) + "\n")
+          PY
+  plan:
+    needs: liste
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        x: ${{ fromJson(needs.liste.outputs.isler) }}
+    env:
+      HF_HOME: /home/runner/.cache/huggingface
+      SADECE_PLAN: "1"
+      MODEL: gpt-4.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Önbellek (pip, model)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/huggingface
+            tools/video/modeller
+          key: ses-listesi-arac-1
+      - name: Araçlar
+        run: |
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-tur >/dev/null 2>&1 || true
+          pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -q opencv-python-headless pillow numpy open_clip_torch pytesseract
+          mkdir -p tools/video/modeller
+          [ -s tools/video/modeller/sa_0_4_vit_b_32_linear.pth ] || curl -sSL --fail -o tools/video/modeller/sa_0_4_vit_b_32_linear.pth https://github.com/LAION-AI/aesthetic-predictor/raw/main/sa_0_4_vit_b_32_linear.pth
+      - name: Kayıtlı plan
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ runner.temp }}/is/${{ matrix.x.is }}/yanit.json
+            ${{ runner.temp }}/is/${{ matrix.x.is }}/istek.json
+            ${{ runner.temp }}/is/${{ matrix.x.is }}/zeka.json
+            ${{ runner.temp }}/is/${{ matrix.x.is }}/olcum.json
+            ${{ runner.temp }}/is/${{ matrix.x.is }}/on_kontrol.json
+          key: video-is-${{ matrix.x.is }}-${{ github.run_id }}
+          restore-keys: video-is-${{ matrix.x.is }}-
+      - name: Plan + eksik sesler
+        env:
+          ILAN_ID: ${{ matrix.x.ilan }}
+          K: ${{ runner.temp }}/is/${{ matrix.x.is }}
+        run: |
+          mkdir -p "$K"
+          python3 - <<'PY'
+          import json, os, urllib.request
+          u, t = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"], os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+          j = json.load(urllib.request.urlopen(urllib.request.Request(u + "&audience=gunluk-yukle", headers={"Authorization": "bearer " + t})))["value"]
+          req = urllib.request.Request("https://yavuzyigitgayrimenkul.com/api/public/yonetmen", method="POST",
+              data=json.dumps({"islem": "ilan", "ilan_id": os.environ["ILAN_ID"]}).encode(),
+              headers={"Authorization": "Bearer " + j, "Content-Type": "application/json", "User-Agent": "yavuzyigit-video"})
+          r = json.load(urllib.request.urlopen(req, timeout=60))[0]
+          json.dump(r, open(os.path.join(os.environ["K"], "ilan.json"), "w"), ensure_ascii=False)
+          PY
+          export TMPDIR="$RUNNER_TEMP"
+          python tools/video/ilan_hazirla.py "$K" video 2>&1 | tail -40 || true
+          mkdir -p "$RUNNER_TEMP/cikti"
+          python3 - <<'PY'
+          import json, os
+          k = os.environ["K"]; y = os.path.join(k, "eksik_sesler.json")
+          eksik = json.load(open(y)) if os.path.exists(y) else None
+          json.dump({"ilan": os.environ["ILAN_ID"], "plan_var": os.path.exists(os.path.join(k, "yanit.json")),
+                     "eksik": [m["soz"] for m in (eksik or [])], "hata": eksik is None},
+                    open(os.path.join(os.environ["RUNNER_TEMP"], "cikti", "sonuc.json"), "w"), ensure_ascii=False)
+          print("eksik:", None if eksik is None else len(eksik))
+          PY
+      - name: Planı sakla
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ runner.temp }}/is/${{ matrix.x.is }}/yanit.json
+            ${{ runner.temp }}/is/${{ matrix.x.is }}/istek.json
+            ${{ runner.temp }}/is/${{ matrix.x.is }}/zeka.json
+            ${{ runner.temp }}/is/${{ matrix.x.is }}/olcum.json
+            ${{ runner.temp }}/is/${{ matrix.x.is }}/on_kontrol.json
+          key: video-is-${{ matrix.x.is }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sonuc-${{ matrix.x.is }}
+          path: ${{ runner.temp }}/cikti/sonuc.json
+  topla:
+    needs: plan
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: sonuclar, pattern: sonuc-* }
+      - name: Tek liste
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, sys
+          sys.path.insert(0, "tools/video")
+          import ses_manus
+          def arsivde(s): return os.path.exists(os.path.join("tools/video/ses_arsiv", ses_manus.anahtar(s) + ".mp3"))
+          ilan, hatali = [], []
+          for f in sorted(glob.glob("sonuclar/*/sonuc.json")):
+              d = json.load(open(f))
+              if d.get("hata"): hatali.append(d["ilan"])
+              ilan += d.get("eksik") or []
+          gunluk = []
+          try:
+              import gunluk_cumleler
+              for r in gunluk_cumleler.ilanlar():
+                  gunluk += [s for s in gunluk_cumleler.cumleler(r) if not arsivde(s)]
+          except BaseException as e:
+              print("günlük cümleler alınamadı:", e)
+          tum = list(dict.fromkeys([s.strip() for s in ilan + gunluk if s.strip()]))
+          json.dump(tum, open("eksik_tum.json", "w"), ensure_ascii=False, indent=1)
+          ozet = f"## Eksik Manus sesleri: {len(tum)} cümle (ilan videoları {len(set(ilan))}, günlük {len(set(gunluk))})\n\n"
+          ozet += "\n".join(f"{i}. {s}" for i, s in enumerate(tum, 1))
+          if hatali: ozet += f"\n\nPlanı çıkmayan ilanlar ({len(hatali)}): " + ", ".join(hatali)
+          open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(ozet + "\n")
+          print(ozet)
+          PY
+      - uses: actions/upload-artifact@v4
+        with: { name: eksik-tum, path: eksik_tum.json }
