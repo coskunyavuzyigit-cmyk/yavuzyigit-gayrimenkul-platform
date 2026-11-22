@@ -73,7 +73,7 @@ def _ad(s):
 
 def _yer(r):
     b = _ad(r.get("region"))
-    m = _ad(re.sub(r"\s*(Mahallesi|Mah\.?|Köyü)\s*$", "", str(r.get("neighborhood") or "").strip()))
+    m = _ad(re.sub(r"\s*(Mahallesi|Mah\.?|Köyü)\s*$", "", str(r.get("neighborhood") or "").replace("/", " ").strip()))
     return f"{b} {m}".strip()
 
 
