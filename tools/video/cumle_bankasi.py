@@ -126,11 +126,14 @@ def ilan_cumleleri(r):
         if yer and m2: out.append(f"{_ek_de(yer)} {sozle(m2)} metrekare {tur}.")
         imar = str(r.get("imar_status") or a.get("imar") or "").strip()
         mi = re.search(r"(?:y[üu]zde|%)\s*(\d+)", imar, re.I)
-        if mi: out.append(f"Yüzde {sozle(int(mi.group(1)))} konut imarlı.")
+        # Tarla / bağ-bahçe "%5 yapılaşma" konut imarı DEĞİLDİR: söylenmez.
+        if mi and not re.search(r"tarla|yap[ıi]la[sş]ma|ba[gğ]|bah[cç]e|tar[ıi]m", imar, re.I):
+            out.append(f"Yüzde {sozle(int(mi.group(1)))} konut imarlı.")
         if str(a.get("ruhsat") or "").lower() in ("var", "hazir", "hazır"): out.append("Ruhsatı hazır.")
         if "müstakil" in str(a.get("tapu_turu") or "").lower() and not m2_onayli(r): out.append("Müstakil tapulu.")
         if a.get("egim") == "duz": out.append("Düz zemin, inşaata uygun.")
         yol, el, su = a.get("yol"), str(a.get("elektrik") or ""), str(a.get("su") or "")
+        if a.get("yerlesime_yakin"): out.append("Yerleşime yakın.")
         if yol and el == "var" and su: out.append("Yol, elektrik ve su mevcut.")
         elif el == "var" and su: out.append("Elektrik ve su mevcut.")
         cephe = int(_sayi(a.get("cephe_m")))
