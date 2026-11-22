@@ -95,6 +95,12 @@ def _mesafe(s):
     return ""
 
 
+def m2_onayli(r):
+    """Kat irtifakı / hisseli olduğu teyit edilen ilan (m2_onayli.json): 'Müstakil tapulu' denmez."""
+    try: return r.get("id") in json.load(open(os.path.join(V, "m2_onayli.json")))["ilanlar"]
+    except Exception: return False
+
+
 def ilan_cumleleri(r):
     k, a = _j(r.get("konut")), _j(r.get("arsa"))
     yer = _yer(r)
@@ -110,7 +116,9 @@ def ilan_cumleleri(r):
         if re.fullmatch(r"\d+\+\d+", oda) and brut:
             x, y = oda.split("+")
             out.append(f"{sozle(int(x))} artı {sozle(int(y))}, {sozle(brut)} metrekare yaşam alanı.")
-        if k.get("havuz"): out.append(f"Özel havuzlu {tur}.")
+        # panel: "yok" | "ozel" | "site" (eski kayıtlarda true/1). "yok" doğru sayılmamalı!
+        if k.get("havuz") is True or k.get("havuz") == 1 or str(k.get("havuz")).lower() in ("ozel", "özel", "var", "evet", "true"):
+            out.append(f"Özel havuzlu {tur}.")
         arsa_m2 = int(_sayi(k.get("arsa_m2")))
         if arsa_m2: out.append(f"{sozle(arsa_m2)} metrekare arsa içinde.")
     else:
@@ -120,7 +128,7 @@ def ilan_cumleleri(r):
         mi = re.search(r"(?:y[üu]zde|%)\s*(\d+)", imar, re.I)
         if mi: out.append(f"Yüzde {sozle(int(mi.group(1)))} konut imarlı.")
         if str(a.get("ruhsat") or "").lower() in ("var", "hazir", "hazır"): out.append("Ruhsatı hazır.")
-        if "müstakil" in str(a.get("tapu_turu") or "").lower(): out.append("Müstakil tapulu.")
+        if "müstakil" in str(a.get("tapu_turu") or "").lower() and not m2_onayli(r): out.append("Müstakil tapulu.")
         if a.get("egim") == "duz": out.append("Düz zemin, inşaata uygun.")
         yol, el, su = a.get("yol"), str(a.get("elektrik") or ""), str(a.get("su") or "")
         if yol and el == "var" and su: out.append("Yol, elektrik ve su mevcut.")

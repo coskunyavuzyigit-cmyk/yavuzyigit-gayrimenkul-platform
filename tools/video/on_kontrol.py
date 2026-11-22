@@ -48,13 +48,17 @@ def ilan_denetle(ilan):
     lp = next((p for p in (ilan.get("listing_parcels") or []) if p.get("status") == "ok" and p.get("geojson")), None)
     if lp:
         t = sayi(lp.get("area_m2")); pr = lp.get("properties") or {}
-        irtifak = "irtifak" in sade(ar.get("tapu_turu")) + sade(kn.get("tapu_turu")) + sade(pr.get("zemin")) or "hisse" in sade(ar.get("tapu_turu")) + sade(ilan.get("title"))
+        try: onayli = ilan.get("id") in json.load(open(__import__("os").path.join(__import__("os").path.dirname(__file__), "m2_onayli.json")))["ilanlar"]
+        except Exception: onayli = False
+        irtifak = onayli or "irtifak" in sade(ar.get("tapu_turu")) + sade(kn.get("tapu_turu")) + sade(pr.get("zemin")) or "hisse" in sade(ar.get("tapu_turu")) + sade(ilan.get("title"))
         hedef = sayi(kn.get("arsa_m2")) if konut else m2      # konutta ilan m²'si evin alanıdır; parselle yalnız arsa_m2 karşılaştırılır
         # Ana parsel ifrazla eşit parçalara bölünmüşse (ör. 3.584 m² → 6 × ~596 m²) tapudaki alan ilanın katıdır: hata değil
         kat = round(t / hedef) if t and hedef else 0
         ifraz = 2 <= kat <= 12 and abs(t / kat - hedef) <= max(5, hedef * 0.05)
         if ifraz:
             uy.append(f"Tapudaki parsel ({pr.get('ada')}/{pr.get('parsel')}) {t:g} m²; ilan bunun {kat} eşit parçasından biri ({hedef:g} m²). Ana parsel bölünmüş sayıldı; haritada bütün parsel görünür.")
+        elif t and hedef and (irtifak or t > hedef) and abs(t - hedef) > max(5, hedef * 0.05):
+            uy.append(f"İlanda {hedef:g} m², tapudaki parsel {t:g} m² (kat irtifakı / hisse sayıldı; ilandaki m² söylenir, haritada bütün parsel görünür).")
         elif t and hedef and not irtifak and not (konut and ilan.get("alt_tur") in ("daire",)) and abs(t - hedef) > max(5, hedef * 0.05):
             sor.append(f"İlanda {hedef:g} m², tapudaki parsel ({pr.get('ada')}/{pr.get('parsel')}) {t:g} m². Ada/parsel ya da m² yanlış olabilir. Hangisi doğru?")
     elif not konut or ilan.get("alt_tur") in ("mustakil_ev", "villa"):

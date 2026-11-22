@@ -97,6 +97,11 @@ if degisti:
 
 # 4) Yönetmen (+ ön kontrol). Plan hatalıysa Yönetmen hatalarla birlikte en çok 3 kez yeniden çalışır.
 import on_kontrol as _ok
+# Kalıp plan ucuz ve ilan verisinden üretilir: önbellekteki eski kalıp plan kullanılmaz (ilan/kod düzeltmesi hemen yansısın).
+if os.environ.get("PLAN_MODU", "kalip") != "yonetmen" and os.path.exists("yanit.json"):
+    try:
+        if json.load(open("yanit.json")).get("plan", {}).get("kalip"): os.remove("yanit.json")
+    except Exception: pass
 for _deneme in range(3):
     if not os.path.exists("yanit.json"):
         istek = {"ilan_id": ilan["id"], "sadece_plan": True, "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
