@@ -129,7 +129,10 @@ def ilan_cumleleri(r):
         # Tarla / bağ-bahçe "%5 yapılaşma" konut imarı DEĞİLDİR: söylenmez.
         if mi and not re.search(r"tarla|yap[ıi]la[sş]ma|ba[gğ]|bah[cç]e|tar[ıi]m", imar, re.I):
             out.append(f"Yüzde {sozle(int(mi.group(1)))} konut imarlı.")
-        if str(a.get("ruhsat") or "").lower() in ("var", "hazir", "hazır"): out.append("Ruhsatı hazır.")
+        # panel: "yok" | "proje" (Proje hazır) | "ruhsat" (Ruhsat hazır)
+        rs = str(a.get("ruhsat") or "").lower()
+        if rs in ("ruhsat", "var", "hazir", "hazır"): out.append("Proje ruhsatı hazır, hemen inşaata başlayabilirsiniz.")
+        elif rs == "proje": out.append("Projesi hazır.")
         if "müstakil" in str(a.get("tapu_turu") or "").lower() and not m2_onayli(r): out.append("Müstakil tapulu.")
         if a.get("egim") == "duz": out.append("Düz zemin, inşaata uygun.")
         yol, el, su = a.get("yol"), str(a.get("elektrik") or ""), str(a.get("su") or "")
