@@ -100,8 +100,17 @@ def cumleler(r):
 
 
 def ilanlar():
-    req = urllib.request.Request(API, headers={"apikey": ANAHTAR})
-    return json.load(urllib.request.urlopen(req, timeout=90))
+    """Yayındaki arsa / arsa-ev ilanları (parsel çizimi olan, fiyatlı). Supabase kapandı: sitenin Yönetmen kapısından (GitHub OIDC)."""
+    u, t = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL"), os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN")
+    if not u or not t:
+        raise SystemExit("ilan listesi için GitHub OIDC gerekli")
+    j = json.load(urllib.request.urlopen(urllib.request.Request(u + "&audience=gunluk-yukle", headers={"Authorization": "bearer " + t})))["value"]
+    req = urllib.request.Request("https://yavuzyigitgayrimenkul.com/api/public/yonetmen", method="POST",
+                                 data=json.dumps({"islem": "ilanlar"}).encode(),
+                                 headers={"Authorization": "Bearer " + j, "Content-Type": "application/json", "User-Agent": "yavuzyigit-video"})
+    rows = json.load(urllib.request.urlopen(req, timeout=90))
+    return [r for r in rows if r.get("category") in ("arsa", "arsa-ev") and (r.get("price") or 0) > 0
+            and any((p or {}).get("status") == "ok" for p in (r.get("listing_parcels") or []))]
 
 
 def eksikler(rows=None):

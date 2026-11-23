@@ -1,0 +1,581 @@
+{
+ "kod": {
+  "Yönetmen İstemi": "yonetmen_istemi.js",
+  "Planı Çöz": "plan_coz.js",
+  "Yönetmen Yanıtı": "yonetmen_yant.js",
+  "Sesleri Topla": "sesleri_topla.js",
+  "Editör İstemi": "editor_istemi.js",
+  "Kontrol İstemi": "kontrol_istemi.js",
+  "Kontrol Sonucu": "kontrol_sonucu.js",
+  "Kısaltma İstemi": "ksaltma_istemi.js",
+  "Kısaltmayı Uygula": "ksaltmay_uygula.js",
+  "Ses Talimatı": "ses_talimat.js",
+  "İlan Düzeltme": "ilan_duzeltme.js",
+  "Drone Kuralları": "drone_kurallar.js",
+  "Drone Yönetmen İstemi": "drone_yonetmen_istemi.js",
+  "Drone Editör İstemi": "drone_editor_istemi.js",
+  "Drone Planı Çöz": "drone_plan_coz.js",
+  "Drone Yanıtı": "drone_yant.js",
+  "Editör Ek Kuralları": "editor_ek_kurallar.js",
+  "Drone Ek Kurallar": "drone_ek_kurallar.js",
+  "Drone Editör Ek Kurallar": "drone_editor_ek_kurallar.js",
+  "Eksik Ses Talimatı": "eksik_ses_talimat.js",
+  "Eksik Ses Yanıtı": "eksik_ses_yant.js",
+  "Kuralları Topla (Yönetmen)": "kurallar_topla_yonetmen.js",
+  "Kuralları Topla (Drone)": "kurallar_topla_drone.js",
+  "Kuralları Topla (Kontrol)": "kurallar_topla_kontrol.js",
+  "Kural Katmanı (Yönetmen)": "kural_katman_yonetmen.js",
+  "Kural Katmanı (Editör)": "kural_katman_editor.js",
+  "Kural Katmanı (Kısaltma)": "kural_katman_ksaltma.js",
+  "Kural Bekçisi": "kural_bekcisi.js",
+  "Kural Katmanı (Kontrol)": "kural_katman_kontrol.js",
+  "Kural Katmanı (Drone Yönetmen)": "kural_katman_drone_yonetmen.js",
+  "Kural Katmanı (Drone Editör)": "kural_katman_drone_editor.js"
+ },
+ "baglantilar": {
+  "Manus Ses Görevi": {
+   "main": [
+    [
+     {
+      "node": "Yönetmen Yanıtı",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ses Durumu İsteği": {
+   "main": [
+    [
+     {
+      "node": "Manus Durum",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Manus Durum": {
+   "main": [
+    [
+     {
+      "node": "Manus Dosya Listesi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Manus Dosya Listesi": {
+   "main": [
+    [
+     {
+      "node": "Sesleri Topla",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "OpenAI Yönetmen": {
+   "main": [
+    [
+     {
+      "node": "Editör İstemi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "OpenAI Editör": {
+   "main": [
+    [
+     {
+      "node": "Planı Çöz",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ses de üretilsin mi?": {
+   "main": [
+    [
+     {
+      "node": "Manus Ses Görevi",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Yönetmen Yanıtı",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "OpenAI Son Kontrol": {
+   "main": [
+    [
+     {
+      "node": "Kontrol Sonucu",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Çok uzun mu?": {
+   "main": [
+    [
+     {
+      "node": "Kısaltma İstemi",
+      "type": "main",
+      "index": 0
+     }
+    ],
+    [
+     {
+      "node": "Ses Talimatı",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "OpenAI Kısalt": {
+   "main": [
+    [
+     {
+      "node": "Kısaltmayı Uygula",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Ses Talimatı": {
+   "main": [
+    [
+     {
+      "node": "Ses de üretilsin mi?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "İlan Bilgisi": {
+   "main": [
+    [
+     {
+      "node": "İlan Düzeltme",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "İlan Düzeltme": {
+   "main": [
+    [
+     {
+      "node": "Yönetmen İstemi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Yönetmen İstemi": {
+   "main": [
+    [
+     {
+      "node": "Drone Kuralları",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "OpenAI Drone Yönetmen": {
+   "main": [
+    [
+     {
+      "node": "Drone Editör İstemi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "OpenAI Drone Editör": {
+   "main": [
+    [
+     {
+      "node": "Drone Planı Çöz",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Drone Planı Çöz": {
+   "main": [
+    [
+     {
+      "node": "Manus Drone Ses",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Manus Drone Ses": {
+   "main": [
+    [
+     {
+      "node": "Drone Yanıtı",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Editör İstemi": {
+   "main": [
+    [
+     {
+      "node": "Editör Ek Kuralları",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Drone Yönetmen İstemi": {
+   "main": [
+    [
+     {
+      "node": "Drone Ek Kurallar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Drone Editör İstemi": {
+   "main": [
+    [
+     {
+      "node": "Drone Editör Ek Kurallar",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Manus Ses İsteği": {
+   "main": [
+    [
+     {
+      "node": "Eksik Ses Talimatı",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Eksik Ses Talimatı": {
+   "main": [
+    [
+     {
+      "node": "Manus Eksik Ses Görevi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Manus Eksik Ses Görevi": {
+   "main": [
+    [
+     {
+      "node": "Eksik Ses Yanıtı",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Yönetmen İsteği": {
+   "main": [
+    [
+     {
+      "node": "Kuralları Oku (Yönetmen)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kuralları Oku (Yönetmen)": {
+   "main": [
+    [
+     {
+      "node": "Kuralları Topla (Yönetmen)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kuralları Topla (Yönetmen)": {
+   "main": [
+    [
+     {
+      "node": "İlan Bilgisi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Drone Yönetmen İsteği": {
+   "main": [
+    [
+     {
+      "node": "Kuralları Oku (Drone)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kuralları Oku (Drone)": {
+   "main": [
+    [
+     {
+      "node": "Kuralları Topla (Drone)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kuralları Topla (Drone)": {
+   "main": [
+    [
+     {
+      "node": "Drone Yönetmen İstemi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Video Kontrol İsteği": {
+   "main": [
+    [
+     {
+      "node": "Kuralları Oku (Kontrol)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kuralları Oku (Kontrol)": {
+   "main": [
+    [
+     {
+      "node": "Kuralları Topla (Kontrol)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kuralları Topla (Kontrol)": {
+   "main": [
+    [
+     {
+      "node": "Kontrol İstemi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Drone Kuralları": {
+   "main": [
+    [
+     {
+      "node": "Kural Katmanı (Yönetmen)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kural Katmanı (Yönetmen)": {
+   "main": [
+    [
+     {
+      "node": "OpenAI Yönetmen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Editör Ek Kuralları": {
+   "main": [
+    [
+     {
+      "node": "Kural Katmanı (Editör)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kural Katmanı (Editör)": {
+   "main": [
+    [
+     {
+      "node": "OpenAI Editör",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kısaltma İstemi": {
+   "main": [
+    [
+     {
+      "node": "Kural Katmanı (Kısaltma)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kural Katmanı (Kısaltma)": {
+   "main": [
+    [
+     {
+      "node": "OpenAI Kısalt",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Planı Çöz": {
+   "main": [
+    [
+     {
+      "node": "Kural Bekçisi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kural Bekçisi": {
+   "main": [
+    [
+     {
+      "node": "Çok uzun mu?",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kısaltmayı Uygula": {
+   "main": [
+    [
+     {
+      "node": "Kural Bekçisi",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kontrol İstemi": {
+   "main": [
+    [
+     {
+      "node": "Kural Katmanı (Kontrol)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kural Katmanı (Kontrol)": {
+   "main": [
+    [
+     {
+      "node": "OpenAI Son Kontrol",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Drone Ek Kurallar": {
+   "main": [
+    [
+     {
+      "node": "Kural Katmanı (Drone Yönetmen)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kural Katmanı (Drone Yönetmen)": {
+   "main": [
+    [
+     {
+      "node": "OpenAI Drone Yönetmen",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Drone Editör Ek Kurallar": {
+   "main": [
+    [
+     {
+      "node": "Kural Katmanı (Drone Editör)",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  },
+  "Kural Katmanı (Drone Editör)": {
+   "main": [
+    [
+     {
+      "node": "OpenAI Drone Editör",
+      "type": "main",
+      "index": 0
+     }
+    ]
+   ]
+  }
+ },
+ "surum": "6508b02a-dc0c-4953-a41c-052f6262486c",
+ "guncelleme": "2026-11-17T14:56:23.351Z"
+}
