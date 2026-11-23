@@ -211,12 +211,10 @@ class ParselUcusu:
         return zemin
 
 def _ilan_parseli(ilan_id):
-    supa = "https://jtguowhsagoihxdqqshf.supabase.co/rest/v1"
-    key = "sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0"
-    req = urllib.request.Request(f"{supa}/listing_parcels?select=geojson&status=eq.ok&listing_id=eq.{ilan_id}",
-                                 headers={"apikey": key, **UA})
-    rows = json.load(urllib.request.urlopen(req, timeout=30))
-    return rows[0]["geojson"] if rows else None
+    """Parsel çizimi sitenin parsel kapısından (Supabase'siz, anahtarsız; yalnız yayındaki ilan)."""
+    import ilan_cek
+    p = ilan_cek.parsel(ilan_id)
+    return p["geojson"] if p else None
 
 if __name__ == "__main__":
     import argparse

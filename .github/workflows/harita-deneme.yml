@@ -48,17 +48,19 @@ jobs:
         run: |
           cd tools/video/harita
           python3 - <<'PY'
-          import json, os, urllib.request, urllib.parse
-          K = "sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0"
-          B = "https://jtguowhsagoihxdqqshf.supabase.co/rest/v1/listing_parcels?select=listing_id,geojson,status"
+          import json, os, sys, urllib.request
+          sys.path.insert(0, "..")
+          import ilan_cek   # site: ilan listesi + parsel kapısı (Supabase'siz)
           ilan = os.environ.get("ILAN", "").strip()
-          q = B + (f"&listing_id=eq.{urllib.parse.quote(ilan)}" if ilan else "&status=eq.ok&limit=1")
-          r = json.load(urllib.request.urlopen(urllib.request.Request(q, headers={"apikey": K}), timeout=60))
-          r = [x for x in r if x.get("geojson")]
-          if not r: raise SystemExit("parsel bulunamadı: " + (ilan or "(otomatik)"))
-          json.dump(r[0]["geojson"], open("parsel.geojson", "w"))
-          open(os.environ["GITHUB_OUTPUT"], "a").write("ilan=" + r[0]["listing_id"] + "\n")
-          print("ilan:", r[0]["listing_id"])
+          if not ilan:   # otomatik: parsel çizimi olan ilk yayındaki ilan
+              for x in ilan_cek.get("/api/public/ilan-listesi"):
+                  if any((p or {}).get("status") == "ok" for p in (x.get("listing_parcels") or [])):
+                      ilan = x["id"]; break
+          p = ilan_cek.parsel(ilan) if ilan else None
+          if not p: raise SystemExit("parsel bulunamadı: " + (ilan or "(otomatik)"))
+          json.dump(p["geojson"], open("parsel.geojson", "w"))
+          open(os.environ["GITHUB_OUTPUT"], "a").write("ilan=" + ilan + "\n")
+          print("ilan:", ilan)
           PY
       - name: Karolar (bugünkü yakın plan)
         run: |
