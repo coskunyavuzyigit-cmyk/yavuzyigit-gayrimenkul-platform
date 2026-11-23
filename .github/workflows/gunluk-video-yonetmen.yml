@@ -2,7 +2,7 @@ name: gunluk-video-yonetmen
 # (Ad "gunluk-video" ile başlamalı: sitenin kapıları yalnız bu adlı iş akışlarının kimlik belgesini kabul ediyor.)
 # Tek ilan için uçtan uca video — n8n'siz Yönetmen (Kasım 2026):
 #   ilan (site) → fotoğraf ölçümü + görsel zekâ → Yönetmen (tools/video/yonetmen, OpenAI sitenin kapısından)
-#   → sesler (OpenAI "nova", site) → plan_isi → sablon_v6 → otomatik kontrol → sitelerde "onay bekliyor".
+#   → sesler (Manus arşivi; arşivde olmayan cümle listelenir, SES_MOTORU=nova ile OpenAI nova) → plan_isi → sablon_v6 → otomatik kontrol → sitelerde "onay bekliyor".
 # Panelden ya da elle başlatılır: workflow_dispatch (ilan_id).
 on:
   workflow_call:
