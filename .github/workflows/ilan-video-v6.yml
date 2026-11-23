@@ -106,8 +106,8 @@ jobs:
           sys.path.insert(0, os.environ["GITHUB_WORKSPACE"] + "/tools/video"); import ses_manus
           j = json.load(open("is.json"))
           for k, s in enumerate(j["sahneler"], 1): s.setdefault("no", k)
-          # Nova'da bütün sahneler seslenir (tek ses); SES_MOTORU=manus ise yalnız sesi olmayanlar
-          nova = os.environ.get("SES_MOTORU", "nova") != "manus"
+          # Varsayılan Manus: yalnız arşivde sesi olmayan cümleler seslenir; SES_MOTORU=nova ise bütün sahneler Nova ile
+          nova = os.environ.get("SES_MOTORU", "manus") != "manus"
           eksik = [s for s in j["sahneler"] if nova or not s.get("ses")]
           if eksik:
               ses = ses_manus.sesle(eksik, ".", j.get("is_id") or j.get("ilan_id") or "ilan")

@@ -73,7 +73,7 @@ jobs:
           sys.path.insert(0, "tools/video"); import ses_manus
           p = os.environ["RUNNER_TEMP"] + "/is.json"; j = json.load(open(p))
           # Nova'da bütün sahneler yeniden seslenir (videoda tek ses olsun; eski hazır sesler Manus sesiydi)
-          nova = os.environ.get("SES_MOTORU", "nova") != "manus"
+          nova = os.environ.get("SES_MOTORU", "manus") != "manus"
           eksik = [s for s in j.get("sahneler", []) if nova or not s.get("ses")]
           if eksik:
               d = os.environ["RUNNER_TEMP"] + "/sesler"; os.makedirs(d, exist_ok=True)
