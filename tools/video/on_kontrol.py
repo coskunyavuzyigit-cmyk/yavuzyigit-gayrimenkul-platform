@@ -89,13 +89,14 @@ def plan_denetle(ilan, plan, zeka=None):
         if not (konut and sayi(ilan.get("area_m2")) and sade(yazi(sayi(ilan.get("area_m2")))) + " metrekare" in soz): hata.append(f"Seste metrekare ({m2:g}) söylenmiyor ya da yanlış.")
     oda = str(kn.get("oda") or ilan.get("room_count") or "")
     ham = " ".join(str(s.get("soz") or "") for s in sah)
-    if konut and re.fullmatch(r"\d+\s*\+\s*\d+", oda) and sade(" artı ".join(yazi(x) for x in oda.split("+"))) not in soz \
+    eski = bool(re.search(r"eski (bir )?ev", f"{ilan.get('title')} {ilan.get('summary')}", re.I))  # eski evde oda övülmez
+    if konut and not eski and re.fullmatch(r"\d+\s*\+\s*\d+", oda) and sade(" artı ".join(yazi(x) for x in oda.split("+"))) not in soz \
             and not re.search(r"(?<!\d)" + r"\s*\+\s*".join(x.strip() for x in oda.split("+")) + r"(?!\d)", ham):   # "5+1" rakamla da yazılmış olabilir (ses "beş artı bir" okur)
         hata.append(f"Seste oda sayısı ({oda}) söylenmiyor.")
     # aynı oda/özellik iki ayrı sahnede söylenmesin (Coşkun Bey: "iki kere mutfak diyor")
     ODALAR = ["mutfak", "salon", "banyo", "balkon", "teras", "havuz", "bahçe", "yatak odası", "çatı katı", "otopark", "manzara"]
     for o in ODALAR:
-        gecen = [sh.get("no") for sh in sah if o in sade(sh.get("soz"))]
+        gecen = [sh.get("no") for sh in sah if o in re.sub(r"fındık bahçe", "", sade(sh.get("soz")))]   # "fındık bahçesi" arazi türü, bahçe özelliği değil
         if len(gecen) > 1: hata.append(f"'{o}' {len(gecen)} sahnede söyleniyor (sahne {', '.join(map(str, gecen))}); her özellik bir kez söylenmeli.")
     if "her katta" in soz or "her odada" in soz or "tüm odalar" in soz: hata.append('Seste doğrulanamayan kapsam ifadesi var ("her katta/her odada").')
     # ekran etiketi fotoğrafla uyumlu mu
