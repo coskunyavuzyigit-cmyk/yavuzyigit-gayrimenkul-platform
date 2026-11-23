@@ -1,12 +1,12 @@
-// Listing photos live on the main site and are full-size originals. Route them
-// through Vercel's image optimizer (resized + WebP) so phones download ~10x less.
-// Video covers (gunluk-video) are ~0.5 MB JPEGs; they go through the optimizer too.
-// Every prefix here must also be listed under images.remotePatterns in vercel.json.
+// Kasım 2026: site Vercel'den Cloudflare'e taşındı; Vercel görsel küçültücüsü (/_vercel/image)
+// yok. Ana site fotoğrafları yüklerken zaten küçültüyor (en çok 1920 px JPEG), bu yüzden
+// görseller olduğu gibi verilir. Küçültücü geri gelirse KUCULTUCU açılabilir.
 const ALLOWED = [
   'https://yavuzyigitgayrimenkul.com/api/public/',
   'https://jtguowhsagoihxdqqshf.supabase.co/storage/v1/object/public/gunluk-video/',
 ];
-const allowed = (url: string) => ALLOWED.some((p) => url.startsWith(p));
+const KUCULTUCU = false;
+const allowed = (url: string) => KUCULTUCU && ALLOWED.some((p) => url.startsWith(p));
 const WIDTHS = [320, 480, 640, 828, 1080];
 
 function snap(w: number): number {

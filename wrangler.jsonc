@@ -1,0 +1,16 @@
+// karasukocaali.com — Cloudflare Workers (Kasım 2026'da Vercel'den taşındı; bkz. worker/index.ts).
+// Kurulum: Cloudflare → Workers & Pages → Create → Import a repository → bu depo (main dalı).
+// Derleme komutu: npm run build   ·   Dağıtım komutu: npx wrangler deploy
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "karasukocaali",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "observability": { "enabled": true }
+}

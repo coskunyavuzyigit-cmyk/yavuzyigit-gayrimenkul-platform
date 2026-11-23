@@ -4,12 +4,11 @@
 //
 // Wording is Karasu Mertyapı's own template (not the main site's text), so the
 // two brands' pages are not exact duplicates for search engines.
-export const config = { runtime: 'edge' };
+import { anaIlanBul } from '../worker/ana';
+import type { Env } from '../worker/index';
 
 const SITE = 'https://karasukocaali.com';
 const BRAND = 'Karasu Mertyapı';
-const MAIN_URL = 'https://jtguowhsagoihxdqqshf.supabase.co';
-const MAIN_KEY = 'sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0';
 const HIDDEN = ['passive', 'sold', 'draft'];
 const DISTRICTS = ['Karasu', 'Kocaali', 'Kaynarca', 'Ferizli', 'Sapanca', 'Serdivan', 'Adapazarı', 'Erenler', 'Akçakoca', 'Söğütlü'];
 const TYPE: Record<string, string> = { arsa: 'Arsa', ev: 'Ev / Villa', 'arsa-ev': 'Arsa + Ev' };
@@ -81,15 +80,9 @@ function firstImage(row: Row): string {
   return /^https?:\/\//.test(card) ? card : '';
 }
 
-// Hafif sürüm: Vercel görsel küçültücüsü (vercel.json images.remotePatterns ile izinli adresler).
-// Ağır görseli WhatsApp küçük gösteriyor.
-const OPTIMIZABLE = [
-  'https://yavuzyigitgayrimenkul.com/api/public/',
-  `${MAIN_URL}/storage/v1/object/public/gunluk-video/`,
-  `${MAIN_URL}/storage/v1/object/public/ilan-medya/`,
-];
-const shareImage = (u: string) =>
-  OPTIMIZABLE.some((p) => u.startsWith(p)) ? `${SITE}/_vercel/image?url=${encodeURIComponent(u)}&w=828&q=70` : u;
+// Cloudflare'de Vercel görsel küçültücüsü yok: önizleme görseli olduğu gibi verilir
+// (ana sitenin dik kapakları WhatsApp için zaten küçültülmüş JPEG).
+const shareImage = (u: string) => u;
 
 // Facebook gönderisi önizlemeyi yatay kutuya kırpar: Facebook tarayıcısına yatay fiyatlı kart
 // (1200x630) verilir; WhatsApp ("WhatsApp/..." kimliği) dik kapağı alır.
@@ -104,17 +97,12 @@ function setMeta(html: string, attr: 'name' | 'property', key: string, value: st
   return re.test(html) ? html.replace(re, tag) : html.replace('</head>', `    ${tag}\n</head>`);
 }
 
-export default async function handler(request: Request): Promise<Response> {
+export default async function handler(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const raw = url.searchParams.get('slug') ?? decodeURIComponent(url.pathname.replace(/^\/ilan\//, ''));
   const key = raw.replace(/[^A-Za-z0-9_\-çğıöşüÇĞİÖŞÜ]/g, '').slice(0, 200);
 
-  // Forward the visitor's cookie so protected preview deployments can read
-  // their own shell; on the public site it is simply ignored.
-  const shellHeaders: Record<string, string> = { accept: 'text/html' };
-  const cookie = request.headers.get('cookie');
-  if (cookie) shellHeaders.cookie = cookie;
-  const shellRes = await fetch(new URL('/index.html', url.origin), { headers: shellHeaders });
+  const shellRes = await env.ASSETS.fetch(new Request(new URL('/index.html', url.origin), { headers: { accept: 'text/html' } }));
   if (!shellRes.ok) {
     // Shell not reachable (e.g. a protected preview): fall back to the app route.
     return Response.redirect(new URL(`/#/ilan/${encodeURIComponent(key)}`, url.origin).toString(), 302);
@@ -123,26 +111,8 @@ export default async function handler(request: Request): Promise<Response> {
 
   let row: Row | null = null;
   if (key) {
-    const q = new URL(`${MAIN_URL}/rest/v1/listings`);
-    q.searchParams.set('select', 'id,slug,title,category,status,offer_type,region,neighborhood,area_m2,price,image,images,og_image,imar_status,ada,parsel,updated_at');
-    q.searchParams.set('or', `(slug.eq.${key},id.eq.${key})`);
-    q.searchParams.set('limit', '1');
     try {
-      const r = await fetch(q, { headers: { apikey: MAIN_KEY, accept: 'application/json' } });
-      if (r.ok) {
-        const rows = (await r.json()) as Row[];
-        row = rows[0] ?? null;
-      }
-      // Renamed listing: the old slug ends with the same id token, so find it by that.
-      const tail = key.match(/-(ilan_\d+|\d{6})$/)?.[1];
-      if (!row && tail) {
-        const q2 = new URL(`${MAIN_URL}/rest/v1/listings`);
-        q2.searchParams.set('select', q.searchParams.get('select') ?? '*');
-        q2.searchParams.set('slug', `like.*-${tail}`);
-        q2.searchParams.set('limit', '1');
-        const r2 = await fetch(q2, { headers: { apikey: MAIN_KEY, accept: 'application/json' } });
-        if (r2.ok) row = ((await r2.json()) as Row[])[0] ?? null;
-      }
+      row = await anaIlanBul(key);
     } catch { /* show the generic page */ }
   }
 

@@ -1,49 +1,21 @@
-// Listings come from the MAIN site's database (yavuzyigitgayrimenkul.com).
-// Whatever is published there shows up here automatically, under this
-// site's own brand. This site only READS, with the public (publishable) key,
-// so it can only see listings the main site already shows publicly.
+// Listings come from the MAIN site (yavuzyigitgayrimenkul.com): the same visible
+// list its own pages use (Cloudflare R2 copy), read through this site's worker at
+// /api/ana/* (same address, so the browser needs no CORS). Whatever is published
+// there shows up here automatically, under this site's own brand. Nov 2026: moved
+// off Supabase (its quota lock blanked this site) — see worker/index.ts.
 //
 // Switch back to this site's own database by setting
 // VITE_LISTING_SOURCE=local at build time.
-import { createClient } from '@supabase/supabase-js';
 import { supabase, type Listing } from '@/lib/supabase';
 import type { ParcelGeometry } from '@/lib/cesiumGoogle3DTiles';
 
-// The LIVE database of yavuzyigitgayrimenkul.com (same backend its vite.config
-// pins as CANONICAL_BACKEND: jtguowhsagoihxdqqshf). The older Lovable Cloud copy
-// (llistmubnxxuqwwormkn) is no longer updated by the panel and must not be used.
-const MAIN_URL =
-  (import.meta.env.VITE_MAIN_SUPABASE_URL as string | undefined) ?? 'https://jtguowhsagoihxdqqshf.supabase.co';
-const MAIN_KEY =
-  (import.meta.env.VITE_MAIN_SUPABASE_KEY as string | undefined) ?? 'sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0';
-
 export const USE_MAIN_SOURCE = (import.meta.env.VITE_LISTING_SOURCE as string | undefined) !== 'local';
 
-// New-style keys (sb_publishable_…) are not JWTs: they must travel only in
-// the `apikey` header, never as `Authorization: Bearer`, or the API rejects them.
-function keyAwareFetch(key: string): typeof fetch {
-  const isNewKey = key.startsWith('sb_publishable_');
-  return (input, init) => {
-    const headers = new Headers(init?.headers);
-    if (isNewKey && headers.get('Authorization') === `Bearer ${key}`) headers.delete('Authorization');
-    headers.set('apikey', key);
-    return fetch(input, { ...init, headers });
-  };
+async function anaJson<T>(yol: string): Promise<T> {
+  const r = await fetch(`/api/ana/${yol}`, { headers: { accept: 'application/json' } });
+  if (!r.ok) throw new Error(`ana site ${yol}: ${r.status}`);
+  return (await r.json()) as T;
 }
-
-const main = createClient(MAIN_URL, MAIN_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false, storageKey: 'main-source' },
-  global: { fetch: keyAwareFetch(MAIN_KEY) },
-});
-
-// Columns needed from the main site (keeps the payload small).
-const MAIN_COLUMNS = [
-  'id', 'slug', 'title', 'category', 'status', 'featured', 'region', 'neighborhood', 'area_m2', 'price',
-  'image', 'images', 'og_image', 'video_url', 'tanitim_video', 'badges', 'summary', 'verified', 'is_real', 'imar_status', 'tapu_status',
-  'building_permission', 'sea_distance', 'sea_view', 'ada', 'parsel', 'lat', 'lng', 'offer_type', 'created_at', 'sort_order',
-  // Structured details for the spec chips (same source the main site's chips use).
-  'alt_tur', 'konut', 'arsa', 'room_count', 'floor_info', 'heating', 'building_age',
-].join(',');
 
 type MainRow = Record<string, unknown>;
 
@@ -65,15 +37,17 @@ function parseParcel(geojson: unknown): Parcel | null {
 }
 
 async function fetchParcels(ids?: string[]): Promise<Map<string, Parcel>> {
-  let q = main.from('listing_parcels').select('listing_id,geojson').eq('status', 'ok');
-  if (ids) q = q.in('listing_id', ids);
-  const { data, error } = await q;
   const out = new Map<string, Parcel>();
-  if (error || !data) return out; // map is optional; listings still load
-  for (const r of data as { listing_id: string; geojson: unknown }[]) {
-    const p = parseParcel(r.geojson);
-    if (p) out.set(r.listing_id, p);
-  }
+  try {
+    const rows = ids?.length === 1
+      ? [await anaJson<{ ilan_id: string; geojson: unknown }>(`parsel?ilan=${encodeURIComponent(ids[0])}`)]
+      : (await anaJson<{ parseller: { ilan_id: string; geojson: unknown }[] }>('parsel')).parseller;
+    for (const r of rows) {
+      if (ids && !ids.includes(r.ilan_id)) continue;
+      const p = parseParcel(r.geojson);
+      if (p) out.set(r.ilan_id, p);
+    }
+  } catch { /* map is optional; listings still load */ }
   return out;
 }
 
@@ -235,15 +209,11 @@ export async function fetchListings(): Promise<Listing[]> {
     if (error) throw new Error(error.message);
     return (data as Listing[]) ?? [];
   }
-  const [res, parcels] = await Promise.all([
-    // Same order as the main site: featured first, then the panel's sort order.
-    main.from('listings').select(MAIN_COLUMNS)
-      .order('featured', { ascending: false })
-      .order('sort_order', { ascending: true }),
-    fetchParcels(),
-  ]);
-  if (res.error) throw new Error(res.error.message);
-  return ((res.data as unknown as MainRow[]) ?? [])
+  const [rows, parcels] = await Promise.all([anaJson<MainRow[]>('ilan-listesi'), fetchParcels()]);
+  // Same order as the main site: featured first, then the panel's sort order.
+  const sira = (r: MainRow) => (Number.isFinite(Number(r.sort_order)) ? Number(r.sort_order) : 1e9);
+  return [...(Array.isArray(rows) ? rows : [])]
+    .sort((a, b) => Number(b.featured === true) - Number(a.featured === true) || sira(a) - sira(b))
     .filter(isMirrorable)
     .map((r) => withParcel(mapMainRow(r), parcels.get(str(r.id))));
 }
@@ -265,9 +235,8 @@ export async function fetchListing(id: string): Promise<Listing | null> {
   }
   const key = safeKey(id);
   if (!key) return null;
-  const res = await main.from('listings').select(MAIN_COLUMNS).or(`slug.eq.${key},id.eq.${key}`).limit(1).maybeSingle();
-  if (res.error) throw new Error(res.error.message);
-  const row = res.data as unknown as MainRow | null;
+  const rows = await anaJson<MainRow[]>('ilan-listesi');
+  const row = (Array.isArray(rows) ? rows : []).find((r) => str(r.slug) === key || str(r.id) === key) ?? null;
   if (!row || !isMirrorable(row)) return null;
   const parcels = await fetchParcels([str(row.id)]);
   return withParcel(mapMainRow(row), parcels.get(str(row.id)));
