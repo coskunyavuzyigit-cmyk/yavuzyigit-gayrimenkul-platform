@@ -59,7 +59,12 @@ def main():
     istek = urllib.request.Request(ADRES, data=govde, headers={"Content-Type": "application/json"}, method="POST")
     olcum = renk_olcumu(a.video, toplam, tmp)
     try:
-        sonuc = json.load(urllib.request.urlopen(istek, timeout=240))
+        if os.environ.get("VIDEO_KONTROL_URL"):
+            sonuc = json.load(urllib.request.urlopen(istek, timeout=240))
+        else:  # n8n yerine (Kasım 2026): Yönetmen kontrol akışı GitHub'da, OpenAI sitenin kapısından
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+            import yonetmen_cagir
+            sonuc = yonetmen_cagir.cagir("kontrol", json.loads(govde.decode()), 600)
     except Exception as e:
         sonuc = {"yayina_uygun": True, "ozet": f"yapay zekâ kontrolüne ulaşılamadı: {e}", "sorunlar": []}
     if olcum:

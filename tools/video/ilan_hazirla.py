@@ -4,7 +4,7 @@ Kullanım: python hazirla.py <klasor> <ad>   (klasor/ilan.json hazır olmalı; v
 import json, os, subprocess, sys, time, urllib.request
 from PIL import Image
 
-V = "/home/claude/yavuzyigit-gayrimenkul-platform/tools/video"
+V = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, V)
 import foto  # noqa
 
@@ -31,9 +31,21 @@ if ok["sorular"] and not os.environ.get("ON_KONTROL_ATLA"):
 # 1) fotoğraflar (Yönetmen ilk 12'yi görür)
 os.makedirs("foto", exist_ok=True)
 fotolar = [u for u in ilan["images"] if isinstance(u, str) and u.lower().split("?")[0].rsplit(".", 1)[-1] in ("jpg", "jpeg", "png", "webp")][:12]
-for i, u in enumerate(fotolar, 1):
-    if not os.path.exists(f"foto/{i}.jpg"):
-        sh(["curl", "-sSL", "--fail", "-o", f"foto/{i}.jpg", u])
+# İndirilemeyen (silinmiş / eski depoda kalmış) fotoğraf atlanır; video kalan fotoğraflarla çıkar.
+_iyi = []
+for u in fotolar:
+    i = len(_iyi) + 1
+    if os.path.exists(f"foto/{i}.jpg") and os.path.getsize(f"foto/{i}.jpg") > 1000:
+        _iyi.append(u); continue
+    r = subprocess.run(["curl", "-sSL", "--fail", "--retry", "2", "-o", f"foto/{i}.jpg", u])
+    if r.returncode == 0 and os.path.getsize(f"foto/{i}.jpg") > 1000:
+        _iyi.append(u)
+    else:
+        log("FOTOĞRAF İNDİRİLEMEDİ, atlandı:", u)
+        if os.path.exists(f"foto/{i}.jpg"): os.remove(f"foto/{i}.jpg")
+if len(_iyi) < len(fotolar): log(f"{len(fotolar) - len(_iyi)} fotoğraf indirilemedi; {len(_iyi)} fotoğrafla devam")
+fotolar = _iyi
+if len(fotolar) < 3: raise SystemExit("İndirilebilen fotoğraf 3'ten az; video yapılmadı")
 yollar = [f"foto/{i}.jpg" for i in range(1, len(fotolar) + 1)]
 
 # 2) ölçüm
@@ -46,9 +58,12 @@ if not os.path.exists("olcum.json"):
 # 3) görsel zekâ
 if not os.path.exists("zeka.json"):
     import fcntl
-    zk = open("/tmp/claude-0/zeka.lock", "w"); fcntl.flock(zk, fcntl.LOCK_EX)
+    zk = open(os.path.join(os.environ.get("TMPDIR", "/tmp"), "zeka.lock"), "w"); fcntl.flock(zk, fcntl.LOCK_EX)
     with open("zeka.json", "w") as f, open("zeka.log", "w") as e:
-        subprocess.run([sys.executable, f"{V}/gorsel_zeka.py", *yollar] + (["--konut"] if konut else []), stdout=f, stderr=e, check=True)
+        r = subprocess.run([sys.executable, f"{V}/gorsel_zeka.py", *yollar] + (["--konut"] if konut else []), stdout=f, stderr=e)
+    if r.returncode != 0:
+        print(open("zeka.log").read()[-3000:], flush=True); os.remove("zeka.json")
+        raise SystemExit("görsel zekâ çalışmadı")
     zk.close()
 
 # 3b) Panel → "Uydudan drone fotoğrafı" → "İlana ekle" ile gelen görseller (dosya adı .../uydu-drone-<zaman>.jpg).
@@ -80,34 +95,65 @@ for z in zliste:
 if degisti:
     json.dump(zj, open("zeka.json", "w"), ensure_ascii=False)
 
-# 4) Yönetmen
-if not os.path.exists("yanit.json"):
-    istek = {"ilan_id": ilan["id"], "sadece_plan": True, "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
-    if ilan.get("ek_fotolar"): istek["ek_fotolar"] = ilan["ek_fotolar"]      # ilana henüz eklenmemiş foto (images'ın başındakiyle aynı sıra)
-    if ilan.get("ilan_duzelt"): istek["ilan_duzelt"] = ilan["ilan_duzelt"]   # teyitli düzeltme (veritabanına dokunmadan)
-    if os.path.exists("analiz/drone_bilgi.json"):
-        db = json.load(open("analiz/drone_bilgi.json"))
-        istek["drone_bilgi"] = db; istek["video_suresi_sn"] = db.get("sure")
-        istek["video_kareleri"] = json.load(open("analiz/kareler.json"))
-    json.dump(istek, open("istek.json", "w"), ensure_ascii=False)
-    log("Yönetmen isteği gönderiliyor")
-    req = urllib.request.Request(N8N + "video-yonetmen-k8p3", data=json.dumps(istek).encode(), headers={"Content-Type": "application/json"})
-    y = json.load(urllib.request.urlopen(req, timeout=900))
-    json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
-y = json.load(open("yanit.json"))
-# data: adresli ek fotoğraflar çizimde yerel dosyadan okunur
-if any(isinstance(u, str) and u.startswith("data:") for u in y.get("fotolar", [])):
-    y["fotolar"] = [os.path.abspath(f"foto/{i}.jpg") if isinstance(u, str) and u.startswith("data:") else u for i, u in enumerate(y["fotolar"], 1)]
-    json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
-plan = y["plan"]; n = len(plan["sahneler"])
-# 4b) ÖN KONTROL: plan ilanla tutarlı mı (render'dan önce)
-ph = on_kontrol.plan_denetle(ilan, plan, json.load(open("zeka.json")))
-if ph:
+# 4) Yönetmen (+ ön kontrol). Plan hatalıysa Yönetmen hatalarla birlikte en çok 3 kez yeniden çalışır.
+import on_kontrol as _ok
+# Kalıp plan ucuz ve ilan verisinden üretilir: önbellekteki eski kalıp plan kullanılmaz (ilan/kod düzeltmesi hemen yansısın).
+if os.environ.get("PLAN_MODU", "kalip") != "yonetmen" and os.path.exists("yanit.json"):
+    try:
+        if json.load(open("yanit.json")).get("plan", {}).get("kalip"): os.remove("yanit.json")
+    except Exception: pass
+for _deneme in range(3):
+    if not os.path.exists("yanit.json"):
+        istek = {"ilan_id": ilan["id"], "sadece_plan": True, "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
+        if os.environ.get("MODEL"): istek["model"] = os.environ["MODEL"]
+        if ilan.get("ek_fotolar"): istek["ek_fotolar"] = ilan["ek_fotolar"]
+        if ilan.get("ilan_duzelt"): istek["ilan_duzelt"] = ilan["ilan_duzelt"]
+        if os.path.exists("analiz/drone_bilgi.json"):
+            db = json.load(open("analiz/drone_bilgi.json"))
+            istek["drone_bilgi"] = db; istek["video_suresi_sn"] = db.get("sure")
+            istek["video_kareleri"] = json.load(open("analiz/kareler.json"))
+        # Cümle bankası: Yönetmen sözleri yalnız bu kayıtlı/kaydedilecek cümlelerden seçer (Manus sesi hazır olsun).
+        import cumle_bankasi
+        istek["cumle_bankasi"] = cumle_bankasi.video_bankasi(ilan)
+        if os.path.exists("onceki_hatalar.json"):
+            istek["onceki_hatalar"] = json.load(open("onceki_hatalar.json"))
+        json.dump(istek, open("istek.json", "w"), ensure_ascii=False)
+        if os.environ.get("PLAN_MODU", "kalip") == "yonetmen":
+            log("Yönetmen isteği gönderiliyor", f"(deneme {_deneme + 1})")
+            import yonetmen_cagir  # n8n yerine (Kasım 2026): aynı akış GitHub'da, OpenAI sitenin kapısından
+            y = yonetmen_cagir.cagir("plan", istek)
+        else:  # varsayılan: kalıp plan (yapay zekâsız, ücretsiz; sözler cümle bankasından)
+            import kalip_plan
+            log("kalıp plan hazırlanıyor")
+            y = kalip_plan.yap(ilan, fotolar, json.load(open("zeka.json")))
+        json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
+    y = json.load(open("yanit.json"))
+    # data: adresli ek fotoğraflar çizimde yerel dosyadan okunur
+    if any(isinstance(u, str) and u.startswith("data:") for u in y.get("fotolar", [])):
+        y["fotolar"] = [os.path.abspath(f"foto/{i}.jpg") if isinstance(u, str) and u.startswith("data:") else u for i, u in enumerate(y["fotolar"], 1)]
+        json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
+    plan = y["plan"]; n = len(plan["sahneler"])
+    # 4b) ÖN KONTROL: plan ilanla tutarlı mı (render'dan önce)
+    ph = _ok.plan_denetle(ilan, plan, json.load(open("zeka.json")))
+    if not ph or os.environ.get("ON_KONTROL_ATLA"):
+        break
     for q in ph: log("PLAN HATASI:", q)
-    if not os.environ.get("ON_KONTROL_ATLA"): raise SystemExit("ÖN KONTROL: plan hatalı, render yapılmadı")
+    json.dump(ph, open("onceki_hatalar.json", "w"), ensure_ascii=False)
+    os.rename("yanit.json", f"yanit_hatali_{_deneme + 1}.json")
+else:
+    raise SystemExit("ÖN KONTROL: plan 3 denemede de hatalı, render yapılmadı")
 log("plan:", n, "sahne;", [s.get("tip") for s in plan["sahneler"]], "drone:", plan.get("drone"))
 
-# 5) sesler: Manus, önbellekli (ses_manus.py): daha önce seslendirilmiş cümle bir daha Manus'a gitmez.
+# 5) sesler: Manus arşivi (ses_arsiv). Eksik cümle varsa eksik_sesler.json yazılır ve iş durur.
+# SADECE_PLAN=1: plan + eksik ses listesi çıkarılır, video yapılmaz (toplu ses listesi için).
+if os.environ.get("SADECE_PLAN"):
+    import ses_manus
+    try:
+        ses_manus.sesle(plan["sahneler"], ".", ilan["id"])
+        json.dump([], open("eksik_sesler.json", "w"))
+    except SystemExit as e:
+        log(str(e))
+    log("SADECE_PLAN: plan ve ses listesi hazır"); raise SystemExit(0)
 if not os.path.exists("ses.json"):
     import ses_manus
     ses = ses_manus.sesle(plan["sahneler"], ".", ilan["id"])
@@ -116,10 +162,13 @@ if not os.path.exists("ses.json"):
 
 # 6) plan + render + kontrol (render tek tek: bellek)
 import fcntl
-kilit = open("/tmp/claude-0/render.lock", "w"); log("render sırası bekleniyor"); fcntl.flock(kilit, fcntl.LOCK_EX)
+kilit = open(os.path.join(os.environ.get("TMPDIR", "/tmp"), "render.lock"), "w"); log("render sırası bekleniyor"); fcntl.flock(kilit, fcntl.LOCK_EX)
 ek = ["--drone", "analiz/drone_bilgi.json"] if os.path.exists("analiz/drone_bilgi.json") else []
 sh([sys.executable, f"{V}/plan_isi.py", "--yanit", "yanit.json", "--sesler", "ses.json", "--ilan", "ilan.json", "--cikis", "is.json", "--zeka", "zeka.json", *ek])
 with open("render.log", "w") as f:
-    subprocess.run([sys.executable, f"{V}/sablon_v6.py", "--is", "is.json", "--cikis", f"{ad}.mp4"], stdout=f, stderr=subprocess.STDOUT, check=True)
+    r = subprocess.run([sys.executable, f"{V}/sablon_v6.py", "--is", "is.json", "--cikis", f"{ad}.mp4"], stdout=f, stderr=subprocess.STDOUT)
+if r.returncode:
+    print(open("render.log").read()[-2500:], flush=True)   # hata sebebi (ör. Whisper'ın duymadığı kayıtlı ses) iş kaydında görünsün
+    raise SystemExit(f"render başarısız (çıkış {r.returncode})")
 sh([sys.executable, f"{V}/video_kontrol.py", f"{ad}.mp4", "is.json"])
 log("BİTTİ", ad)

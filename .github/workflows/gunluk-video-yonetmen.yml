@@ -1,0 +1,182 @@
+name: gunluk-video-yonetmen
+# (Ad "gunluk-video" ile başlamalı: sitenin kapıları yalnız bu adlı iş akışlarının kimlik belgesini kabul ediyor.)
+# Tek ilan için uçtan uca video — n8n'siz Yönetmen (Kasım 2026):
+#   ilan (site) → fotoğraf ölçümü + görsel zekâ → Yönetmen (tools/video/yonetmen, OpenAI sitenin kapısından)
+#   → sesler (OpenAI "nova", site) → plan_isi → sablon_v6 → otomatik kontrol → sitelerde "onay bekliyor".
+# Panelden ya da elle başlatılır: workflow_dispatch (ilan_id).
+on:
+  workflow_call:
+    inputs:
+      ilan_id: { type: string, required: true }
+      is_id: { type: string, required: false }
+      model: { type: string, required: false, default: "gpt-4.1" }
+  workflow_dispatch:
+    inputs:
+      ilan_id:
+        description: "İlan kimliği (listings.id)"
+        required: true
+      is_id:
+        description: "İş kimliği (boşsa ilan slug'ı + -yz; aynı kimlikle yeniden çalışınca plan korunur)"
+        required: false
+      model:
+        description: "Yönetmen modeli"
+        required: false
+        default: "gpt-4.1"
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: video-yonetmen-${{ inputs.ilan_id || 'deneme' }}
+  cancel-in-progress: false
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      HF_HOME: /home/runner/.cache/huggingface
+      WHISPER_MODEL: small
+      ON_KONTROL_ATLA: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - name: Önbellek (modeller, pip, tarayıcı, sesler)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/huggingface
+            ~/.cache/ms-playwright
+            ~/.cache/ses_nova
+            tools/video/modeller
+          key: video-yonetmen-arac-1-${{ github.run_id }}
+          restore-keys: video-yonetmen-arac-1-
+      - name: Araçlar
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            curl -sSL --retry 4 --fail -o /tmp/ff.tar.xz https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz
+            mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
+            echo "/tmp/ff/bin" >> "$GITHUB_PATH"; export PATH="/tmp/ff/bin:$PATH"
+          fi
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-tur >/dev/null 2>&1 || echo "tesseract kurulamadı (yazı tespiti atlanır)"
+          pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "transformers<5" faster-whisper opencv-python-headless pillow numpy open_clip_torch pytesseract
+          cd tools/video/harita && npm install --no-audit --no-fund -q
+          npx playwright install chromium >/dev/null || npx playwright install chromium
+          npx playwright install-deps chromium >/dev/null 2>&1 || echo "install-deps atlandı"
+      - name: Modeller
+        run: |
+          mkdir -p tools/video/modeller && cd tools/video/modeller
+          [ -s RealESRGAN_x4plus.pth ] || curl -sSL --fail -o RealESRGAN_x4plus.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth
+          [ -s realesr-general-x4v3.pth ] || curl -sSL --fail -o realesr-general-x4v3.pth https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesr-general-x4v3.pth
+          # görsel zekâ estetik puanı (LAION aesthetic predictor, MIT)
+          [ -s sa_0_4_vit_b_32_linear.pth ] || curl -sSL --fail -o sa_0_4_vit_b_32_linear.pth https://github.com/LAION-AI/aesthetic-predictor/raw/main/sa_0_4_vit_b_32_linear.pth
+      - name: İlan bilgisi
+        id: ilan
+        env:
+          ILAN_ID: ${{ inputs.ilan_id || 'ilan_009' }}
+          IS_ID: ${{ inputs.is_id }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          u, t = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"], os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+          j = json.load(urllib.request.urlopen(urllib.request.Request(u + "&audience=gunluk-yukle", headers={"Authorization": "bearer " + t})))["value"]
+          req = urllib.request.Request("https://yavuzyigitgayrimenkul.com/api/public/yonetmen", method="POST",
+              data=json.dumps({"islem": "ilan", "ilan_id": os.environ["ILAN_ID"]}).encode(),
+              headers={"Authorization": "Bearer " + j, "Content-Type": "application/json", "User-Agent": "yavuzyigit-video"})
+          rows = json.load(urllib.request.urlopen(req, timeout=60))
+          if not rows: raise SystemExit("ilan bulunamadı")
+          r = rows[0]
+          is_id = os.environ.get("IS_ID") or re.sub(r"[^a-z0-9-]+", "-", (r.get("slug") or r["id"]).lower())[:40].strip("-") + "-yz"
+          k = os.path.join(os.environ["RUNNER_TEMP"], "is", is_id); os.makedirs(k, exist_ok=True)
+          json.dump(r, open(os.path.join(k, "ilan.json"), "w"), ensure_ascii=False)
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"klasor={k}\nis_id={is_id}\n")
+          print("iş:", is_id, "| ilan:", r.get("title"))
+          PY
+      - name: Önceki plan (aynı iş yeniden çalışırsa plan ve hazır dosyalar korunur)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ steps.ilan.outputs.klasor }}/yanit.json
+            ${{ steps.ilan.outputs.klasor }}/istek.json
+            ${{ steps.ilan.outputs.klasor }}/zeka.json
+            ${{ steps.ilan.outputs.klasor }}/olcum.json
+            ${{ steps.ilan.outputs.klasor }}/on_kontrol.json
+          key: video-is-${{ steps.ilan.outputs.is_id }}-${{ github.run_id }}
+          restore-keys: video-is-${{ steps.ilan.outputs.is_id }}-
+      - name: Yönetmen + ses + video + kontrol
+        env:
+          MODEL: ${{ inputs.model || 'gpt-4.1' }}
+        run: |
+          export TMPDIR="$RUNNER_TEMP"
+          set -o pipefail
+          python tools/video/ilan_hazirla.py "${{ steps.ilan.outputs.klasor }}" video 2>&1 | tail -150 || true
+          if [ -s "${{ steps.ilan.outputs.klasor }}/eksik_sesler.json" ] && [ ! -s "${{ steps.ilan.outputs.klasor }}/video.mp4" ]; then
+            echo "::error::Eksik Manus sesleri var; liste iş özetinde. Sesler eklenince aynı iş kimliğiyle yeniden çalıştırın."; exit 1
+          fi
+          test -s "${{ steps.ilan.outputs.klasor }}/video.mp4"
+      - name: Planı sakla (eksik ses eklenince aynı plan kullanılır)
+        if: always() && steps.ilan.outputs.klasor != ''
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ steps.ilan.outputs.klasor }}/yanit.json
+            ${{ steps.ilan.outputs.klasor }}/istek.json
+            ${{ steps.ilan.outputs.klasor }}/zeka.json
+            ${{ steps.ilan.outputs.klasor }}/olcum.json
+            ${{ steps.ilan.outputs.klasor }}/on_kontrol.json
+          key: video-is-${{ steps.ilan.outputs.is_id }}-${{ github.run_id }}
+      - name: Arşive yükle (onay bekliyor)
+        run: |
+          cd "${{ steps.ilan.outputs.klasor }}"
+          # Renk/ışık ölçümü sorun bulursa video yine yüklenir ama onay listesinde uyarıyla görünür (siz karar verirsiniz).
+          if [ -f renk_red ]; then echo "RENK/IŞIK UYARISI (video uyarıyla yükleniyor):"; cat renk_red; fi
+          bash "$GITHUB_WORKSPACE/tools/video/sikistir.sh" video.mp4
+          B=$(stat -c %s video.mp4)
+          if [ "$B" -gt 47000000 ]; then
+            SURE=$(ffprobe -v error -show_entries format=duration -of csv=p=0 video.mp4)
+            KBPS=$(python3 -c "print(int(40*8*1000/float('$SURE')) - 160)")
+            ffmpeg -v error -y -i video.mp4 -c:v libx264 -preset medium -b:v ${KBPS}k -maxrate $((KBPS*3/2))k -bufsize $((KBPS*2))k -pix_fmt yuv420p -c:a aac -b:a 128k -movflags +faststart video_k.mp4
+            mv video_k.mp4 video.mp4
+          fi
+          [ -f video-kapak.jpg ] && cp video-kapak.jpg kapak.jpg || ffmpeg -v error -y -ss 1 -i video.mp4 -frames:v 1 -q:v 3 kapak.jpg
+          python3 - <<'PY'
+          import json
+          j = json.load(open("is.json")); r = {}; k = {}
+          try: r = json.load(open("video-rapor.json"))
+          except Exception: pass
+          try: k = json.load(open("video-kontrol.json"))
+          except Exception: pass
+          uy = list(j.get("uyarilar") or [])
+          import os
+          if os.path.exists("renk_red"):
+              uy.insert(0, "Renk/ışık ölçümü: fotoğraflarda renk kayması olabilir; yayınlamadan önce izleyin.")
+          if k and not k.get("yayina_uygun", True):
+              uy.insert(0, "Otomatik son kontrol sorun buldu; yayınlamadan önce videoyu izleyin.")
+          json.dump({"ilan_id": j.get("ilan_id", ""), "baslik": j.get("youtube_baslik") or (j.get("ilan") or {}).get("title", ""),
+                     "aciklama": j.get("aciklama", ""), "hashtagler": j.get("hashtagler") or [], "kapak": True,
+                     "sure_sn": r.get("sure_sn"), "sablon": "v6-yonetmen", "uyarilar": uy}, open("kayit.json", "w"), ensure_ascii=False)
+          PY
+          JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+          for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json"; do
+            set -- $P
+            ok=0
+            for d in 1 2 3 4 5; do
+              if curl -sS --fail -o /tmp/yanit.txt -X POST -H "Authorization: Bearer $JETON" --data-binary "@$2" \
+                   "https://yavuzyigitgayrimenkul.com/api/public/gunluk-yukle?dosya=$1&is=${{ steps.ilan.outputs.is_id }}"; then ok=1; break; fi
+              echo " deneme $d başarısız"; sleep $((d * 20))
+            done
+            [ $ok = 1 ] || { echo "$1 yüklenemedi"; exit 1; }
+            echo " ${{ steps.ilan.outputs.is_id }} $1 yüklendi"
+          done
+      - name: Hata olursa ara dosyalar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yonetmen-${{ steps.ilan.outputs.is_id }}
+          path: |
+            ${{ steps.ilan.outputs.klasor }}/*.json
+            ${{ steps.ilan.outputs.klasor }}/*.log
+          retention-days: 5

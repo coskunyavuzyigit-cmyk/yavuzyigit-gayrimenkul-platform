@@ -1,0 +1,49 @@
+name: gunluk-video-toplu
+# Toplu ilan videosu: yayındaki ilanların hepsi için kalıp planla (yapay zekâsız) bir video;
+# her ilan ayrı iş (gunluk-video-yonetmen). Videolar sitelerde "onay bekliyor" olarak düşer.
+on:
+  workflow_dispatch:
+    inputs:
+      atla:
+        description: "Virgülle atlanacak ilan kimlikleri (isteğe bağlı)"
+        required: false
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    outputs:
+      isler: ${{ steps.l.outputs.isler }}
+    steps:
+      - id: l
+        env:
+          ATLA: ${{ inputs.atla || 'ilan_009,ilan_010' }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request
+          u, t = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"], os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+          j = json.load(urllib.request.urlopen(urllib.request.Request(u + "&audience=gunluk-yukle", headers={"Authorization": "bearer " + t})))["value"]
+          req = urllib.request.Request("https://yavuzyigitgayrimenkul.com/api/public/yonetmen", method="POST",
+              data=json.dumps({"islem": "ilanlar"}).encode(),
+              headers={"Authorization": "Bearer " + j, "Content-Type": "application/json", "User-Agent": "yavuzyigit-video"})
+          rows = json.load(urllib.request.urlopen(req, timeout=90))
+          atla = {x.strip() for x in (os.environ.get("ATLA") or "").split(",") if x.strip()}
+          isler = []
+          for r in rows:
+              if r["id"] in atla: continue
+              if len([x for x in (r.get("images") or []) if isinstance(x, str)]) < 3: continue
+              isler.append(r["id"])
+          print(len(isler), "ilan")
+          open(os.environ["GITHUB_OUTPUT"], "a").write("isler=" + json.dumps(isler) + "\n")
+          PY
+  video:
+    needs: liste
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        ilan: ${{ fromJson(needs.liste.outputs.isler) }}
+    uses: ./.github/workflows/gunluk-video-yonetmen.yml
+    with:
+      ilan_id: ${{ matrix.ilan }}

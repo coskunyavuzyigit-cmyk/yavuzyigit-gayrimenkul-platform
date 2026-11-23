@@ -76,8 +76,8 @@ def _manus_iste(eksik, baslik):
 
 
 def sesle(sahneler, klasor, baslik="video"):
-    # Kasım 2026: varsayılan ses OpenAI "nova" (ses_nova.py). Eski Manus hattı için SES_MOTORU=manus.
-    if os.environ.get("SES_MOTORU", "nova") != "manus":
+    # Varsayılan ses Manus (arşivdeki sesler). OpenAI "nova" denendi, beğenilmedi; istenirse SES_MOTORU=nova.
+    if os.environ.get("SES_MOTORU", "manus") == "nova":
         import ses_nova
         return ses_nova.sesle(sahneler, klasor, baslik)
     os.makedirs(os.path.join(klasor, "ses"), exist_ok=True); os.makedirs(ONBELLEK, exist_ok=True)
@@ -93,9 +93,19 @@ def sesle(sahneler, klasor, baslik="video"):
             shutil.copyfile(ortak, os.path.join(klasor, goreli)); sonuc[no] = goreli
         else:
             eksik.append({"no": no, "soz": soz})
-    log(f"önbellekten {len(sonuc)} ses alındı, Manus'a giden {len(eksik)} cümle")
+    log(f"önbellekten {len(sonuc)} ses alındı, eksik {len(eksik)} cümle")
     if not eksik:
         return sonuc
+    # n8n kapandı (Kasım 2026): Manus'a otomatik görev gönderilemiyor. Eksik cümleler listelenir;
+    # Coşkun Bey Manus'ta seslendirtip verir, ses_arsiv'e eklenir (ses_ekle.py), iş yeniden çalıştırılır.
+    if os.environ.get("MANUS_N8N") != "1":
+        json.dump(eksik, open(os.path.join(klasor, "eksik_sesler.json"), "w"), ensure_ascii=False, indent=1)
+        ozet = os.environ.get("GITHUB_STEP_SUMMARY")
+        metin = "\n".join(f"{i}. {m['soz']}" for i, m in enumerate(eksik, 1))
+        if ozet:
+            open(ozet, "a").write(f"## Eksik Manus sesleri ({len(eksik)})\n\n{metin}\n")
+        print("EKSİK MANUS SESLERİ:\n" + metin, flush=True)
+        raise SystemExit(f"EKSİK SES: {len(eksik)} cümle arşivde yok (eksik_sesler.json)")
     # Manus bazen cümlenin başını/sonunu kesiyor: her yeni ses Whisper ile dinlenir (ses_kontrol), eksik okunan
     # cümle arşive GİRMEZ ve yalnız o cümleler tekrar istenir (en çok 3 tur).
     for tur in range(1, 4):

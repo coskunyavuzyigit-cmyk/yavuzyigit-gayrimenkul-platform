@@ -1,0 +1,14 @@
+name: baglanti-kontrol
+# Sitenin bağlantı durumunu (WhatsApp / Facebook / Meta uygulaması) okur; yalnız evet/hayır döner, anahtar içermez.
+on:
+  push:
+    branches: [ccr-228ec919-fg0xeg]
+    paths: [".github/workflows/baglanti-kontrol.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kontrol:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -sS -m 30 https://yavuzyigitgayrimenkul.com/api/public/baglanti-durumu | python3 -m json.tool
