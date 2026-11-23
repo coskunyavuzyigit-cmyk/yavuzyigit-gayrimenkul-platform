@@ -6,11 +6,19 @@ import { whatsappUrl } from '@/lib/format';
 import { BRAND_NAME, usePageTitle } from '@/lib/brand';
 import { VideoPaylas } from '@/components/VideoPaylas';
 
-// İlan videoları ana sitenin veritabanından okunur (yalnız onaylanmış ve ilanı yayında olanlar —
-// veritabanı kuralları bunu zorunlu kılar). Onay ana sitedeki yönetici akışından verilir.
-const MAIN_URL = (import.meta.env.VITE_MAIN_SUPABASE_URL as string | undefined) ?? 'https://jtguowhsagoihxdqqshf.supabase.co';
-const MAIN_KEY = (import.meta.env.VITE_MAIN_SUPABASE_KEY as string | undefined) ?? 'sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0';
-const DEPO = `${MAIN_URL}/storage/v1/object/public/gunluk-video/`;
+// İlan videoları ana sitenin video kapısından okunur (/api/ana/videolar → yavuzyigitgayrimenkul.com;
+// yalnız onaylanmış ve sitede görünür olanlar). Kasım 2026'dan beri videolar Cloudflare'de (D1 + R2);
+// kapı tam dosya adresi verdiği için DEPO boş. Onay ana sitedeki yönetici akışından verilir.
+const DEPO = '';
+type AnaVideo = { id: string; baslik: string | null; aciklama: string | null; hashtagler: string[] | null; video_url: string; kapak_url: string | null; ilan: { slug: string | null; title: string | null; price: number | null } | null };
+const anaVideolar = (limit: number) =>
+  fetch('/api/ana/videolar', { headers: { accept: 'application/json' } })
+    .then((r) => (r.ok ? r.json() : { videolar: [] }))
+    .then((d: { videolar?: AnaVideo[] }) =>
+      (d.videolar ?? []).slice(0, limit).map((v) => ({
+        id: v.id, baslik: v.baslik, aciklama: v.aciklama, hashtagler: v.hashtagler,
+        video_yolu: v.video_url, kapak_yolu: v.kapak_url, listings: v.ilan,
+      })));
 
 type Video = {
   id: string;
@@ -35,15 +43,7 @@ export default function VideosPage() {
   const [ses, setSes] = useState(false);
 
   useEffect(() => {
-    const q = new URLSearchParams({
-      select: 'id,aciklama,hashtagler,video_yolu,kapak_yolu,listings(slug,title,price)',
-      site_gorunur: 'eq.true',
-      durum: 'in.(onaylandi,yayinda)',
-      order: 'created_at.desc',
-      limit: '60',
-    });
-    fetch(`${MAIN_URL}/rest/v1/ilan_videolari?${q}`, { headers: { apikey: MAIN_KEY } })
-      .then((r) => (r.ok ? r.json() : []))
+    anaVideolar(60)
       .then((d: Video[]) => setVideolar(Array.isArray(d) ? d : []))
       .catch(() => setVideolar([]));
   }, []);

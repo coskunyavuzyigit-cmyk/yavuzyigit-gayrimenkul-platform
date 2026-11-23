@@ -2,10 +2,8 @@
 // sonrası kısmının en çok son 6 karakteridir (ana sitedeki shortKey ile aynı kural).
 // Yalnız TAM eşleşen tek yayındaki ilana gider; yoksa ana sayfaya düşer.
 // WhatsApp/Facebook yönlendirmeyi izleyip /ilan sayfasının fotoğraflı önizlemesini okur.
-export const config = { runtime: 'edge' };
+import { anaIlanlar, anaVideoKod } from '../worker/ana';
 
-const MAIN_URL = 'https://jtguowhsagoihxdqqshf.supabase.co';
-const MAIN_KEY = 'sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0';
 const HIDDEN = ['passive', 'sold', 'draft'];
 
 const shortKey = (id: string) => {
@@ -18,18 +16,7 @@ async function videoYonlendir(url: URL, kanal: string): Promise<Response> {
   const kod = (url.searchParams.get('vkod') ?? '').toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 8);
   let id = '';
   if (kod.length === 8) {
-    try {
-      const q = new URL(`${MAIN_URL}/rest/v1/ilan_videolari`);
-      q.searchParams.set('select', 'id');
-      q.searchParams.append('id', `gte.${kod}-0000-0000-0000-000000000000`);
-      q.searchParams.append('id', `lte.${kod}-ffff-ffff-ffff-ffffffffffff`);
-      q.searchParams.set('limit', '2');
-      const r = await fetch(q, { headers: { apikey: MAIN_KEY, accept: 'application/json' } });
-      if (r.ok) {
-        const rows = (await r.json()) as { id: string }[];
-        if (rows.length === 1) id = rows[0].id;
-      }
-    } catch { /* video listesine düşer */ }
+    id = (await anaVideoKod(kod)) ?? '';
   }
   const hedef = id ? `/videolar?v=${encodeURIComponent(id)}&ref=paylas&kanal=${kanal}` : '/videolar';
   return new Response(null, {
@@ -51,16 +38,10 @@ export default async function handler(request: Request): Promise<Response> {
   let slug = '';
   if (kod) {
     try {
-      const q = new URL(`${MAIN_URL}/rest/v1/listings`);
-      q.searchParams.set('select', 'id,slug,status');
-      q.searchParams.set('id', `like.*${kod}`);
-      q.searchParams.set('limit', '10');
-      const r = await fetch(q, { headers: { apikey: MAIN_KEY, accept: 'application/json' } });
-      if (r.ok) {
-        const rows = ((await r.json()) as { id: string; slug: string | null; status: string | null }[])
-          .filter((x) => shortKey(String(x.id)) === kod && !HIDDEN.includes(x.status || 'published'));
-        if (rows.length === 1) slug = rows[0].slug || rows[0].id;
-      }
+      const rows = (await anaIlanlar())
+        .map((x) => ({ id: String(x.id), slug: (x.slug as string | null) ?? null, status: (x.status as string | null) ?? null }))
+        .filter((x) => shortKey(x.id) === kod && !HIDDEN.includes(x.status || 'published'));
+      if (rows.length === 1) slug = rows[0].slug || rows[0].id;
     } catch { /* ana sayfaya düşer */ }
   }
   const hedef = slug

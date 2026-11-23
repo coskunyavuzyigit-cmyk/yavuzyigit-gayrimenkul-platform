@@ -33,3 +33,5 @@ tools/video/modeller/*.pth
 
 # TypeScript derleme önbelleği
 *.tsbuildinfo
+
+.wrangler/

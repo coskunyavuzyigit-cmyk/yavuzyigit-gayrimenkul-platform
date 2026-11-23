@@ -1,10 +1,8 @@
 // /sitemap.xml — built on every request (cached briefly) from the main site's
-// live database, so a listing published in the panel is listed automatically.
-export const config = { runtime: 'edge' };
+// visible listing list (Cloudflare copy), so a listing published in the panel is listed automatically.
+import { anaIlanlar } from '../worker/ana';
 
 const SITE = 'https://karasukocaali.com';
-const MAIN_URL = 'https://jtguowhsagoihxdqqshf.supabase.co';
-const MAIN_KEY = 'sb_publishable_c8IAfnvng4k6K-YgjtQhZg_yArozyw0';
 const HIDDEN = ['passive', 'sold', 'draft'];
 const STATIC_PAGES = ['/', '/kampanya/kocaali-arsa', '/kampanya/arsa-anahtar-teslim-ev', '/kampanya/karasu-villa'];
 
@@ -13,11 +11,10 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export default async function handler(): Promise<Response> {
   let rows: { id: string; slug: string | null; status: string | null; updated_at: string | null }[] = [];
   try {
-    const q = new URL(`${MAIN_URL}/rest/v1/listings`);
-    q.searchParams.set('select', 'id,slug,status,updated_at');
-    q.searchParams.set('order', 'updated_at.desc');
-    const r = await fetch(q, { headers: { apikey: MAIN_KEY, accept: 'application/json' } });
-    if (r.ok) rows = await r.json();
+    rows = (await anaIlanlar()).map((r) => ({
+      id: String(r.id), slug: (r.slug as string | null) ?? null, status: (r.status as string | null) ?? null,
+      updated_at: (r.updated_at as string | null) ?? null,
+    }));
   } catch { /* still return the static pages */ }
 
   const today = new Date().toISOString().slice(0, 10);

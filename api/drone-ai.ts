@@ -1,7 +1,7 @@
 // /api/drone-ai — isteğe bağlı yapay zekâ ile "uydu → gerçekçi drone fotoğrafı" dönüşümü.
 // Tarayıcıdaki yerel dönüşüm her zaman çalışır; bu uç yalnız REPLICATE_API_TOKEN tanımlıysa açılır.
 //
-// Ortam değişkenleri (Vercel → Settings → Environment Variables):
+// Gizli değişkenler (Cloudflare → Workers → karasukocaali → Settings → Variables and Secrets):
 //   REPLICATE_API_TOKEN   zorunlu — Replicate API anahtarı
 //   DRONE_AI_ANAHTAR      isteğe bağlı — tanımlıysa istemci bu şifreyi x-drone-key başlığında göndermeli (ücretli çağrıyı korur)
 //   DRONE_AI_MODEL        isteğe bağlı — varsayılan black-forest-labs/flux-kontext-pro (talimatla düzenleme, düzeni korur)
@@ -10,7 +10,7 @@
 // GET  ?id=<id>                    → {status, error?}
 // GET  ?id=<id>&img=1              → görüntü baytları (tuval "kirlenmesin" diye aynı alan adından)
 // GET  ?durum=1                    → {aktif, sifreli, model}
-export const config = { runtime: 'edge' };
+import type { Env } from '../worker/index';
 
 const PROMPT =
   'Convert this satellite image into a photorealistic aerial photograph taken by a DJI drone camera on a clear sunny day, ' +
@@ -22,12 +22,11 @@ const PROMPT =
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
-const env = (k: string): string => {
-  const p = (globalThis as unknown as { process?: { env?: Record<string, string | undefined> } }).process;
-  return p?.env?.[k] ?? '';
-};
+let ortam: Record<string, unknown> = {};
+const env = (k: string): string => (typeof ortam[k] === 'string' ? (ortam[k] as string) : '');
 
-export default async function handler(req: Request): Promise<Response> {
+export default async function handler(req: Request, e: Env): Promise<Response> {
+  ortam = e as unknown as Record<string, unknown>;
   const url = new URL(req.url);
   const token = env('REPLICATE_API_TOKEN');
   const secret = env('DRONE_AI_ANAHTAR');
@@ -58,7 +57,7 @@ export default async function handler(req: Request): Promise<Response> {
         },
       }),
     });
-    const j = await r.json().catch(() => ({}));
+    const j = (await r.json().catch(() => ({}))) as { id?: string; status?: string; error?: unknown; detail?: string; title?: string; output?: string | string[] };
     if (!r.ok) return json({ error: j.detail || j.title || `Model hatası (${r.status})` }, 502);
     return json({ id: j.id });
   }
@@ -66,7 +65,7 @@ export default async function handler(req: Request): Promise<Response> {
   const id = (url.searchParams.get('id') ?? '').replace(/[^a-z0-9]/gi, '').slice(0, 64);
   if (!id) return json({ error: 'id eksik' }, 400);
   const r = await fetch(`https://api.replicate.com/v1/predictions/${id}`, { headers: auth });
-  const j = await r.json().catch(() => ({}));
+  const j = (await r.json().catch(() => ({}))) as { id?: string; status?: string; error?: unknown; detail?: string; title?: string; output?: string | string[] };
   if (!r.ok) return json({ error: j.detail || 'Bulunamadı' }, r.status);
 
   if (url.searchParams.has('img')) {
