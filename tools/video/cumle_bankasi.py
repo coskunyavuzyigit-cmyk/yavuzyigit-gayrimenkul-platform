@@ -101,6 +101,11 @@ def m2_onayli(r):
     except Exception: return False
 
 
+def eski_ev(r):
+    """Başlıkta/özette "eski ev" yazan ilanlar (yalnız bina yaşına bakılmaz)."""
+    return bool(re.search(r"eski (bir )?ev", f"{r.get('title')} {r.get('summary')}", re.I))
+
+
 def ilan_cumleleri(r):
     k, a = _j(r.get("konut")), _j(r.get("arsa"))
     yer = _yer(r)
@@ -108,7 +113,14 @@ def ilan_cumleleri(r):
     fiyat = int(_sayi(r.get("price")))
     kat = r.get("category")
     out = []
-    if kat == "ev" or r.get("alt_tur"):
+    if eski_ev(r):
+        # Eski ev: evin odası, banyosu, mutfağı övülmez; yalnız "eski bir ev" denir, arazi öne çıkar.
+        if "fındık" in f"{r.get('title')} {r.get('tapu_status')}".lower() and yer and m2:
+            out.append(f"{_ek_de(yer).replace(chr(39), '’')}, {sozle(m2)} metrekare fındık bahçesi.")
+        elif yer and m2:
+            out.append(f"{_ek_de(yer)} {sozle(m2)} metrekare arsa.")
+        out.append("Bahçe içinde eski bir ev bulunuyor.")
+    elif kat == "ev" or r.get("alt_tur"):
         tur = TUR_AD.get(str(r.get("alt_tur") or ""), "müstakil ev")
         oda = str(k.get("oda") or r.get("room_count") or "")
         brut = int(_sayi(k.get("brut_m2")) or m2)

@@ -66,7 +66,7 @@ def yap(ilan, fotolar, zeka=None):
     for c in geri[1:]:
         if c in (kanca,): continue
         sozler.append(("foto", c, {"m2": str(m2)} if "artı" in c and m2 else {}))
-    if konut:
+    if konut and not cb.eski_ev(ilan):
         for oda, c in ODA_CUMLE:
             if len(sozler) >= 5: break
             if oda in odalar: sozler.append(("foto", c, {"oda": oda[:1].upper() + oda[1:]}))
