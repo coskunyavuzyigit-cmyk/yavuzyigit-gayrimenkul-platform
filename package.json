@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "deploy": "vite build && wrangler deploy",
-    "typecheck:worker": "tsc --noEmit -p tsconfig.worker.json"
+    "typecheck:worker": "tsc --noEmit -p tsconfig.worker.json",
+    "deploy:inline": "vite build && node scripts/inline-assets.mjs && wrangler deploy --config .inline/wrangler.json"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.57.4",

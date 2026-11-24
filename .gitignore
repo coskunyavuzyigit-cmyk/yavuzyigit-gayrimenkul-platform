@@ -35,3 +35,6 @@ tools/video/modeller/*.pth
 *.tsbuildinfo
 
 .wrangler/
+
+# Gömülü dosyalarla yayın çıktısı (npm run deploy:inline)
+.inline/
