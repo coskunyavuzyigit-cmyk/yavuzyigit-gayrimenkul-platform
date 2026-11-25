@@ -14,7 +14,7 @@ Senaryo biçimi:
    "aciklama": "...", "hashtagler": ["#..."], "baslik": "..."}
 Kullanım (kod içinden): reklam_plan.yap(ilan, fotolar, senaryo) -> yanit (dict)
 """
-import json, os, re
+import json, os, re, subprocess
 
 V = os.path.dirname(os.path.abspath(__file__))
 KLASOR = os.path.join(V, "reklam_senaryolari")
@@ -26,6 +26,17 @@ def senaryo_oku(kod):
     return json.load(open(os.path.join(KLASOR, f"{kod.upper()}.json"), encoding="utf-8"))
 
 
+def _video_var(url):
+    """Drone videosu gerçekten açılıyor mu (görüntü akışı ve boyutu var mı)? Bozuk/erişilemez video reklamı durdurmasın."""
+    if not url: return False
+    try:
+        r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
+                            "-of", "csv=p=0", url], capture_output=True, text=True, timeout=60).stdout.strip().split(",")
+        return len(r) >= 2 and r[0].isdigit() and r[1].isdigit()
+    except Exception:
+        return False
+
+
 def _tl(n):
     return f"{int(float(n)):,}".replace(",", ".") + " TL"
 
@@ -33,7 +44,7 @@ def _tl(n):
 def yap(ilan, fotolar, senaryo):
     lp = ilan.get("listing_parcels"); lp = lp[0] if isinstance(lp, list) and lp else (lp or {})
     parsel_var = bool(lp.get("geojson")) and lp.get("status") == "ok"
-    drone_var = bool(ilan.get("video_url"))
+    drone_var = _video_var(ilan.get("video_url"))   # açılmayan videoda drone yerine fotoğraf
     m2 = str(int(float(ilan.get("area_m2") or 0)) or "")
     yer = " / ".join(x for x in (str(ilan.get("region") or "").strip(), str(ilan.get("neighborhood") or "").replace("Mahallesi", "").strip()) if x)
     sahneler, drone_sayisi = [], 0
