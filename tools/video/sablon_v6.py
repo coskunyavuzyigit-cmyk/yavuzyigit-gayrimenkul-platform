@@ -317,7 +317,7 @@ def main():
         if s["tip"] == "kapanis": s["_sure"] = max(s["_sure"], 5.5)
     def toplam_sure():
         return KAPAK_SN + sum(x["_sure"] for x in sahneler) - GECIS * (len(sahneler) - 1)
-    HEDEF_SN = max(30.0, min(40.0, float(job.get("hedef_sure_sn") or 30.0))) + 2.0   # yönetmenin süre kararı + 2 sn pay
+    HEDEF_SN = (max(15.0, min(25.0, float(job.get("hedef_sure_sn") or 25.0))) if job.get("reklam") else max(30.0, min(40.0, float(job.get("hedef_sure_sn") or 30.0)))) + 2.0   # yönetmenin süre kararı + 2 sn pay
     if toplam_sure() > HEDEF_SN:
         konusma = sum(v4.sure(x["_ses"]) for x in sahneler)
         hiz = round(min(1.10, 1 + (toplam_sure() - HEDEF_SN) / max(konusma, 1)), 3)
@@ -750,7 +750,7 @@ def main():
             if f > 0.85 and len(galeri) > 1:
                 b_ = v4.ken_burns(galeri[(n + 1) % len(galeri)], 0.0, adim * 1.2, (n + 1) % 4).convert("RGBA")
                 a_ = Image.blend(a_, b_, (f - 0.85) / 0.15)
-            a_.alpha_composite(karartma); a_.alpha_composite(vin); v5.kapanis(a_, yt, logo, kelime="EV" if ilan.get("alt_tur") else "ARSA")
+            a_.alpha_composite(karartma); a_.alpha_composite(vin); (v5.kapanis(a_, yt, logo, ust="Hemen", buyuk="WhatsApp'tan yaz") if job.get("reklam") else v5.kapanis(a_, yt, logo, kelime="EV" if ilan.get("alt_tur") else "ARSA"))
             return a_
         if drone_kareleri.get(id(s)):                       # görüntü drone videosundan (yalnız drone kurgusu)
             dk = drone_kareleri[id(s)]

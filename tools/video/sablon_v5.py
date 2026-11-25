@@ -194,19 +194,22 @@ def notlar(kare, s, t, odak, fiyat_ekran):
         el_cizgisi(d, ok_noktalari(96, fy_ + pk.height + 4, 96 + pk.width - 40, fy_ + pk.height - 6, 0.03), (t - 1.3) / 0.5, SARI + (255,), 12)
     kare.alpha_composite(katman)
 
-def kapanis(kare, t, logo, kelime="ARSA"):
+def kapanis(kare, t, logo, kelime="ARSA", ust="Detaylar için yoruma", buyuk=None):
+    """Kapanış ekranı. Reklam sürümünde ust="Hemen", buyuk="WhatsApp'tan yaz" (yoruma ARSA yerine)."""
     katman = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(katman)
     p = kolay_geri((t - 0.05) / 0.55)
     if logo is not None and p > 0:
         lg = logo.resize((max(1, int(logo.width * 1.45 * (0.7 + 0.3 * p))), max(1, int(logo.height * 1.45 * (0.7 + 0.3 * p)))))
         katman.alpha_composite(lg, (int((W - lg.width) / 2), int(360 - (lg.height - logo.height * 1.45) / 2)))
     y = 360 + int((logo.height if logo is not None else 300) * 1.45) - 40
-    yk = yazi_katmani(["Detaylar için yoruma"], el_yazisi(104)); yk2 = silerek(yk, kolay((t - 0.6) / 0.6))
+    yk = yazi_katmani([ust], el_yazisi(104)); yk2 = silerek(yk, kolay((t - 0.6) / 0.6))
     if yk2: katman.alpha_composite(yk2, (int((W - yk.width) / 2), y))
     y += yk.height - 10
     p2 = kolay_geri((t - 1.15) / 0.4)
     if p2 > 0:
-        ak = yazi_katmani([f"{kelime} yaz"], font("BlackItalic", 150), renk=SARI)
+        ak = yazi_katmani([buyuk or f"{kelime} yaz"], font("BlackItalic", 150), renk=SARI)
+        if ak.width > W - 80:                      # uzun yazı ("WhatsApp'tan yaz") ekrana sığsın
+            ak = ak.resize((W - 80, max(1, int(ak.height * (W - 80) / ak.width))))
         k = ak.resize((max(1, int(ak.width * (0.6 + 0.4 * p2))), max(1, int(ak.height * (0.6 + 0.4 * p2)))))
         katman.alpha_composite(k, (int((W - k.width) / 2), y + int((ak.height - k.height) / 2)))
     y += 200

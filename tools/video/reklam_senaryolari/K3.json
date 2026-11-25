@@ -1,0 +1,42 @@
+{
+ "kod": "K3",
+ "ilan_id": "ilan_1792688081008",
+ "stil": "sakin",
+ "baslik": "Kocaali Alandere 808 m² bahçe içinde deniz manzaralı 3+1 müstakil ev",
+ "sahneler": [
+  {
+   "tip": "kanca",
+   "drone": true,
+   "soz": "Deniz manzaralı, sekiz yüz sekiz metrekare bahçe içinde müstakil ev."
+  },
+  {
+   "tip": "harita",
+   "soz": "Kocaali Alandere'de, denize bir kilometre."
+  },
+  {
+   "tip": "foto",
+   "oda": "salon",
+   "soz": "Üç artı bir, iki banyo, iskanlı ve krediye uygun."
+  },
+  {
+   "tip": "foto",
+   "oda": "balkon",
+   "soz": "Doğalgaz kombili, iki balkonlu."
+  },
+  {
+   "tip": "fiyat",
+   "soz": "Fiyatı dört milyon üç yüz bin lira."
+  }
+ ],
+ "aciklama": "Deniz manzaralı, bahçeli müstakil ev 🏡\nKocaali Alandere'de 808 m² bahçe içinde 3+1 ev. Denize 1 km, iki banyo, iki balkon, doğalgaz kombili, iskanlı ve krediye uygun.\nFiyat 4.300.000 TL\n👇 WhatsApp'tan yazın, videosunu ve konumunu gönderelim.",
+ "hashtagler": [
+  "#kocaali",
+  "#alandere",
+  "#müstakilev",
+  "#denizmanzarası",
+  "#satılıkev",
+  "#yazlık",
+  "#yavuzyiğitgayrimenkul"
+ ],
+ "hedef_sure_sn": 25
+}

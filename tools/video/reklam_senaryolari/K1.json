@@ -1,0 +1,42 @@
+{
+ "kod": "K1",
+ "ilan_id": "ilan_038_kozluk_500m2_arsa_ev",
+ "stil": "enerjik",
+ "baslik": "Kocaali Kozluk 500 m² ruhsatlı arsa + 82 m² ev, 6 ayda teslim",
+ "sahneler": [
+  {
+   "tip": "kanca",
+   "drone": true,
+   "soz": "Aralıkta başlayın, haziranda kendi evinizde olun."
+  },
+  {
+   "tip": "harita",
+   "soz": "Ruhsatı hazır beş yüz metrekare müstakil tapulu arsa."
+  },
+  {
+   "tip": "ev",
+   "soz": "Seksen iki metrekare tek katlı ev, altı ayda teslim garantili.",
+   "baslik": "82 m² ev • 6 ayda teslim"
+  },
+  {
+   "tip": "bilgi",
+   "soz": "Arsa ve ev birlikte dört milyon sekiz yüz elli bin.",
+   "baslik": "Arsa + ev 4.850.000 TL"
+  },
+  {
+   "tip": "fiyat",
+   "soz": "Arsa iki milyon yüz elli bin lira."
+  }
+ ],
+ "aciklama": "Aralıkta başla, haziranda evinde ol ☀️\nKocaali Kozluk'ta ruhsatı hazır 500 m² müstakil tapulu arsa. İsterseniz 82 m² tek katlı evinizi de biz yapıyoruz: sözleşmeli, hakedişli, 6 ayda teslim garantili.\nArsa 2.150.000 TL • Arsa + ev 4.850.000 TL\n👇 WhatsApp'tan yazın, videosunu ve konumunu hemen gönderelim.",
+ "hashtagler": [
+  "#kocaali",
+  "#kozluk",
+  "#ruhsatlıarsa",
+  "#yazlık",
+  "#müstakilev",
+  "#satılıkarsa",
+  "#yavuzyiğitgayrimenkul"
+ ],
+ "hedef_sure_sn": 25
+}

@@ -100,8 +100,10 @@ import on_kontrol as _ok
 # Kalıp plan ucuz ve ilan verisinden üretilir: önbellekteki eski kalıp plan kullanılmaz (ilan/kod düzeltmesi hemen yansısın).
 if os.environ.get("PLAN_MODU", "kalip") != "yonetmen" and os.path.exists("yanit.json"):
     try:
-        if json.load(open("yanit.json")).get("plan", {}).get("kalip"): os.remove("yanit.json")
+        _p = json.load(open("yanit.json")).get("plan", {})
+        if _p.get("kalip") or _p.get("reklam"): os.remove("yanit.json")   # senaryo düzeltmesi hemen yansısın
     except Exception: pass
+REKLAM_KODU = (os.environ.get("REKLAM_KODU") or "").strip().upper()
 for _deneme in range(3):
     if not os.path.exists("yanit.json"):
         istek = {"ilan_id": ilan["id"], "sadece_plan": True, "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
@@ -118,7 +120,11 @@ for _deneme in range(3):
         if os.path.exists("onceki_hatalar.json"):
             istek["onceki_hatalar"] = json.load(open("onceki_hatalar.json"))
         json.dump(istek, open("istek.json", "w"), ensure_ascii=False)
-        if os.environ.get("PLAN_MODU", "kalip") == "yonetmen":
+        if REKLAM_KODU:  # reklam kesimi: onaylı senaryo birebir (Kışın Al, Yaza Hazır kampanyası, Aralık 2026)
+            import reklam_plan
+            log("reklam planı hazırlanıyor", REKLAM_KODU)
+            y = reklam_plan.yap(ilan, fotolar, reklam_plan.senaryo_oku(REKLAM_KODU))
+        elif os.environ.get("PLAN_MODU", "kalip") == "yonetmen":
             log("Yönetmen isteği gönderiliyor", f"(deneme {_deneme + 1})")
             import yonetmen_cagir  # n8n yerine (Kasım 2026): aynı akış GitHub'da, OpenAI sitenin kapısından
             y = yonetmen_cagir.cagir("plan", istek)
