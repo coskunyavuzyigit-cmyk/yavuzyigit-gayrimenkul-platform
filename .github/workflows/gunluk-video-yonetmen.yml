@@ -10,6 +10,7 @@ on:
       ilan_id: { type: string, required: true }
       is_id: { type: string, required: false }
       model: { type: string, required: false, default: "gpt-4.1" }
+      reklam_kodu: { type: string, required: false, default: "" }
   workflow_dispatch:
     inputs:
       ilan_id:
@@ -22,11 +23,15 @@ on:
         description: "Yönetmen modeli"
         required: false
         default: "gpt-4.1"
+      reklam_kodu:
+        description: "Reklam kesimi kodu (K1..K6; boşsa normal video). Senaryo: tools/video/reklam_senaryolari/<KOD>.json"
+        required: false
+        default: ""
 permissions:
   contents: read
   id-token: write
 concurrency:
-  group: video-yonetmen-${{ inputs.ilan_id || 'deneme' }}
+  group: video-yonetmen-${{ inputs.ilan_id || 'deneme' }}-${{ inputs.reklam_kodu || 'organik' }}
   cancel-in-progress: false
 jobs:
   uret:
@@ -78,6 +83,7 @@ jobs:
         env:
           ILAN_ID: ${{ inputs.ilan_id || 'ilan_009' }}
           IS_ID: ${{ inputs.is_id }}
+          REKLAM_KODU: ${{ inputs.reklam_kodu }}
         run: |
           python3 - <<'PY'
           import json, os, re, urllib.request
@@ -89,7 +95,8 @@ jobs:
           rows = json.load(urllib.request.urlopen(req, timeout=60))
           if not rows: raise SystemExit("ilan bulunamadı")
           r = rows[0]
-          is_id = os.environ.get("IS_ID") or re.sub(r"[^a-z0-9-]+", "-", (r.get("slug") or r["id"]).lower())[:40].strip("-") + "-yz"
+          rk = (os.environ.get("REKLAM_KODU") or "").strip().lower()
+          is_id = os.environ.get("IS_ID") or re.sub(r"[^a-z0-9-]+", "-", (r.get("slug") or r["id"]).lower())[:40].strip("-") + ("-reklam-" + rk if rk else "-yz")
           k = os.path.join(os.environ["RUNNER_TEMP"], "is", is_id); os.makedirs(k, exist_ok=True)
           json.dump(r, open(os.path.join(k, "ilan.json"), "w"), ensure_ascii=False)
           open(os.environ["GITHUB_OUTPUT"], "a").write(f"klasor={k}\nis_id={is_id}\n")
@@ -109,6 +116,7 @@ jobs:
       - name: Yönetmen + ses + video + kontrol
         env:
           MODEL: ${{ inputs.model || 'gpt-4.1' }}
+          REKLAM_KODU: ${{ inputs.reklam_kodu }}
         run: |
           export TMPDIR="$RUNNER_TEMP"
           set -o pipefail
@@ -157,7 +165,7 @@ jobs:
               uy.insert(0, "Otomatik son kontrol sorun buldu; yayınlamadan önce videoyu izleyin.")
           json.dump({"ilan_id": j.get("ilan_id", ""), "baslik": j.get("youtube_baslik") or (j.get("ilan") or {}).get("title", ""),
                      "aciklama": j.get("aciklama", ""), "hashtagler": j.get("hashtagler") or [], "kapak": True,
-                     "sure_sn": r.get("sure_sn"), "sablon": "v6-yonetmen", "uyarilar": uy}, open("kayit.json", "w"), ensure_ascii=False)
+                     "sure_sn": r.get("sure_sn"), "sablon": ("v6-reklam-" + j["reklam"]) if j.get("reklam") else "v6-yonetmen", "uyarilar": uy}, open("kayit.json", "w"), ensure_ascii=False)
           PY
           JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
           for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json"; do

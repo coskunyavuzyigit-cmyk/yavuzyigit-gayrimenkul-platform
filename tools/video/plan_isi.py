@@ -247,7 +247,8 @@ def main():
            "aciklama": plan.get("aciklama") or "", "hashtagler": plan.get("hashtagler") or [], "youtube_baslik": plan.get("youtube_baslik") or "",
            "altyazi": plan.get("altyazi", True) is not False,
            # süre kararı yönetmende: 30 sn, senaryo gerektirirse en fazla 40 sn (şablon +2 sn pay tanır, aşarsa sesi en fazla %10 hızlandırır)
-           "hedef_sure_sn": max(30, min(40, int(round(float(plan.get("hedef_sure_sn") or 30))))), "sure_gerekce": plan.get("sure_gerekce") or "", "kalite": plan.get("kalite") or {},
+           "hedef_sure_sn": (max(15, min(25, int(round(float(plan.get("hedef_sure_sn") or 25))))) if plan.get("reklam") else max(30, min(40, int(round(float(plan.get("hedef_sure_sn") or 30)))))),
+           "reklam": plan.get("reklam") or "", "sure_gerekce": plan.get("sure_gerekce") or "", "kalite": plan.get("kalite") or {},
            "eksik_cekimler": plan.get("eksik_cekimler") or [], "yardimci_program_onerileri": plan.get("yardimci_program_onerileri") or [],
            "sahneler": sahneler}
     json.dump(job, open(a.cikis, "w"), ensure_ascii=False, indent=1)

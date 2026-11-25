@@ -1,0 +1,60 @@
+name: gunluk-video-reklam
+# (Ad "gunluk-video" ile başlamalı: sitenin kapıları yalnız bu adlı iş akışlarının kimlik belgesini kabul ediyor.)
+# Reklam videoları (Kışın Al, Yaza Hazır — Aralık 2026): tools/video/reklam_senaryolari/<KOD>.json eklenince/değişince
+# o senaryonun 15–25 sn'lik WhatsApp kapanışlı reklam kesimi stüdyoda (gunluk-video-yonetmen) üretilir.
+# Video sitede "onay bekliyor" olarak düşer (iş kimliği: <ilan-slug>-reklam-<kod>).
+# Elle: workflow_dispatch, kodlar "K1,K4" ya da boş (hepsi).
+on:
+  push:
+    branches: [main]
+    paths: ["tools/video/reklam_senaryolari/*.json"]
+  workflow_dispatch:
+    inputs:
+      kodlar:
+        description: "Virgülle reklam kodları (boşsa hepsi)"
+        required: false
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    outputs:
+      isler: ${{ steps.l.outputs.isler }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: l
+        env:
+          KODLAR: ${{ inputs.kodlar }}
+          OLAY: ${{ github.event_name }}
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, subprocess
+          D = "tools/video/reklam_senaryolari"
+          if os.environ["OLAY"] == "push":
+              degisen = subprocess.run(["git", "diff", "--name-only", "HEAD~1", "HEAD", "--", D], capture_output=True, text=True).stdout.split()
+              dosyalar = [f for f in degisen if f.endswith(".json") and os.path.exists(f)]
+          else:
+              istenen = {k.strip().upper() for k in (os.environ.get("KODLAR") or "").split(",") if k.strip()}
+              dosyalar = [f for f in sorted(glob.glob(D + "/*.json")) if not istenen or os.path.basename(f)[:-5].upper() in istenen]
+          isler = []
+          for f in dosyalar:
+              s = json.load(open(f, encoding="utf-8"))
+              isler.append({"ilan_id": s["ilan_id"], "kod": s["kod"].upper()})
+          print("reklam videoları:", isler)
+          open(os.environ["GITHUB_OUTPUT"], "a").write("isler=" + json.dumps(isler) + "\n")
+          PY
+  video:
+    needs: liste
+    if: needs.liste.outputs.isler != '[]'
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        is: ${{ fromJson(needs.liste.outputs.isler) }}
+    uses: ./.github/workflows/gunluk-video-yonetmen.yml
+    with:
+      ilan_id: ${{ matrix.is.ilan_id }}
+      reklam_kodu: ${{ matrix.is.kod }}
