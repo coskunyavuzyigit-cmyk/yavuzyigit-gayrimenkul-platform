@@ -1,0 +1,27 @@
+name: gunluk-video-instagram-aktarim
+# Günlük Instagram aktarımı (n8n "Instagram → site taslak" akışının yerine, Kasım 2026).
+# Her gün ana sitenin /api/public/instagram-cek kapısını çağırır; site Instagram işletme hesabının son gönderilerini
+# kendisi okur, yeni ilan gönderilerini panelde İlanlar → "Sosyal medyadan gelen taslaklar"a taslak olarak ekler.
+# (Ad "gunluk-video" ile başlamalı: kapı yalnız bu adlı iş akışlarının kimlik belgesini kabul ediyor.)
+on:
+  schedule:
+    # Türkiye saati 09:41 ve 19:41
+    - cron: "41 6,16 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: gunluk-video-instagram-aktarim
+  cancel-in-progress: false
+jobs:
+  aktar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Instagram gönderilerini siteye al
+        run: |
+          JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+          curl -sS --max-time 600 -X POST -H "Authorization: Bearer $JETON" -w '\nHTTP %{http_code}\n' \
+            "https://yavuzyigitgayrimenkul.com/api/public/instagram-cek" | tee /tmp/sonuc.txt
+          grep -q "HTTP 200" /tmp/sonuc.txt
