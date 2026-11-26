@@ -2,6 +2,9 @@ import { FormEvent, useMemo, useState } from 'react';
 import { ArrowRight, CheckCircle2, Home, MapPin, MessageCircle, ShieldCheck, Sparkles } from 'lucide-react';
 import { navigate } from '@/lib/router';
 import { BRAND_UPPER, usePageTitle } from '@/lib/brand';
+import { SITE_SETTINGS } from '@/lib/siteSettings';
+
+const { whatsapp_phone: WA, phone_tel: TEL, phone_display: TEL_SHOW } = SITE_SETTINGS;
 
 type CampaignSlug = 'kocaali-arsa' | 'arsa-anahtar-teslim-ev' | 'karasu-villa';
 
@@ -77,17 +80,17 @@ export default function CampaignLandingPage({ slug }: { slug: CampaignSlug }) {
       query.utm_campaign ? `Kampanya: ${query.utm_campaign}` : '',
     ].filter(Boolean).join('\n');
     setSent(true);
-    window.open(`https://wa.me/905326276194?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
+    window.open(`https://wa.me/${WA}?text=${encodeURIComponent(message)}`, '_blank', 'noopener,noreferrer');
   };
 
   return <main className="min-h-screen bg-slate-950 text-slate-100">
     <header className="border-b border-white/10 bg-slate-950/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4 sm:px-8">
         <button onClick={() => navigate({ name: 'home' })} className="flex items-center gap-3 text-left">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-amber-400 font-black text-slate-950">M</span>
+          <img src="/favicon.svg" alt="" width={36} height={36} className="h-9 w-9 rounded-xl" />
           <span><strong className="block text-sm tracking-wide">{BRAND_UPPER}</strong><small className="text-[10px] uppercase tracking-[0.2em] text-slate-400">Arsa & Anahtar Teslim</small></span>
         </button>
-        <a href="tel:+905326276194" className="hidden text-sm text-amber-300 sm:block">0532 627 61 94</a>
+        <a href={`tel:${TEL}`} className="hidden text-sm text-amber-300 sm:block">{TEL_SHOW}</a>
       </div>
     </header>
     <section className="relative overflow-hidden border-b border-white/10 bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950/40">
@@ -97,7 +100,7 @@ export default function CampaignLandingPage({ slug }: { slug: CampaignSlug }) {
           <div className="mb-5 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-amber-300"><MapPin className="h-4 w-4" /> {campaign.eyebrow}</div>
           <h1 className="max-w-3xl text-4xl font-black leading-tight tracking-tight sm:text-6xl">{campaign.title}</h1>
           <p className="mt-6 max-w-2xl text-base leading-7 text-slate-300 sm:text-lg">{campaign.description}</p>
-          <div className="mt-7 flex flex-wrap gap-3"><a href="#talep" className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-amber-300">Uygun seçenekleri iste <ArrowRight className="h-4 w-4" /></a><a href="https://wa.me/905326276194" className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10"><MessageCircle className="h-4 w-4" /> WhatsApp’tan sor</a></div>
+          <div className="mt-7 flex flex-wrap gap-3"><a href="#talep" className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-bold text-slate-950 hover:bg-amber-300">Uygun seçenekleri iste <ArrowRight className="h-4 w-4" /></a><a href={`https://wa.me/${WA}`} className="inline-flex items-center gap-2 rounded-xl border border-white/15 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10"><MessageCircle className="h-4 w-4" /> WhatsApp’tan sor</a></div>
           <p className="mt-5 text-xs text-slate-400">{campaign.promise}</p>
         </div>
         <form id="talep" onSubmit={submit} className="rounded-2xl border border-white/10 bg-white/[0.07] p-5 shadow-2xl shadow-black/20 backdrop-blur sm:p-7">

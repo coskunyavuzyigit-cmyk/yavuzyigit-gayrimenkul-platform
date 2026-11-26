@@ -16,7 +16,6 @@ export default function Header({ route }: HeaderProps) {
   const whatsapp = settings.whatsapp_phone;
   const isHome = route.name === 'home';
   const isListing = route.name === 'listing';
-  const isAdmin = route.name === 'admin';
 
   const go = (r: Route) => {
     setOpen(false);
@@ -49,8 +48,11 @@ export default function Header({ route }: HeaderProps) {
           <NavLink active={isListing} onClick={() => go({ name: 'home' })}>
             Portföy
           </NavLink>
-          <NavLink active={false} onClick={() => go({ name: 'videolar' })}>
+          <NavLink active={route.name === 'videolar'} onClick={() => go({ name: 'videolar' })}>
             Videolar
+          </NavLink>
+          <NavLink active={route.name === 'drone'} onClick={() => go({ name: 'drone' })}>
+            Drone Stüdyo
           </NavLink>
           <a
             href={`tel:${phoneTel}`}
@@ -97,12 +99,12 @@ export default function Header({ route }: HeaderProps) {
               Videolar
             </button>
             <button
-              onClick={() => go({ name: 'admin' })}
+              onClick={() => go({ name: 'drone' })}
               className={`rounded-lg px-3 py-2 text-left text-sm font-medium ${
-                isAdmin ? 'bg-amber-500/10 text-amber-400' : 'text-slate-200'
+                route.name === 'drone' ? 'bg-amber-500/10 text-amber-400' : 'text-slate-200'
               }`}
             >
-              Yönetim Paneli
+              Drone Stüdyo
             </button>
             <a
               href={`tel:${phoneTel}`}
