@@ -1,32 +1,32 @@
 name: gunluk-video-v4
-# Yeni şablon (v4): n8n Manus'a sahne seslerini hazırlatır ve iş paketini sunar.
-# Bu iş günde birkaç kez paketi kontrol eder; yeni paket varsa videoyu 1080x1920 üretip
-# Cloudflare R2 "gunluk-video/" altına (video.mp4 + meta.json) sitenin /api/public/gunluk-yukle kapısıyla yükler. Paylaşımı n8n yapar.
+# Günlük ilan videosu — n8n'siz (Kasım 2026).
+# Eskiden n8n bir iş paketi hazırlıyor, bu akış onu bekliyordu; n8n kapatıldı.
+# Artık: günde 2 kez, henüz videosu olmayan ilk ilanı seçer (ana sitenin sırasıyla: öne çıkanlar önce)
+# ve Yönetmen akışını (gunluk-video-yonetmen.yml) o ilanla çalıştırır. Video sitelerde "onay bekliyor"a düşer.
+# Videosu olup olmadığı arşivdeki dosyaya bakılarak anlaşılır (arsiv/<iş kimliği>.mp4); aynı ilana iki kez video yapılmaz.
+# Elle başlatırken ilan_id verilirse doğrudan o ilan işlenir.
 on:
   schedule:
-    # Türkiye saati = UTC+3. Öğle videosu 12:30'da, akşam videosu 20:30'da paylaşılır.
-    # GitHub zamanlayıcısı yoğun dakikalarda (:00/:20/:40) çalışmaları geciktirip atlayabiliyor
-    # (11 Kas 2026 sabah penceresinin 6 denemesi hiç çalışmadı). Bu yüzden aynı pencerelerde
-    # 20 dakikada bir, yoğun olmayan dakikalarda denenir. Yeni paket yoksa iş saniyeler içinde
-    # biter; aynı paket iki kez işlenmez (meta.json is_id kontrolü + concurrency).
-    # 14 Kas 2026: 10 dakikadan 20 dakikaya seyreltildi (aynı pencereler; asıl üretim n8n/elle başlatmayla da tetikleniyor).
-    - cron: "37,57 7,14 * * *"              # 10:37, 10:57 ve 17:37, 17:57
-    - cron: "17,37,57 8,9,10,15,16,17 * * *"  # 11:17–13:57 ve 18:17–20:57, 20 dakikada bir (paket 6 saat geçerli)
+    # Türkiye saati = UTC+3 → 10:37 ve 17:37 (yoğun olmayan dakika; GitHub :00'da geciktirebiliyor).
+    - cron: "37 7 * * *"
+    - cron: "37 14 * * *"
   workflow_dispatch:
+    inputs:
+      ilan_id:
+        description: "İlan kimliği (boşsa videosu olmayan ilk ilan seçilir)"
+        required: false
+        default: ""
 permissions:
   contents: read
-  id-token: write
-  actions: write        # paneldeki onaylı drone işi varsa gunluk-video-drone iş akışını başlatmak için (GITHUB_TOKEN; yeni anahtar yok)
 concurrency:
   group: gunluk-video-v4
   cancel-in-progress: false
-env:
-  IS_URL: https://yavuzyigit.app.n8n.cloud/webhook/video-is-r7k2m9x4qw
-  META_URL: https://yavuzyigitgayrimenkul.com/api/public/medya/gunluk-video/meta.json
 jobs:
-  uret:
+  drone:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    permissions:
+      actions: write   # paneldeki onaylı drone işi varsa gunluk-video-drone'u başlatmak için (GITHUB_TOKEN; yeni anahtar yok)
     steps:
       - name: Drone işi var mı? (paneldeki "Drone videosundan Reels")
         continue-on-error: true
@@ -37,108 +37,59 @@ jobs:
           try: print(len(json.load(sys.stdin).get('isler') or []))
           except Exception: print(0)")
           if [ "$N" != "0" ]; then gh workflow run gunluk-video-drone.yml --repo "$GITHUB_REPOSITORY" && echo "drone işi başlatıldı ($N)"; else echo "Bekleyen drone işi yok"; fi
-      - name: Bekleyen iş var mı?
-        id: is
-        run: |
-          curl -sS --fail --max-time 60 "$IS_URL" -o "$RUNNER_TEMP/is.json" || { echo "n8n'e ulaşılamadı"; echo "var=0" >> "$GITHUB_OUTPUT"; exit 0; }
-          IS_ID=$(python3 -c "import json;d=json.load(open('$RUNNER_TEMP/is.json'));print(d.get('is_id','') if not d.get('bos') else '')")
-          ESKI=$(curl -sS --max-time 30 "$META_URL?t=$(date +%s)" | python3 -c "import sys,json
-          try: print(json.load(sys.stdin).get('is_id',''))
-          except Exception: print('')")
-          if [ -z "$IS_ID" ]; then echo "Bekleyen iş yok"; echo "var=0" >> "$GITHUB_OUTPUT";
-          elif [ "$IS_ID" = "$ESKI" ]; then echo "Bu iş zaten hazırlandı: $IS_ID"; echo "var=0" >> "$GITHUB_OUTPUT";
-          else echo "Yeni iş: $IS_ID"; echo "var=1" >> "$GITHUB_OUTPUT"; echo "is_id=$IS_ID" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/checkout@v4
-        if: steps.is.outputs.var == '1'
-      - name: Araçlar
-        if: steps.is.outputs.var == '1'
-        run: |
-          sudo apt-get update -y -qq
-          sudo apt-get install -y -qq ffmpeg
-          pip install -q pillow numpy
-      - if: steps.is.outputs.var == '1'
-        name: Ses önbelleği (aynı cümle bir daha Manus'a gitmez)
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cache/ses_manus
-            ~/.cache/ses_nova
-          key: ses-manus-${{ github.run_id }}-${{ github.job }}-${{ strategy.job-index }}
-          restore-keys: ses-manus-
-      - name: Sesler (Manus arşivi)
-        if: steps.is.outputs.var == '1'
-        run: |
-          python3 - <<'PY'
-          import json, os, sys
-          sys.path.insert(0, "tools/video"); import ses_manus
-          p = os.environ["RUNNER_TEMP"] + "/is.json"; j = json.load(open(p))
-          # Nova'da bütün sahneler yeniden seslenir (videoda tek ses olsun; eski hazır sesler Manus sesiydi)
-          nova = os.environ.get("SES_MOTORU", "manus") == "nova"
-          eksik = [s for s in j.get("sahneler", []) if nova or not s.get("ses")]
-          if eksik:
-              d = os.environ["RUNNER_TEMP"] + "/sesler"; os.makedirs(d, exist_ok=True)
-              ses = ses_manus.sesle(eksik, d, j.get("is_id") or "gunluk")
-              for s in j["sahneler"]:
-                  if int(s["no"]) in ses: s["ses"] = os.path.join(d, ses[int(s["no"])])
-              json.dump(j, open(p, "w"), ensure_ascii=False)
-          print("ses üretilen sahne:", len(eksik))
-          PY
-      - name: Videoyu üret
-        if: steps.is.outputs.var == '1'
-        run: python tools/video/sablon_v5.py --is "$RUNNER_TEMP/is.json" --cikis video.mp4
-      - name: Videoyu küçült (görüntü aynı, dosya yarı boyut; sorun olursa orijinal kalır)
-        if: steps.is.outputs.var == '1'
-        run: bash tools/video/sikistir.sh video.mp4
-      - name: Yükle
-        if: steps.is.outputs.var == '1'
+
+  sec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      ilan_id: ${{ steps.sec.outputs.ilan_id }}
+    steps:
+      - name: Videosu olmayan ilanı seç
+        id: sec
         env:
-          IS_ID: ${{ steps.is.outputs.is_id }}
+          ELLE: ${{ inputs.ilan_id }}
         run: |
           python3 - <<'PY'
-          import json, os, datetime
-          d = json.load(open(os.environ["RUNNER_TEMP"] + "/is.json"))
-          tarih = (datetime.datetime.utcnow() + datetime.timedelta(hours=3)).strftime("%Y-%m-%d")
-          json.dump({"tarih": tarih, "is_id": d["is_id"], "ilan_id": d.get("ilan_id", ""),
-                     "uretim": os.environ["GITHUB_RUN_ID"], "sablon": "v5"},
-                    open("meta.json", "w", encoding="utf-8"), ensure_ascii=False)
+          import json, os, re, urllib.request, urllib.error
+          out = open(os.environ["GITHUB_OUTPUT"], "a")
+          elle = (os.environ.get("ELLE") or "").strip()
+          if elle:
+              print("Elle verilen ilan:", elle); out.write(f"ilan_id={elle}\n"); raise SystemExit
+          UA = {"User-Agent": "yavuzyigit-video", "Accept": "application/json"}
+          d = json.load(urllib.request.urlopen(urllib.request.Request(
+              "https://yavuzyigitgayrimenkul.com/api/public/ilan-listesi", headers=UA), timeout=60))
+          rows = d if isinstance(d, list) else (d.get("listings") or [])
+          rows = [r for r in rows if str(r.get("status") or "published") == "published" and r.get("id")]
+          sira = lambda r: float(r["sort_order"]) if str(r.get("sort_order") or "").replace(".", "", 1).isdigit() else 1e9
+          rows.sort(key=lambda r: (0 if r.get("featured") is True else 1, sira(r)))
+          def var_mi(is_id):
+              u = f"https://yavuzyigitgayrimenkul.com/api/public/medya/gunluk-video/arsiv/{is_id}.mp4"
+              class Dur(urllib.request.HTTPRedirectHandler):
+                  def redirect_request(self, *a, **k): return None   # 302 = dosya var; takip etmeye gerek yok
+              try:
+                  urllib.request.build_opener(Dur).open(urllib.request.Request(u, headers={**UA, "Range": "bytes=0-0"}), timeout=30)
+                  return True
+              except urllib.error.HTTPError as e:
+                  if e.code in (301, 302, 303, 307, 308): return True
+                  if e.code == 404: return False
+                  raise   # başka hata: emin değiliz, bu turda video yapma
+          for r in rows:
+              # Yönetmen akışıyla aynı iş kimliği (gunluk-video-yonetmen.yml → "İlan bilgisi")
+              is_id = re.sub(r"[^a-z0-9-]+", "-", (r.get("slug") or r["id"]).lower())[:40].strip("-") + "-yz"
+              if not var_mi(is_id):
+                  print("Seçilen:", r["id"], "|", r.get("title"), "| iş:", is_id)
+                  out.write(f"ilan_id={r['id']}\n"); break
+          else:
+              print(f"{len(rows)} ilanın hepsinin videosu var; bu tur video yapılmadı.")
+              out.write("ilan_id=\n")
           PY
-          JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
-          # arşiv: her video ayrı saklanır + paylaşım yazısı/hashtag kaydı (panel onayı ve sitelerdeki Reels akışı için)
-          # kapak (kural: il/ilçe, mahalle, m², fiyat büyük ve renkli) — v6 kendi kapağını üretir, v5 için burada üretilir
-          if [ -f video-kapak.jpg ]; then cp video-kapak.jpg kapak.jpg; else
-          python3 - <<'PY' || ffmpeg -v error -y -ss 1 -i video.mp4 -frames:v 1 -q:v 3 kapak.jpg || true
-          import json, os, re, sys, urllib.request
-          sys.path.insert(0, "tools/video")
-          import kapak
-          d = json.load(open(os.environ["RUNNER_TEMP"] + "/is.json"))
-          sh = d.get("sahneler") or []
-          konum = next((s for s in sh if s.get("tip") == "konum"), {}) or {}
-          fiyat = next((s for s in sh if s.get("tip") == "fiyat"), {}) or {}
-          yer = [x.strip() for x in (konum.get("ekran") or "").split("/")]
-          m2 = re.sub(r"[^\d]", "", (konum.get("alt") or "").split(" ")[0])
-          fy = re.sub(r"[^\d]", "", fiyat.get("ekran") or "")
-          foto = (d.get("galeri") or [s.get("gorsel") for s in sh if s.get("gorsel")])[0]
-          urllib.request.urlretrieve(foto, "kapak_kaynak.jpg")
-          kapak.kapak_yap("kapak_kaynak.jpg", "Sakarya", yer[0] if yer else "", yer[1] if len(yer) > 1 else "", m2, fy).save("kapak.jpg", quality=92)
-          PY
-          fi
-          python3 - <<'PY'
-          import json, os, re
-          d = json.load(open(os.environ["RUNNER_TEMP"] + "/is.json"))
-          ac = d.get("aciklama") or ""
-          etiket = d.get("hashtagler") or re.findall(r"#\w+", ac)    # Yönetmen V2 hashtag'leri ayrı alanda verir
-          json.dump({"ilan_id": d.get("ilan_id", ""), "baslik": d.get("baslik") or "", "aciklama": ac,
-                     "hashtagler": etiket, "sablon": d.get("sablon", "v5"), "kapak": os.path.exists("kapak.jpg"),
-                     "uyarilar": d.get("uyarilar") or []}, open("kayit.json", "w"), ensure_ascii=False)
-          PY
-          for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json"; do
-            set -- $P; [ -f "$2" ] || continue
-            curl -sS --fail -X POST -H "Authorization: Bearer $JETON" --data-binary "@$2" \
-              "https://yavuzyigitgayrimenkul.com/api/public/gunluk-yukle?dosya=$1&is=$IS_ID" && echo " $1 arşivlendi" || echo " $1 arşivlenemedi"
-          done
-          # önce video, en son meta.json (n8n meta.json'u görünce paylaşır)
-          for F in video.mp4 meta.json; do
-            curl -sS --fail -X POST -H "Authorization: Bearer $JETON" --data-binary "@$F" \
-              "https://yavuzyigitgayrimenkul.com/api/public/gunluk-yukle?dosya=$F"
-            echo " $F yüklendi"
-          done
+
+  video:
+    needs: sec
+    if: needs.sec.outputs.ilan_id != ''
+    permissions:
+      contents: read
+      id-token: write   # sitenin kapıları GitHub kimlik belgesiyle (OIDC) açılır; anahtar yok
+    uses: ./.github/workflows/gunluk-video-yonetmen.yml
+    with:
+      ilan_id: ${{ needs.sec.outputs.ilan_id }}
