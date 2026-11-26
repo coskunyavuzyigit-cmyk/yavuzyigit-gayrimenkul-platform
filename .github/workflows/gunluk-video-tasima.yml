@@ -1,0 +1,43 @@
+name: gunluk-video-tasima
+# Tek seferlik: Supabase'deki eski video arşivini (gunluk-video/arsiv, Kasım 2026 kota kilidinden önceki 46 video)
+# R2'ye taşır. Dosyalar sitenin /api/public/gunluk-yukle kapısından (GitHub OIDC) yazılır; kayıtlar (D1) ayrıca eklenir.
+# Liste: tools/video/tasima_listesi.txt (iş kimlikleri; dosyalar arsiv/<iş>.mp4 ve arsiv/<iş>.jpg).
+# (Ad "gunluk-video" ile başlamalı ve main'den çalışmalı: kapı yalnız bunları kabul ediyor.)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: gunluk-video-tasima
+  cancel-in-progress: false
+jobs:
+  tasi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      KAYNAK: https://jtguowhsagoihxdqqshf.supabase.co/storage/v1/object/public/gunluk-video/arsiv
+      HEDEF: https://yavuzyigitgayrimenkul.com/api/public/gunluk-yukle
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dosyaları taşı
+        run: |
+          jeton() { curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])"; }
+          TAMAM=0; HATA=0
+          for IS in $(grep -v '^#' tools/video/tasima_listesi.txt); do
+            for P in "mp4 arsiv-video" "jpg arsiv-kapak"; do
+              set -- $P
+              if ! curl -sS --fail --retry 3 --max-time 300 -o "/tmp/d.$1" "$KAYNAK/$IS.$1"; then
+                echo "::warning::$IS.$1 Supabase'den indirilemedi"; HATA=$((HATA+1)); continue
+              fi
+              ok=0
+              for d in 1 2 3; do
+                if curl -sS --fail --max-time 300 -X POST -H "Authorization: Bearer $(jeton)" --data-binary "@/tmp/d.$1" \
+                     "$HEDEF?dosya=$2&is=$IS" >/dev/null; then ok=1; break; fi
+                sleep $((d * 15))
+              done
+              if [ $ok = 1 ]; then TAMAM=$((TAMAM+1)); echo "$IS.$1 taşındı ($(stat -c %s /tmp/d.$1) bayt)"; else HATA=$((HATA+1)); echo "::warning::$IS.$1 yüklenemedi"; fi
+            done
+          done
+          echo "Taşınan: $TAMAM, hata: $HATA"
+          [ $HATA = 0 ]
