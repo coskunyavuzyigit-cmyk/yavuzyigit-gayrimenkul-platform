@@ -1,0 +1,34 @@
+name: gunluk-video-drone-bekci
+# Paneldeki "Drone videosundan Reels" işini kısa sürede başlatır — ek anahtar gerektirmeden.
+# Site, işi anında başlatmak için GITHUB_DISPATCH_TOKEN ister; o yoksa iş kuyrukta bekler.
+# Bu bekçi gündüz 30 dakikada bir kuyruğa bakar, iş varsa gunluk-video-drone'u GitHub'ın kendi
+# jetonuyla (GITHUB_TOKEN) başlatır. Bekleyen iş yoksa birkaç saniyede biter.
+on:
+  schedule:
+    # Türkiye saati 07:00–22:00 (UTC 04–19), yoğun olmayan dakikalarda.
+    - cron: "13,43 4-19 * * *"
+  workflow_dispatch:
+permissions:
+  actions: write
+concurrency:
+  group: gunluk-video-drone-bekci
+  cancel-in-progress: false
+jobs:
+  bak:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Bekleyen drone işi var mı?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(curl -sS --max-time 30 "https://yavuzyigitgayrimenkul.com/api/public/drone-isleri?bak=1" | python3 -c "import sys,json
+          try: print(len(json.load(sys.stdin).get('isler') or []))
+          except Exception: print(0)")
+          if [ "$N" = "0" ]; then echo "Bekleyen drone işi yok"; exit 0; fi
+          # Drone hattı zaten çalışıyorsa ikinci kez başlatma.
+          if [ -n "$(gh run list --repo "$GITHUB_REPOSITORY" --workflow gunluk-video-drone.yml --status in_progress --json databaseId -q '.[0].databaseId')" ] \
+             || [ -n "$(gh run list --repo "$GITHUB_REPOSITORY" --workflow gunluk-video-drone.yml --status queued --json databaseId -q '.[0].databaseId')" ]; then
+            echo "Drone hattı zaten çalışıyor ($N iş bekliyor)"; exit 0
+          fi
+          gh workflow run gunluk-video-drone.yml --repo "$GITHUB_REPOSITORY" && echo "drone işi başlatıldı ($N)"
