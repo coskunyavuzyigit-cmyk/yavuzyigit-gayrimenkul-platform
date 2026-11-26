@@ -2,13 +2,12 @@ import { lazy, Suspense } from 'react';
 import { useRoute } from '@/lib/router';
 import HomePage from '@/pages/HomePage';
 import MainPanelNotice from '@/pages/MainPanelNotice';
-import { USE_MAIN_SOURCE } from '@/lib/mainSource';
 import { InAppBrowserPrompt } from '@/components/MapOverlays';
 import ErrorBoundary from '@/components/ErrorBoundary';
 
 // Heavy pages load only when opened, so the home page downloads less.
 const ListingDetailPage = lazy(() => import('@/pages/ListingDetailPage'));
-const AdminPage = lazy(() => import('@/pages/AdminPage'));
+const CampaignLandingPage = lazy(() => import('@/pages/CampaignLandingPage'));
 const VideosPage = lazy(() => import('@/pages/VideosPage'));
 const DroneStudioPage = lazy(() => import('@/pages/DroneStudioPage'));
 
@@ -30,8 +29,10 @@ export default function App() {
         <VideosPage />
       ) : route.name === 'drone' ? (
         <DroneStudioPage />
+      ) : route.name === 'campaign' ? (
+        <CampaignLandingPage slug={route.slug} />
       ) : route.name === 'admin' ? (
-        USE_MAIN_SOURCE ? <MainPanelNotice /> : <AdminPage />
+        <MainPanelNotice />
       ) : (
         <HomePage />
       )}

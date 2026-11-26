@@ -49,8 +49,11 @@ export default function Header({ route }: HeaderProps) {
           <NavLink active={isListing} onClick={() => go({ name: 'home' })}>
             Portföy
           </NavLink>
-          <NavLink active={false} onClick={() => go({ name: 'videolar' })}>
+          <NavLink active={route.name === 'videolar'} onClick={() => go({ name: 'videolar' })}>
             Videolar
+          </NavLink>
+          <NavLink active={route.name === 'drone'} onClick={() => go({ name: 'drone' })}>
+            Drone Stüdyo
           </NavLink>
           <a
             href={`tel:${phoneTel}`}
@@ -95,6 +98,14 @@ export default function Header({ route }: HeaderProps) {
               className="rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-200"
             >
               Videolar
+            </button>
+            <button
+              onClick={() => go({ name: 'drone' })}
+              className={`rounded-lg px-3 py-2 text-left text-sm font-medium ${
+                route.name === 'drone' ? 'bg-amber-500/10 text-amber-400' : 'text-slate-200'
+              }`}
+            >
+              Drone Stüdyo
             </button>
             <button
               onClick={() => go({ name: 'admin' })}
