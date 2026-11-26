@@ -1,5 +1,4 @@
-import { Phone, MessageCircle, MapPin, Mail, ShieldCheck, Instagram, Facebook, Youtube, Linkedin, User } from 'lucide-react';
-import { navigate } from '@/lib/router';
+import { Phone, MessageCircle, MapPin, Mail, Instagram, Facebook, Youtube, Linkedin, User } from 'lucide-react';
 import { useSiteSettings } from '@/lib/siteSettings';
 import { BRAND_NAME, BRAND_UPPER } from '@/lib/brand';
 
@@ -33,13 +32,6 @@ export default function Footer() {
             portföyü. İmar analizi, 3D keşif uçuşu ve yatırım ROI simülasyonu ile geleceğinizi
             planlayın.
           </p>
-          <button
-            onClick={() => navigate({ name: 'admin' })}
-            className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-slate-500 transition-colors hover:text-amber-400"
-          >
-            <ShieldCheck className="h-4 w-4" />
-            Yönetim Paneli
-          </button>
         </div>
 
         <div>

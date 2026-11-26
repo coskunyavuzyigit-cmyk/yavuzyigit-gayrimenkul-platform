@@ -1,9 +1,10 @@
-import { ExternalLink, ShieldCheck } from 'lucide-react';
+import { ExternalLink, MessageCircle, ShieldCheck } from 'lucide-react';
 import Header from '@/components/Header';
 import { navigate } from '@/lib/router';
 import { BRAND_NAME } from '@/lib/brand';
 
 export const MAIN_PANEL_URL = 'https://yavuzyigitgayrimenkul.com/panel';
+const CEMRE_PANEL_URL = 'https://cemre-kontro-znpvtq73.manus.space/';
 
 // Listings on this site are mirrored from the main site, so they are managed
 // in the main site's panel. This page just points there.
@@ -23,6 +24,9 @@ export default function MainPanelNotice() {
           </p>
           <a href={MAIN_PANEL_URL} className="btn-primary mt-5 w-full">
             Yönetim paneline git <ExternalLink className="h-4 w-4" />
+          </a>
+          <a href={CEMRE_PANEL_URL} target="_blank" rel="noreferrer" className="btn-ghost mt-3 w-full">
+            <MessageCircle className="h-4 w-4" /> Cemre Operasyon <ExternalLink className="h-3.5 w-3.5" />
           </a>
           <button onClick={() => navigate({ name: 'home' })} className="mt-3 w-full text-center text-xs text-slate-500 hover:text-amber-400">
             ← Anasayfaya dön

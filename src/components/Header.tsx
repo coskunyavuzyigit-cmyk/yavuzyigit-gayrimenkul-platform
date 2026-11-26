@@ -16,7 +16,6 @@ export default function Header({ route }: HeaderProps) {
   const whatsapp = settings.whatsapp_phone;
   const isHome = route.name === 'home';
   const isListing = route.name === 'listing';
-  const isAdmin = route.name === 'admin';
 
   const go = (r: Route) => {
     setOpen(false);
@@ -106,14 +105,6 @@ export default function Header({ route }: HeaderProps) {
               }`}
             >
               Drone Stüdyo
-            </button>
-            <button
-              onClick={() => go({ name: 'admin' })}
-              className={`rounded-lg px-3 py-2 text-left text-sm font-medium ${
-                isAdmin ? 'bg-amber-500/10 text-amber-400' : 'text-slate-200'
-              }`}
-            >
-              Yönetim Paneli
             </button>
             <a
               href={`tel:${phoneTel}`}

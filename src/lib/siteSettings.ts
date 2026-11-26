@@ -31,7 +31,7 @@ export const SITE_SETTINGS: SiteSettings = {
   whatsapp_phone: '905326276194',
   whatsapp_default_message: 'Merhaba Coşkun Bey, ilanınız hakkında detaylı bilgi almak istiyorum.',
   google_maps_api_key: env('VITE_GOOGLE_MAPS_API_KEY'),
-  instagram_url: env('VITE_INSTAGRAM_URL'),
+  instagram_url: env('VITE_INSTAGRAM_URL') ?? 'https://www.instagram.com/yavuzyigittgayrimenkul/',
   facebook_url: env('VITE_FACEBOOK_URL'),
   youtube_url: env('VITE_YOUTUBE_URL'),
   linkedin_url: env('VITE_LINKEDIN_URL'),
