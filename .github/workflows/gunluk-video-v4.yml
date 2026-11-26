@@ -5,6 +5,7 @@ name: gunluk-video-v4
 # ve Yönetmen akışını (gunluk-video-yonetmen.yml) o ilanla çalıştırır. Video sitelerde "onay bekliyor"a düşer.
 # Videosu olup olmadığı arşivdeki dosyaya bakılarak anlaşılır (arsiv/<iş kimliği>.mp4); aynı ilana iki kez video yapılmaz.
 # Elle başlatırken ilan_id verilirse doğrudan o ilan işlenir.
+# Drone kuyruğu ayrı bekçide: gunluk-video-drone-bekci.yml (30 dakikada bir).
 on:
   schedule:
     # Türkiye saati = UTC+3 → 10:37 ve 17:37 (yoğun olmayan dakika; GitHub :00'da geciktirebiliyor).
@@ -22,22 +23,6 @@ concurrency:
   group: gunluk-video-v4
   cancel-in-progress: false
 jobs:
-  drone:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write   # paneldeki onaylı drone işi varsa gunluk-video-drone'u başlatmak için (GITHUB_TOKEN; yeni anahtar yok)
-    steps:
-      - name: Drone işi var mı? (paneldeki "Drone videosundan Reels")
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          N=$(curl -sS --max-time 30 "https://yavuzyigitgayrimenkul.com/api/public/drone-isleri?bak=1" | python3 -c "import sys,json
-          try: print(len(json.load(sys.stdin).get('isler') or []))
-          except Exception: print(0)")
-          if [ "$N" != "0" ]; then gh workflow run gunluk-video-drone.yml --repo "$GITHUB_REPOSITORY" && echo "drone işi başlatıldı ($N)"; else echo "Bekleyen drone işi yok"; fi
-
   sec:
     runs-on: ubuntu-latest
     timeout-minutes: 10
