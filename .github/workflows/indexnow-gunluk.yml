@@ -1,0 +1,15 @@
+name: indexnow-gunluk
+# Her sabah ana sitenin adreslerini IndexNow'a (Bing, Yandex…) bildirir (n8n "IndexNow" akışının yerine, Kasım 2026).
+# Kapı anahtarsızdır ve kendi site haritasını gönderir; 10 dakikada birden sık çalışmaz.
+on:
+  schedule:
+    - cron: "13 3 * * *" # Türkiye saati 06:13
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bildir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl -sS --fail --max-time 120 https://yavuzyigitgayrimenkul.com/api/public/indexnow | python3 -m json.tool
