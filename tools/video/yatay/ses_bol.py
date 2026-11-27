@@ -21,6 +21,39 @@ def sessizlikler(yol, esik, minimum):
     return list(zip(bas, son))
 
 
+def kesim_sec(cumleler, ic, toplam):
+    """N-1 sessizliği, her parçanın süresi cümlenin harf sayısıyla orantılı beklenen süreye en yakın olacak şekilde
+    seçer (dinamik programlama). Manus cümle içinde de uzun durabildiği için 'en uzun sessizlik' yetmiyor."""
+    n = len(cumleler); orta = [(s + e) / 2 for s, e in ic]; uzun = [e - s for s, e in ic]
+    agirlik = [len(c) for c in cumleler]; birim = toplam / sum(agirlik)
+    bek = [w * birim for w in agirlik]
+    INF = float("inf"); m = len(orta)
+    # dp[k][j]: ilk k cümle bitti, k. kesim orta[j]'de
+    dp = [[INF] * m for _ in range(n)]; geri = [[-1] * m for _ in range(n)]
+    for j in range(m):
+        dp[1][j] = ((orta[j] - bek[0]) / bek[0]) ** 2 - 0.05 * uzun[j]
+    for k in range(2, n):
+        for j in range(m):
+            for i in range(j):
+                if dp[k - 1][i] == INF:
+                    continue
+                c = dp[k - 1][i] + ((orta[j] - orta[i] - bek[k - 1]) / bek[k - 1]) ** 2 - 0.05 * uzun[j]
+                if c < dp[k][j]:
+                    dp[k][j], geri[k][j] = c, i
+    if n == 1:
+        return [0.0, toplam]
+    en, ej = INF, -1
+    for j in range(m):
+        if dp[n - 1][j] < INF:
+            c = dp[n - 1][j] + ((toplam - orta[j] - bek[n - 1]) / bek[n - 1]) ** 2
+            if c < en:
+                en, ej = c, j
+    yol = []; k, j = n - 1, ej
+    while k >= 1:
+        yol.append(orta[j]); j = geri[k][j]; k -= 1
+    return [0.0] + yol[::-1] + [toplam]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("liste"); ap.add_argument("ses")
@@ -32,8 +65,7 @@ def main():
     n = len(cumleler)
     if len(ic) < n - 1:
         raise SystemExit(f"{n} cümle için {n - 1} ara gerekli, {len(ic)} sessizlik bulundu (--min küçültmeyi deneyin)")
-    araliklar = sorted(sorted(ic, key=lambda x: x[1] - x[0], reverse=True)[:n - 1])
-    kes = [0.0] + [(s + e) / 2 for s, e in araliklar] + [toplam]
+    kes = kesim_sec(cumleler, ic, toplam)
     os.makedirs(ARSIV, exist_ok=True)
     for i, c in enumerate(cumleler):
         hedef = os.path.join(ARSIV, anahtar(c) + ".mp3")
