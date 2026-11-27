@@ -1,0 +1,81 @@
+{
+  "_aciklama": "Yatay YouTube videosunun 'Neden bu bölge?' bölümü. Her ilçe için 3 sahne (seslendirme cümlesi + ekran kartı) ve açıklamaya girecek tek satır. Yalnız kaynağı olan, abartısız bilgiler; 'değeri artacak / kesin kazanç' gibi vaat YOK. Bilgi eskirse ya da yeni ilçe eklenirse sadece burayı güncelleyin (kaynak adresleriyle). Derleme: Kasım 2026.",
+  "kaynarca": {
+    "ad": "Kaynarca",
+    "sahneler": [
+      {"soz": "Kaynarca, Karasu ve Kocaali'yle birlikte Sakarya'nın Karadeniz kıyısındaki seksen yedi kilometrelik sahil şeridinde yer alıyor. Her yaz İstanbul'dan, Ankara'dan ve çevre illerden binlerce tatilci bu sahillere geliyor.",
+       "baslik": "87 km Sahil Şeridi", "alt": "Karasu • Kocaali • Kaynarca"},
+      {"soz": "Bölge hızla gelişiyor. Büyükşehir Belediyesi'nin açıklamasına göre Kaynarca'ya yapılan yatırım beş yüz milyon lirayı aştı. Yüzme havuzu, gençlik merkezi ve Millet Bahçesi projeleri yolda.",
+       "baslik": "500 Milyon TL+ Yatırım", "alt": "Büyükşehir Belediyesi açıklaması"},
+      {"soz": "Doğalgaz ve Sapanca Gölü'nden gelen içme suyu gibi altyapı yatırımları da sürüyor. Acarlar Longozu gibi doğal güzellikleriyle Kaynarca hem yaşamak hem de yatırım için dikkat çekiyor.",
+       "baslik": "Doğalgaz • Sapanca Suyu", "alt": "Altyapı yatırımları sürüyor"}
+    ],
+    "aciklama": "Karasu ve Kocaali ile birlikte 87 km'lik Karadeniz sahil şeridinde. Her yaz İstanbul ve Ankara'dan tatilciler geliyor. Büyükşehir yatırımları 500 milyon TL'yi aştı; doğalgaz ve Sapanca suyu yatırımları sürüyor.",
+    "kaynaklar": ["https://www.trthaber.com/haber/yasam/sakaryanin-mavi-bayrakli-plajlarina-ilgi-buyuk-425036.html", "https://www.sakarya.bel.tr/m/Haber/kaynarcanin-cehresini-degistirecek-adimlari-bir-bir-atiyoruz/25659", "https://sakarya.bel.tr/tr/Haber/kaynarcanin-tum-mahallelerine-kaliteli-icmesuyu/8343", "https://www.sakarya.bel.tr/1/Haber/kaynarcada-dogalgaz-atilimi-basliyor/23528"]
+  },
+  "karasu": {
+    "ad": "Karasu",
+    "sahneler": [
+      {"soz": "Karasu, Sakarya'nın Karadeniz kıyısındaki seksen yedi kilometrelik sahil şeridinin kalbinde. Sahil Park ve Otuz İki Evler plajları Mavi Bayrak ödülüne sahip.",
+       "baslik": "Mavi Bayraklı Plajlar", "alt": "Sahil Park • 32 Evler"},
+      {"soz": "Karasu Limanı bölgenin ekonomik gücü. Limandan Romanya'nın Köstence limanına gemi hattı açıldı ve limanın genişletilmesi gündemde.",
+       "baslik": "Karasu Limanı", "alt": "Köstence hattı • genişleme gündemde"},
+      {"soz": "Yenilenen sahil düzenlemesi ve gün batımı manzaralı Kıyı Park'la Karasu, her yaz İstanbul'dan ve Ankara'dan gelen tatilcilerin gözde adresi.",
+       "baslik": "Yazlıkçıların Gözdesi", "alt": "İstanbul ve Ankara'dan tatilciler"}
+    ],
+    "aciklama": "Mavi Bayraklı Sahil Park ve 32 Evler plajları, Karasu Limanı ve yenilenen sahiliyle Sakarya'nın en gözde yazlık bölgesi. Her yaz İstanbul ve Ankara'dan tatilciler geliyor.",
+    "kaynaklar": ["https://www.sakarya.bel.tr/tr/Haber/mavi-bayrakli-plajlarin-sayisi-artacak/15875", "https://www.ekonomigazetesi.com/sehirler/sakaryanin-plajlarina-mavi-bayrak-odulu-verildi-79994", "https://www.milliyet.com.tr/ekonomi/karasu-limaninin-kapasitesi-3-katina-cikacak-7246414", "https://sakarya.bel.tr/1/Haber/karasuda-250-milyon-liralik-yatirimlari-hayata-gecirdik/25557"]
+  },
+  "kocaali": {
+    "ad": "Kocaali",
+    "sahneler": [
+      {"soz": "Kocaali, Sakarya'nın Karadeniz kıyısındaki seksen yedi kilometrelik sahil şeridinde yer alıyor. Her yaz İstanbul'dan, Ankara'dan ve çevre illerden binlerce tatilci bu sahillere geliyor.",
+       "baslik": "87 km Sahil Şeridi", "alt": "Karasu • Kocaali • Kaynarca"},
+      {"soz": "Kocaali Merkez Plajı tarihte ilk kez Mavi Bayrak ödülü aldı. Büyükşehir Belediyesi sahillerde altyapı ve hizmet iyileştirmelerini sürdürüyor.",
+       "baslik": "Mavi Bayraklı Plaj", "alt": "Kocaali Merkez Plajı"},
+      {"soz": "Denizi, yaylaları ve dereleriyle Kocaali, doğayla iç içe sakin bir yaşam arayanlar ve yazlık yatırımı düşünenler için öne çıkıyor.",
+       "baslik": "Deniz • Yayla • Doğa", "alt": "Sakin yaşam, yazlık yatırımı"}
+    ],
+    "aciklama": "87 km'lik Sakarya sahil şeridinde; Kocaali Merkez Plajı ilk kez Mavi Bayrak ödülü aldı. Denizi, yaylası ve doğasıyla yazlık ve yatırım için öne çıkıyor.",
+    "kaynaklar": ["https://www.trthaber.com/haber/yasam/sakaryanin-mavi-bayrakli-plajlarina-ilgi-buyuk-425036.html", "https://www.ekonomigazetesi.com/sehirler/sakaryanin-plajlarina-mavi-bayrak-odulu-verildi-79994", "https://www.sakarya.bel.tr/a/Haber/sakaryanin-o-sahilinde-tarihte-ilk-kez-mavi-bayrak-dalgalanacak/24802", "https://sakarya.bel.tr/tr/Haber/yusuf-alemdar-kuzeye-isaret-etti-yesili-ve-maviyi-turizmle-taclandiracagiz/22450"]
+  },
+  "ferizli": {
+    "ad": "Ferizli",
+    "sahneler": [
+      {"soz": "Ferizli, Sakarya'nın sanayi ve üretim ilçelerinden biri. İlçede organize sanayi bölgesi faaliyette ve fabrikalar üretim yapıyor.",
+       "baslik": "Organize Sanayi Bölgesi", "alt": "Ferizli OSB faaliyette"},
+      {"soz": "Ayrıca yaklaşık beş yüz otuz hektarlık Otomotiv ve Metal İhtisas Organize Sanayi Bölgesi'nin kuruluş işlemleri tamamlandı.",
+       "baslik": "530 Hektar İhtisas OSB", "alt": "Otomotiv ve Metal"},
+      {"soz": "Sanayinin getirdiği iş imkânları, Ferizli'de konut ve arsa ihtiyacını da canlı tutuyor.",
+       "baslik": "İş ve Yaşam Bir Arada", "alt": "Sanayiye yakın konum"}
+    ],
+    "aciklama": "Organize sanayi bölgesi faaliyette; yaklaşık 530 hektarlık Otomotiv ve Metal İhtisas OSB'nin kuruluş işlemleri tamamlandı. Sanayiye yakın, iş ve yaşam bir arada.",
+    "kaynaklar": ["https://www.sondakika.com/guncel/haber-ferizli-osb-de-uretim-basladi-8530222/", "https://www.haberturk.com/ferizli-osb-2022-de-uretime-baslayacak-2534000-ekonomi"]
+  },
+  "söğütlü": {
+    "ad": "Söğütlü",
+    "sahneler": [
+      {"soz": "Söğütlü, Adapazarı'na komşu, ulaşımı kolay bir ilçe. Söğütlü Organize Sanayi Bölgesi Kuzey Marmara Otoyolu'na on beş, Karasu Limanı'na otuz beş kilometre mesafede.",
+       "baslik": "Otoyol ve Limana Yakın", "alt": "Kuzey Marmara Otoyolu 15 km"},
+      {"soz": "Söğütlü Organize Sanayi Bölgesi'nde yer almak için iki yüzün üzerinde yatırımcı başvuru yaptı.",
+       "baslik": "200+ Yatırımcı Başvurusu", "alt": "Söğütlü OSB"},
+      {"soz": "Büyükşehir, ilçenin içme suyu ve kanalizasyon altyapısı için yüz seksen milyon liralık yatırım yapıyor.",
+       "baslik": "180 Milyon TL Altyapı", "alt": "İçme suyu ve kanalizasyon"}
+    ],
+    "aciklama": "Adapazarı'na komşu; Söğütlü OSB Kuzey Marmara Otoyolu'na 15 km, Karasu Limanı'na 35 km. OSB'ye 200'ün üzerinde yatırımcı başvurdu; 180 milyon TL'lik altyapı yatırımı sürüyor.",
+    "kaynaklar": ["https://www.ekonomigazetesi.com/sehirler/sogutlu-osbde-78-firma-yatirim-onayi-aldi-64511", "https://sanayigazetesi.com.tr/?p=215250", "https://sakarya.bel.tr/tr/Haber/sogutlunun-atik-su-ve-icme-suyu-projesinde-calismalar-hiz-kazandi/24531"]
+  },
+  "akçakoca": {
+    "ad": "Akçakoca",
+    "sahneler": [
+      {"soz": "Akçakoca, Düzce'nin denize kıyısı olan tek ilçesi ve otuz beş kilometrelik sahil şeridiyle Karadeniz'in gözde tatil yerlerinden biri.",
+       "baslik": "35 km Sahil Şeridi", "alt": "Düzce'nin deniz kenti"},
+      {"soz": "Adını UNESCO Dünya Mirası Geçici Listesi'ndeki Ceneviz Kalesi'nden alan plajı Mavi Bayrak ödülüne sahip.",
+       "baslik": "Mavi Bayraklı Plaj", "alt": "Ceneviz Kalesi Plajı"},
+      {"soz": "Siyah inci adı verilen ender kumsalları ve doğasıyla Akçakoca, her yaz İstanbul'dan, Ankara'dan ve Bursa'dan tatilcileri ağırlıyor.",
+       "baslik": "Tatilcilerin Gözdesi", "alt": "İstanbul • Ankara • Bursa"}
+    ],
+    "aciklama": "Düzce'nin denize kıyısı olan tek ilçesi; 35 km sahil, Mavi Bayraklı Ceneviz Kalesi Plajı ve siyah inci kumsallarıyla İstanbul, Ankara ve Bursa'dan tatilcileri ağırlıyor.",
+    "kaynaklar": ["https://www.posta.com.tr/magazin/cumartesi-postasi/karadenizin-parlayan-yildizi-akcakoca-341495", "https://www.turkgun.com/turizm/turizm-kenti-akcakocaya-mavi-bayrak-tekrar-kazandirildi/302002", "https://www.sozcu.com.tr/butun-tatil-yerlerini-solladi-istanbul-ankara-ve-bursa-dan-buyuk-ilgi-duyan-akin-ediyor-p214143"]
+  }
+}

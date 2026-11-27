@@ -1,0 +1,68 @@
+name: gunluk-video-yatay
+# (Ad "gunluk-video" ile başlamalı: sitenin yükleme ve seslendirme kapıları yalnız bu adlı iş akışlarının kimlik belgesini kabul ediyor.)
+# Günlük yatay YouTube videosu (16:9, ~2 dk) — Kasım 2026:
+#   sitedeki ilanlardan henüz yatay videosu olmayan biri → ilan özellikleri + ilçenin turizm/yatırım potansiyeli
+#   (tools/video/yatay/bolgeler.json) → OpenAI sesi (sitenin seslendir kapısı) → video + YouTube kapağı + meta → R2.
+# ilan_videolari'na kayıt yazılmaz (sitedeki Reels onay akışına / Instagram kuyruğuna girmez).
+# YouTube'a yükleme ve yayın: Claude'un günlük zamanlanmış görevi (~17:50 TR), R2'deki gorsel-yatay-son.jpg (meta) üzerinden.
+on:
+  schedule:
+    - cron: "0 13 * * *"   # 16:00 TR
+  workflow_dispatch:
+    inputs:
+      ilan_id:
+        description: "İlan kimliği (boşsa sıradaki ilan otomatik seçilir)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: video-yatay
+  cancel-in-progress: false
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      HF_HOME: /home/runner/.cache/huggingface
+      WHISPER_MODEL: small
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Önbellek (pip, sesler, whisper)
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cache/pip
+            ~/.cache/huggingface
+            ~/.cache/ses_nova
+          key: video-yatay-1-${{ github.run_id }}
+          restore-keys: video-yatay-1-
+      - name: Araçlar
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            curl -sSL --retry 4 --fail -o /tmp/ff.tar.xz https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz
+            mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
+            echo "/tmp/ff/bin" >> "$GITHUB_PATH"
+          fi
+          pip install -q pillow numpy scipy faster-whisper
+      - name: Video üret ve R2'ye yükle
+        env:
+          ILAN_ID: ${{ inputs.ilan_id }}
+        run: |
+          export TMPDIR="$RUNNER_TEMP"
+          if [ -n "$ILAN_ID" ]; then
+            python tools/video/yatay/yatay_video.py --ilan "$ILAN_ID" --yukle
+          else
+            python tools/video/yatay/yatay_video.py --yukle
+          fi
+      - name: Hata olursa ara dosyalar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: yatay-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/yatay/*.json
+          retention-days: 5
