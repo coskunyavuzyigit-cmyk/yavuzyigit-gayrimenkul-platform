@@ -82,13 +82,30 @@ def sayi_soz(n):
     return " ".join(parca)
 
 
+def oda_soz(o):
+    m = re.fullmatch(r"\s*(\d+)\s*\+\s*(\d+)\s*", str(o or ""))
+    return f"{sayi_soz(m.group(1))} artı {sayi_soz(m.group(2))}" if m else str(o)
+
+
+def oran_soz(o):
+    """'0.40' -> 'sıfır virgül kırk'; 'Yüzde 40' gibi metinler olduğu gibi."""
+    m = re.fullmatch(r"\s*(\d+)[.,](\d+)\s*", str(o or ""))
+    return f"{sayi_soz(m.group(1))} virgül {sayi_soz(m.group(2))}" if m else str(o).lower()
+
+
 def tl(n):
     return f"{int(round(float(n))):,}".replace(",", ".") + " TL"
 
 
 def km_duzelt(s):
-    s = str(s or "").strip()
-    return re.sub(r"\bkm\b", "kilometre", s, flags=re.I)
+    s = re.sub(r"\bkm\b", "kilometre", str(s or "").strip(), flags=re.I)
+    s = re.sub(r"(\d+)[.,](\d+)", lambda m: f"{sayi_soz(m.group(1))} buçuk" if m.group(2) == "5" else f"{sayi_soz(m.group(1))} virgül {sayi_soz(m.group(2))}", s)
+    return re.sub(r"\d+", lambda m: sayi_soz(m.group(0)), s)
+
+
+def ilk_buyuk(s):
+    s = trlower(s)
+    return (s[:1].replace("i", "İ").upper() + s[1:]) if s else s
 
 
 def km_kisa(s):
@@ -178,6 +195,11 @@ def senaryo(row, bolge):
     imar = kaynak_cumle(row.get("imar_status"))
     tapu = kaynak_cumle(row.get("tapu_status"))
     ruhsat = kaynak_cumle(row.get("building_permission"))
+    emsal = ""
+    if ruhsat and not re.search(r"ruhsat", ruhsat, re.I):
+        # bu alana çoğu ilanda emsal/yapılaşma oranı yazılıyor (ör. "0.40", "Yüzde 40"): ruhsat diye okunmasın
+        emsal, ruhsat = ruhsat, ""
+    ev_arsa = tur_adi(row) != "arsa" and "arsa" in trlower(row.get("title"))
     altyapi = kaynak_cumle(row.get("infrastructure"))
     deniz = kaynak_cumle(row.get("sea_distance"), 30)
     oda = kaynak_cumle(row.get("room_count"), 12)
@@ -188,12 +210,13 @@ def senaryo(row, bolge):
              if ruhsat and tur == "arsa" else
              f"{ilce} bölgesinde satılık bir {tur} arıyorsanız, bu fırsatı kaçırmayın.")
     S.append({"tip": "giris", "soz": kanca, "bolum": f"Satılık {tur}: konum ve metrekare"})
-    S.append({"tip": "foto", "soz": f"{il} {ilce}{', ' + mah + ' Mahallesi' + chr(39) + 'nde' if mah else ' bölgesinde'}, {sayi_soz(m2)} metrekare satılık {tur}.",
+    S.append({"tip": "foto", "soz": f"{il} {ilce}{', ' + mah + ' Mahallesi' + chr(39) + 'nde' if mah else ' bölgesinde'}, {sayi_soz(m2)} metrekare {'arsa içinde ' if ev_arsa else ''}satılık {tur}.",
               "baslik": konum, "alt": f"{il}, {mah + ' Mahallesi' if mah else ilce}"})
     alt_m2 = f"{oda} • " if oda and tur != "arsa" else ""
-    S.append({"tip": "foto", "soz": (f"{oda} oda düzeniyle ferah bir yaşam alanı sunuyor." if oda and tur != "arsa"
+    S.append({"tip": "foto", "soz": (f"{oda_soz(oda).capitalize()} oda düzeniyle ferah bir yaşam alanı sunuyor." if oda and tur != "arsa"
                                     else "Geniş ve kullanışlı bir parsel; hayalinizdeki yapıya hazır."),
-              "baslik": f"{m2:,} m² {trtitle(tur) if tur != 'arsa içinde ev' else 'Arsa + Ev'}".replace(",", "."), "alt": alt_m2 + f"{il} {ilce}"})
+              "baslik": f"{m2:,} m² {'Arsa + ' + trtitle(tur) if ev_arsa else trtitle(tur) if tur != 'arsa içinde ev' else 'Arsa + Ev'}".replace(",", "."),
+              "alt": alt_m2 + f"{il} {ilce}"})
     if deniz:
         S.append({"tip": "foto", "soz": f"Denize sadece {km_duzelt(deniz)} uzaklıkta. Yaz aylarında sahile dakikalar içinde ulaşırsınız.",
                   "baslik": f"Denize {km_kisa(deniz)}", "alt": "Sahile dakikalar içinde"})
@@ -206,17 +229,19 @@ def senaryo(row, bolge):
         if ilk:
             d["bolum"] = "İmar, ruhsat ve tapu"; ilk = False
         S.append(d)
-    if imar:
-        ekle({"tip": "foto", "soz": f"İmar durumu: {imar}.", "baslik": "İmar: " + imar[:28], "alt": "Belgeleri hazır"})
+    if imar or emsal:
+        es = (f", emsal {oran_soz(emsal)}" if emsal else "")
+        ekle({"tip": "foto", "soz": f"İmar durumu: {imar or 'imarlı'}{es}.", "baslik": "İmar: " + (imar or "İmarlı")[:28],
+              "alt": (f"Emsal {emsal.replace('.', ',')}" if emsal else "İmar bilgisi")})
     if ruhsat:
         ekle({"tip": "foto", "soz": f"İnşaat ruhsatı da hazır: {ruhsat}. Yani ruhsat için beklemeden hemen başlayabilirsiniz.",
               "baslik": "Ruhsat Hazır", "alt": ruhsat[:44]})
     if tapu:
-        ekle({"tip": "foto", "soz": f"Tapusu {trlower(tapu)} nitelikli.", "baslik": "Tapu: " + trtitle(tapu)[:24], "alt": "Tapu niteliği"})
+        ekle({"tip": "foto", "soz": f"Tapu niteliği: {trlower(tapu)}.", "baslik": "Tapu: " + ilk_buyuk(tapu)[:24], "alt": "Tapu niteliği"})
     if altyapi:
         hazir = trlower(altyapi) in ("var", "mevcut", "hazır", "tam")
         ekle({"tip": "foto", "soz": "Altyapısı hazır, altyapı derdi yok." if hazir else f"Altyapı: {altyapi}.",
-              "baslik": "Altyapı Hazır" if hazir else "Altyapı", "alt": "Yol • Elektrik • Su" if hazir else altyapi[:44]})
+              "baslik": "Altyapı Hazır" if hazir else "Altyapı", "alt": "Altyapı mevcut" if hazir else altyapi[:44]})
     m2f = fiyat / m2 if m2 else 0
     fsoz = f"Fiyatı {sayi_soz(fiyat)} lira."
     if tur == "arsa" and m2f:
@@ -226,7 +251,7 @@ def senaryo(row, bolge):
     S.append({"tip": "kapanis", "soz": f"Yerinde görmek için hemen randevu alın. Yavuzyiğit Gayrimenkul: {TELEFON_SOZ}."})
     for i, s in enumerate(S):
         s["no"] = i + 1
-    return S, {"il": il, "ilce": ilce, "mah": mah, "m2": m2, "fiyat": fiyat, "tur": tur, "imar": imar, "tapu": tapu,
+    return S, {"il": il, "ilce": ilce, "mah": mah, "m2": m2, "fiyat": fiyat, "tur": tur, "imar": imar, "tapu": tapu, "emsal": emsal, "ev_arsa": ev_arsa,
                "ruhsat": ruhsat, "altyapi": altyapi, "deniz": deniz, "oda": oda}
 
 
@@ -382,6 +407,34 @@ def sessiz_ses(sahneler, klasor):
     return out
 
 
+def sesleri_bul(sahneler, klasor):
+    """Önce Manus ses arşivi (tools/video/ses_arsiv, anahtar = ses_manus.anahtar(cümle)); arşivde olmayan cümle
+    OpenAI sesiyle (ses_nova) üretilir. O da olmazsa eksik cümleler eksik_sesler.json'a yazılır ve iş durur:
+    Coşkun Bey Manus'ta seslendirtir, yatay/ses_bol.py ile arşive eklenir, iş yeniden çalışır."""
+    import shutil
+    from ses_manus import anahtar, ARSIV
+    os.makedirs(os.path.join(klasor, "ses"), exist_ok=True)
+    sesler, eksik = {}, []
+    for s in sahneler:
+        a = os.path.join(ARSIV, anahtar(s["soz"]) + ".mp3")
+        if os.path.exists(a) and os.path.getsize(a) > 1000:
+            p = f"ses/{s['no']}.mp3"; shutil.copyfile(a, os.path.join(klasor, p)); sesler[s["no"]] = p
+        else:
+            eksik.append(s)
+    log(f"ses arşivinden {len(sesler)} cümle, eksik {len(eksik)}")
+    if eksik:
+        try:
+            from ses_nova import sesle
+            sesler.update(sesle([{"no": s["no"], "soz": s["soz"]} for s in eksik], klasor, "yatay"))
+        except SystemExit as e:
+            json.dump([s["soz"] for s in eksik], open(os.path.join(klasor, "eksik_sesler.json"), "w"), ensure_ascii=False, indent=1)
+            log("EKSİK SESLER (Manus'ta seslendirip yatay/ses_bol.py ile arşive ekleyin):")
+            for s in eksik:
+                log("  -", s["soz"])
+            raise SystemExit(f"Otomatik ses alınamadı ({e}); {len(eksik)} cümle arşivde yok.")
+    return sesler
+
+
 def uret(row, bolge, klasor, sessiz=False):
     os.makedirs(klasor, exist_ok=True); seg = os.path.join(klasor, "seg"); os.makedirs(seg, exist_ok=True)
     sahneler, bilgi = senaryo(row, bolge)
@@ -403,8 +456,7 @@ def uret(row, bolge, klasor, sessiz=False):
     if sessiz:
         sesler = sessiz_ses(sahneler, klasor)
     else:
-        from ses_nova import sesle
-        sesler = sesle([{"no": s["no"], "soz": s["soz"]} for s in sahneler], klasor, "yatay")
+        sesler = sesleri_bul(sahneler, klasor)
     sureler = [sure(os.path.join(klasor, sesler[s["no"]])) for s in sahneler]
     durs = [max(4.0, a + 0.9) for a in sureler]
     durs[-1] = max(durs[-1], sureler[-1] + 2.5)
@@ -480,9 +532,9 @@ def meta_yap(row, bolge, b, sahneler, S, toplam):
     if len(bolumler) < 3:
         bolumler = []
     ozellik = [f"✅ {m2s} m²{' ' + b['oda'] if b['oda'] and b['tur'] != 'arsa' else ''}"]
-    if b["imar"]: ozellik.append(f"✅ İmar: {b['imar']}")
+    if b["imar"] or b["emsal"]: ozellik.append(f"✅ İmar: {b['imar'] or 'İmarlı'}" + (f" (emsal {b['emsal'].replace('.', ',')})" if b["emsal"] else ""))
     if b["ruhsat"]: ozellik.append(f"✅ İnşaat ruhsatı hazır ({b['ruhsat']})")
-    if b["tapu"]: ozellik.append(f"✅ Tapu: {trtitle(b['tapu'])}")
+    if b["tapu"]: ozellik.append(f"✅ Tapu: {ilk_buyuk(b['tapu'])}")
     if b["altyapi"]: ozellik.append("✅ Altyapı hazır" if trlower(b["altyapi"]) in ("var", "mevcut", "hazır", "tam") else f"✅ Altyapı: {b['altyapi']}")
     if b["deniz"]: ozellik.append(f"✅ Denize {km_kisa(b['deniz'])}")
     fiyat_satir = f"💰 {tl(b['fiyat'])}" + (f" (m² ≈ {tl(b['fiyat'] / b['m2'])})" if b["tur"] == "arsa" else "")
