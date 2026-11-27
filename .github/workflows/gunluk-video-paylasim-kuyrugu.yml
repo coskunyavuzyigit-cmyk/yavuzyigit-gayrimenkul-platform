@@ -1,12 +1,13 @@
 name: gunluk-video-paylasim-kuyrugu
 # Günlük paylaşım kuyruğu (n8n "Paylaşım Kuyruğu"nun yerine, Kasım 2026).
-# Günde 3 kez ana sitenin /api/public/paylasim-kuyrugu kapısını çağırır; site son 7 günde Instagram'da
+# Günde 2 kez ana sitenin /api/public/paylasim-kuyrugu kapısını çağırır; site son 7 günde Instagram'da
 # paylaşılmamış ilanın en yeni onaylı videosunu Instagram Reels + Facebook'ta paylaşır.
 # (Ad "gunluk-video" ile başlamalı: kapı yalnız bu adlı iş akışlarının kimlik belgesini kabul ediyor.)
 on:
   schedule:
-    # Türkiye saati 10:53, 17:53, 20:53 (yoğun olmayan dakika)
-    - cron: "53 7,14,17 * * *"
+    # Türkiye saati 10:57 ve 20:57 (Coşkun Bey kararı, 27 Kasım 2026: günde 2 video, 11:00 ve 21:00).
+    # TikTok kopyası Claude'un günlük görevinden (vidIQ) 11:30 ve 21:30'da gider.
+    - cron: "57 7,17 * * *"
   workflow_dispatch:
 permissions:
   contents: read
