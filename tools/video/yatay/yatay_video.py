@@ -19,7 +19,7 @@ YouTube'a yükleme/yayın Claude'un günlük zamanlanmış görevinde (vidIQ, R2
 Kullanım:
   python yatay_video.py [--ilan ID] [--klasor DIZIN] [--yukle] [--yerel ilan.json --sessiz]
 """
-import argparse, json, math, os, random, re, subprocess, sys, time, urllib.request
+import argparse, json, math, os, random, re, subprocess, sys, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 BURADA = os.path.dirname(os.path.abspath(__file__))
@@ -136,10 +136,18 @@ def sid_of(ilan_id):
     return re.sub(r"[^a-z0-9]+", "-", str(ilan_id).lower()).strip("-")[:48]
 
 
+class _Yonlendirme(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
 def var_mi(url):
+    """Dosya R2'de var mı? Büyük dosyalar imzalı R2 adresine 302 ile yönlenir (o adres HEAD kabul etmez): 200 ya da 30x = var."""
     try:
-        req = urllib.request.Request(url, method="HEAD", headers=UA)
-        return urllib.request.urlopen(req, timeout=20).status == 200
+        r = urllib.request.build_opener(_Yonlendirme).open(urllib.request.Request(url, method="HEAD", headers=UA), timeout=20)
+        return r.status == 200
+    except urllib.error.HTTPError as e:
+        return e.code in (301, 302, 303, 307, 308)
     except Exception:
         return False
 
@@ -211,7 +219,7 @@ def senaryo(row, bolge):
              f"{ilce} bölgesinde satılık bir {tur} arıyorsanız, bu fırsatı kaçırmayın.")
     S.append({"tip": "giris", "soz": kanca, "bolum": f"Satılık {tur}: konum ve metrekare"})
     S.append({"tip": "foto", "soz": f"{il} {ilce}{', ' + mah + ' Mahallesi' + chr(39) + 'nde' if mah else ' bölgesinde'}, {sayi_soz(m2)} metrekare {'arsa içinde ' if ev_arsa else ''}satılık {tur}.",
-              "baslik": konum, "alt": f"{il}, {mah + ' Mahallesi' if mah else ilce}"})
+              "baslik": konum, "alt": f"{il}, {mah + ' Mahallesi' if mah else ilce}", "dis": True})
     alt_m2 = f"{oda} • " if oda and tur != "arsa" else ""
     S.append({"tip": "foto", "soz": (f"{oda_soz(oda).capitalize()} oda düzeniyle ferah bir yaşam alanı sunuyor." if oda and tur != "arsa"
                                     else "Geniş ve kullanışlı bir parsel; hayalinizdeki yapıya hazır."),
@@ -219,9 +227,9 @@ def senaryo(row, bolge):
               "alt": alt_m2 + f"{il} {ilce}"})
     if deniz:
         S.append({"tip": "foto", "soz": f"Denize sadece {km_duzelt(deniz)} uzaklıkta. Yaz aylarında sahile dakikalar içinde ulaşırsınız.",
-                  "baslik": f"Denize {km_kisa(deniz)}", "alt": "Sahile dakikalar içinde"})
+                  "baslik": f"Denize {km_kisa(deniz)}", "alt": "Sahile dakikalar içinde", "dis": True})
     for k, b in enumerate(bolge["sahneler"]):
-        S.append({"tip": "foto", "soz": b["soz"], "baslik": b["baslik"], "alt": b["alt"],
+        S.append({"tip": "foto", "soz": b["soz"], "baslik": b["baslik"], "alt": b["alt"], "dis": True,
                   **({"bolum": f"Neden {ilce}? Turizm ve yatırım potansiyeli"} if k == 0 else {})})
     ilk = True
     def ekle(d):
@@ -435,12 +443,76 @@ def sesleri_bul(sahneler, klasor):
     return sesler
 
 
+def afis_mi(yol):
+    """İlan afişi / yazılı tasarım mı? (tesseract varsa üzerindeki kelime sayısına bakar)."""
+    try:
+        import pytesseract
+        from PIL import Image
+        im = Image.open(yol).convert("L"); im.thumbnail((1200, 1200))
+        sozler = [w for w in pytesseract.image_to_string(im, lang="tur+eng").split() if len(re.sub(r"\W", "", w)) >= 3]
+        return len(sozler) >= 6
+    except Exception:
+        return False
+
+
+def ozet(yol):
+    try:
+        from PIL import Image
+        im = Image.open(yol).convert("L").resize((8, 8)); px = list(im.getdata()); ort = sum(px) / 64
+        return [p > ort for p in px]
+    except Exception:
+        return None
+
+
+def dis_puani(yol):
+    """Dış çekim olasılığı: üst bölümde gökyüzü + görüntüde yeşillik oranı (0–1)."""
+    try:
+        from PIL import Image
+        im = Image.open(yol).convert("RGB").resize((60, 60)); px = list(im.getdata())
+        ust = px[:60 * 24]
+        gok = sum(1 for r, g, b in ust if b >= r and b >= g - 10 and (r + g + b) > 330) / len(ust)
+        yesil = sum(1 for r, g, b in px if g > r + 8 and g > b + 8) / len(px)
+        return 0.6 * gok + 0.8 * yesil
+    except Exception:
+        return 0.0
+
+
+def foto_ayikla(yollar):
+    """Yazılı afişleri çıkarır (yeterli fotoğraf kalıyorsa), yatay fotoğrafları öne alır."""
+    from PIL import Image
+    bilgi = []
+    for p in yollar:
+        try:
+            w, h = Image.open(p).size
+        except Exception:
+            continue
+        bilgi.append((p, w / h, afis_mi(p)))
+    # neredeyse aynı fotoğrafları ayıkla (8x8 ortalama özeti)
+    goruldu, tekil = [], []
+    for b in bilgi:
+        o = ozet(b[0])
+        if o is not None and any(sum(x != y for x, y in zip(o, g)) <= 6 for g in goruldu):
+            continue
+        if o is not None:
+            goruldu.append(o)
+        tekil.append(b)
+    bilgi = tekil
+    temiz = [b for b in bilgi if not b[2]]
+    if len(temiz) >= 3:
+        if len(temiz) < len(bilgi):
+            log(f"{len(bilgi) - len(temiz)} afiş/yazılı görsel çıkarıldı")
+        bilgi = temiz
+    yatay = [b[0] for b in bilgi if b[1] >= 1.2]; dikey = [b[0] for b in bilgi if b[1] < 1.2]
+    return yatay + dikey
+
+
 def uret(row, bolge, klasor, sessiz=False):
     os.makedirs(klasor, exist_ok=True); seg = os.path.join(klasor, "seg"); os.makedirs(seg, exist_ok=True)
     sahneler, bilgi = senaryo(row, bolge)
     json.dump(sahneler, open(os.path.join(klasor, "senaryo.json"), "w"), ensure_ascii=False, indent=1)
     # fotoğraflar
-    urls = fotolar(row)[:10]; yollar = []
+    # site/stüdyo üretimi kapak ve afişler (gunluk-video/, og/) fotoğraf değildir
+    urls = [u for u in fotolar(row) if "/gunluk-video/" not in u and "/og/" not in u][:24]; yollar = []
     for i, u in enumerate(urls):
         p = os.path.join(klasor, f"f{i}.jpg")
         try:
@@ -449,9 +521,14 @@ def uret(row, bolge, klasor, sessiz=False):
             yollar.append(p)
         except Exception as e:
             log("fotoğraf inmedi", u, e)
+    yollar = foto_ayikla(yollar)[:12]
     if len(yollar) < 3:
         raise SystemExit("yeterli fotoğraf yok")
+    puan = [dis_puani(p) for p in yollar]
     hazir = [foto_hazirla(p) for p in yollar]
+    sira_dis = sorted(range(len(yollar)), key=lambda i: -puan[i])           # en "dış" olan önce
+    dis_ok = [i for i in sira_dis if puan[i] >= 0.30] or sira_dis[:2]
+    ic_sira = [i for i in range(len(yollar)) if i not in dis_ok] or list(range(len(yollar)))
     # sesler
     if sessiz:
         sesler = sessiz_ses(sahneler, klasor)
@@ -468,15 +545,18 @@ def uret(row, bolge, klasor, sessiz=False):
     hareket = ["zin", "pr", "zout", "pl"]; rnd = random.Random(row.get("id", "x"))
     isler = []
     with ThreadPoolExecutor(4) as ex:
-        fi = 0
+        di, ii = 0, 0
         for k, s in enumerate(sahneler):
             out = os.path.join(seg, f"s{k:02d}.mp4")
             if s["tip"] in ("giris", "kapanis"):
                 kp = os.path.join(seg, f"k{k}.png")
-                baslik_kare(hazir[0 if s["tip"] == "giris" else min(1, len(hazir) - 1)], bilgi, s["tip"]).save(kp)
+                baslik_kare(hazir[dis_ok[0] if s["tip"] == "giris" else dis_ok[min(1, len(dis_ok) - 1)]], bilgi, s["tip"]).save(kp)
                 isler.append(ex.submit(kare_seg, kp, durs[k], out))
             else:
-                foto = hazir[fi % len(hazir)]; fi += 1
+                if s.get("dis"):
+                    foto = hazir[dis_ok[di % len(dis_ok)]]; di += 1
+                else:
+                    foto = hazir[ic_sira[ii % len(ic_sira)]]; ii += 1
                 bp = os.path.join(seg, f"b{k}.jpg"); foto.save(bp, quality=93)
                 cp = os.path.join(seg, f"c{k}.png"); kart(s["baslik"], s.get("alt")).save(cp)
                 isler.append(ex.submit(foto_seg, k, bp, cp, hareket[k % 4], durs[k], out))
@@ -498,7 +578,7 @@ def uret(row, bolge, klasor, sessiz=False):
     run(["ffmpeg", "-y", *girdi, "-filter_complex", fc, "-map", son, "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast",
          "-crf", "22", "-maxrate", "6M", "-bufsize", "12M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
          "-t", f"{toplam:.2f}", "-movflags", "+faststart", video])
-    youtube_kapak(hazir[min(1, len(hazir) - 1)], bilgi, os.path.join(klasor, "kapak.jpg"))
+    youtube_kapak(hazir[dis_ok[0]], bilgi, os.path.join(klasor, "kapak.jpg"))
     meta = meta_yap(row, bolge, bilgi, sahneler, S, toplam)
     json.dump(meta, open(os.path.join(klasor, "meta.json"), "w"), ensure_ascii=False, indent=1)
     log(f"video hazır: {toplam:.1f} sn, {os.path.getsize(video) / 1e6:.1f} MB, {n} sahne")
