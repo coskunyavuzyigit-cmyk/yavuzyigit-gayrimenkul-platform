@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""İnşaat süreci videosu (anahtar teslim ilanlar): boş arsa → 6 aşamada ev → anahtar teslim.
+
+Gerçek arsa fotoğrafı (tercihen drone) başlangıç karesidir. Aşama görselleri yapay zekâ ile AYNI kamera açısında
+üretilir (Replicate, flux-kontext; Drone Stüdyo ile aynı servis), geçişler ve yazılar burada ücretsiz yapılır
+(Pillow + ffmpeg). Her aşama kampanyadaki bir taksite karşılık gelir: "1. AŞAMA · 1. TAKSİT" ... "ANAHTAR TESLİM".
+
+Üretim sırası GERİYE doğrudur: önce bitmiş ev arsaya yerleştirilir (ev projesi görseli verildiyse ona benzer),
+sonra her aşama bir sonrakinden "geri alınarak" üretilir. Böylece evin yeri, boyu ve yönü bütün aşamalarda aynı kalır.
+
+Üretilen görseller <cikis>/asamalar/ klasörüne kaydedilir; yeniden çalıştırmada var olan görsel için ÜCRET ÖDENMEZ.
+Beğenilmeyen aşamayı silip yeniden çalıştırmak yeterli (yalnız o aşama yeniden üretilir).
+Video yanıltıcı olmasın diye her karede "Temsilî canlandırmadır" yazar.
+
+Kullanım:
+  REPLICATE_API_TOKEN=... python insaat_sureci.py --arsa arsa.jpg --cikis is/ [--ev ev_projesi.jpg]
+      [--ev-tarifi "2 katlı, kiremit çatılı, beyaz cepheli müstakil ev"] [--konum "Kocaali / Alandere"]
+      [--kadraj kirp|tam] [--muzik muzik.mp3] [--kuru]
+  --kuru    : hiçbir ücretli çağrı yapmaz; kaç görsel üretileceğini yazar.
+Çıktı: <cikis>/insaat-sureci.mp4, <cikis>/insaat-sureci-kapak.jpg, <cikis>/asamalar/asama_0..6.png
+Ortam: REPLICATE_API_TOKEN (zorunlu, görsel üretilecekse), INSAAT_MODEL (varsayılan flux-kontext-pro),
+       INSAAT_COKLU_MODEL (ev projesi görseliyle: flux-kontext-apps/multi-image-kontext-pro).
+"""
+import argparse, base64, io, json, math, os, subprocess, sys, time, urllib.request
+
+from PIL import Image, ImageDraw, ImageFilter, ImageOps
+
+V = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, V)
+import sablon_v5 as v5  # noqa: E402  (logo, telefon kutusu, yazı tipleri: diğer videolarla aynı görsel dil)
+
+W, H, FPS = 1080, 1920, 30
+ALTIN = (212, 175, 55)
+BEYAZ = (255, 255, 255)
+log = lambda *a: print(time.strftime("%H:%M:%S"), *a, flush=True)
+
+ORTAK = ("Keep the exact same camera position, angle, framing, lighting, terrain, trees, roads and surroundings. "
+         "The house stays at exactly the same position, size and orientation. Photorealistic aerial drone photograph, "
+         "no text, no labels, no watermark.")
+
+# (dosya no, ekran başlığı, alt yazı, bir SONRAKİ aşamadan bu aşamayı üreten talimat)
+ASAMALAR = [
+    (1, "1. AŞAMA · 1. TAKSİT", "Hafriyat ve temel",
+     "Show this same plot at the foundation stage: remove the whole building. At exactly the footprint of the house there is "
+     "a freshly poured reinforced concrete foundation slab with protruding steel rebar, formwork edges, a small excavator and "
+     "a few workers. Bare soil around it."),
+    (2, "2. AŞAMA · 2. TAKSİT", "Betonarme karkas",
+     "Show the same house at the structural frame stage: remove all walls, windows, roof and paint. Only the grey reinforced "
+     "concrete skeleton remains: columns, beams and floor slabs of every storey, rebar sticking out on top, timber formwork "
+     "and props. Construction site soil around."),
+    (3, "3. AŞAMA · 3. TAKSİT", "Duvarlar örüldü",
+     "Show the same house at an earlier stage: remove the roof completely (flat concrete top slab visible), the walls are "
+     "unplastered red clay brick between the grey concrete columns and beams, empty window and door openings, no glass, "
+     "metal scaffolding on one side. Construction site soil around."),
+    (4, "4. AŞAMA · 4. TAKSİT", "Çatı kapandı",
+     "Show the same house at an earlier stage: keep the finished roof, but the walls are unplastered red clay brick with "
+     "grey concrete columns, empty window openings without frames or glass, metal scaffolding around the facade, "
+     "construction site soil around, no garden."),
+    (5, "5. AŞAMA · 5. TAKSİT", "Doğrama, sıva, cephe",
+     "Show the same house at an earlier stage: windows and doors are installed, the facade is plastered but not yet painted "
+     "(plain grey plaster), some scaffolding still on one side, no landscaping, bare levelled soil around, a few building "
+     "material pallets."),
+]
+BITMIS = (6, "ANAHTAR TESLİM", "Eviniz oturuma hazır")
+
+
+# ---------------------------------------------------------------- yapay zekâ (Replicate)
+def _data_url(im, en_fazla=1600):
+    im = im.convert("RGB"); im.thumbnail((en_fazla, en_fazla), Image.LANCZOS)
+    b = io.BytesIO(); im.save(b, "JPEG", quality=92)
+    return "data:image/jpeg;base64," + base64.b64encode(b.getvalue()).decode()
+
+
+def _istek(yol, veri=None, token=""):
+    req = urllib.request.Request(yol, data=json.dumps(veri).encode() if veri is not None else None,
+                                 headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json",
+                                          "Prefer": "wait=60"})
+    with urllib.request.urlopen(req, timeout=120) as r:
+        return json.loads(r.read())
+
+
+def uret(model, girdi, token):
+    """Replicate tahmini başlatır, bitene kadar bekler, görseli döndürür."""
+    j = _istek(f"https://api.replicate.com/v1/models/{model}/predictions", {"input": girdi}, token)
+    bas = time.time()
+    while j.get("status") not in ("succeeded", "failed", "canceled"):
+        if time.time() - bas > 600: raise RuntimeError("Model 10 dakikada yanıt vermedi")
+        time.sleep(3); j = _istek(f"https://api.replicate.com/v1/predictions/{j['id']}", token=token)
+    if j["status"] != "succeeded": raise RuntimeError(f"Model hatası: {j.get('error')}")
+    out = j["output"][0] if isinstance(j["output"], list) else j["output"]
+    with urllib.request.urlopen(out, timeout=120) as r:
+        return Image.open(io.BytesIO(r.read())).convert("RGB")
+
+
+def bitmis_talimat(ev_tarifi, ev_gorseli_var):
+    ev = ("the house shown in the second image (same architecture, facade, colours, roof and number of storeys)"
+          if ev_gorseli_var else f"a new {ev_tarifi or 'two-storey detached house with a red tiled hip roof and white facade'}")
+    return ((f"Using the first image (aerial drone photo of an empty plot) " if ev_gorseli_var else "") +
+            f"Build {ev} in the middle of this empty plot of land, realistically scaled to the plot, sitting naturally on "
+            "the ground with correct shadows matching the sun direction. Add a neat finished garden: green lawn, a few "
+            "young trees, a paved driveway and a low garden wall. " + ORTAK)
+
+
+def asamalari_hazirla(arsa, klasor, ev_yolu, ev_tarifi, kuru=False):
+    """asama_0 (boş arsa) .. asama_6 (bitmiş). Var olan dosyalar yeniden üretilmez."""
+    os.makedirs(klasor, exist_ok=True)
+    yol = lambda n: os.path.join(klasor, f"asama_{n}.png")
+    if not os.path.exists(yol(0)): arsa.save(yol(0))
+    eksik = [n for n in range(1, 7) if not os.path.exists(yol(n))]
+    log(f"Aşama görselleri: {6 - len(eksik)} hazır, {len(eksik)} üretilecek {eksik}")
+    if kuru or not eksik: return [yol(n) for n in range(7)], len(eksik)
+    token = os.environ.get("REPLICATE_API_TOKEN", "")
+    if not token: sys.exit("REPLICATE_API_TOKEN tanımlı değil (aşama görselleri üretilemez). --kuru ile maliyeti görebilirsiniz.")
+    tek = os.environ.get("INSAAT_MODEL", "black-forest-labs/flux-kontext-pro")
+    coklu = os.environ.get("INSAAT_COKLU_MODEL", "flux-kontext-apps/multi-image-kontext-pro")
+    ortak = {"aspect_ratio": "match_input_image", "output_format": "png", "safety_tolerance": 2}
+    if not os.path.exists(yol(6)):
+        log("6: bitmiş ev arsaya yerleştiriliyor")
+        if ev_yolu:
+            im = uret(coklu, {**ortak, "prompt": bitmis_talimat(ev_tarifi, True), "input_image_1": _data_url(arsa),
+                              "input_image_2": _data_url(Image.open(ev_yolu))}, token)
+        else:
+            im = uret(tek, {**ortak, "prompt": bitmis_talimat(ev_tarifi, False), "input_image": _data_url(arsa)}, token)
+        im.resize(arsa.size, Image.LANCZOS).save(yol(6))
+    for n, _, ad, talimat in reversed(ASAMALAR):          # 5 → 1: her aşama bir sonrakinden geri alınır
+        if os.path.exists(yol(n)): continue
+        log(f"{n}: {ad}")
+        im = uret(tek, {**ortak, "prompt": talimat + " " + ORTAK, "input_image": _data_url(Image.open(yol(n + 1)))}, token)
+        im.resize(arsa.size, Image.LANCZOS).save(yol(n))
+    return [yol(n) for n in range(7)], len(eksik)
+
+
+# ---------------------------------------------------------------- kurgu (ücretsiz)
+def kolay(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
+
+
+def dikey(im, kadraj):
+    """Fotoğrafı 9:16 tuvale taşır. kirp: tam ekran ortadan; tam: görüntünün tamamı + bulanık arka plan."""
+    im = im.convert("RGB")
+    if kadraj == "kirp":
+        return ImageOps.fit(im, (int(W * 1.12), int(H * 1.12)), Image.LANCZOS)   # pay: yavaş yakınlaşma için
+    arka = ImageOps.fit(im, (W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(40))
+    arka = Image.blend(arka, Image.new("RGB", (W, H), (0, 0, 0)), 0.35)
+    on = im.copy(); on.thumbnail((int(W * 1.12), int(H * 1.12)), Image.LANCZOS)
+    tuval = arka.resize((int(W * 1.12), int(H * 1.12)))
+    tuval.paste(on, ((tuval.width - on.width) // 2, (tuval.height - on.height) // 2))
+    return tuval
+
+
+def kamera(im, p):
+    """Bütün video boyunca tek, yavaş yakınlaşma (sabit drone hissi; aşamalar arasında kadraj kaymaz)."""
+    z = 1.0 + 0.10 * p
+    w, h = int(im.width / z / 1.12 * 1.0), int(im.height / z / 1.12 * 1.0)
+    x, y = (im.width - w) // 2, (im.height - h) // 2
+    return im.crop((x, y, x + w, y + h)).resize((W, H), Image.BILINEAR)
+
+
+def insa_gecisi(a, b, p):
+    """Aşağıdan yukarı yumuşak kenarlı 'inşa' silmesi (bina yükseliyormuş gibi) + hafif çapraz geçiş."""
+    p = kolay(p)
+    maske = Image.linear_gradient("L").resize((W, H))                # üst 0 → alt 255
+    esik = int(255 * (1 - p))
+    maske = maske.point(lambda v: 255 if v >= esik + 60 else (0 if v < esik - 60 else int((v - esik + 60) * 255 / 120)))
+    c = Image.composite(b, a, maske)
+    return Image.blend(c, b, p * 0.35)
+
+
+def rozet(baslik, alt, p):
+    """Üstte aşama rozeti: altın kapsül + beyaz alt yazı (soldan kayarak gelir)."""
+    f1, f2 = v5.font("ExtraBold", 58), v5.font("Bold", 46)
+    d0 = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
+    w1 = int(d0.textlength(baslik, font=f1)) + 80
+    w2 = int(d0.textlength(alt, font=f2)) + 60
+    im = Image.new("RGBA", (max(w1, w2) + 40, 230), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    g = Image.new("RGBA", im.size, (0, 0, 0, 0)); ImageDraw.Draw(g).rounded_rectangle([10, 16, w1 + 10, 116], 50, fill=(0, 0, 0, 120))
+    im.alpha_composite(g.filter(ImageFilter.GaussianBlur(8)))
+    d.rounded_rectangle([4, 4, w1 + 4, 104], 50, fill=ALTIN + (255,))
+    d.text((44, 20), baslik, font=f1, fill=(20, 20, 20, 255))
+    alt_k = v5.yazi_katmani([alt], f2)
+    im.alpha_composite(alt_k, (24, 120))
+    a = kolay(p / 0.35)
+    im.putalpha(im.getchannel("A").point(lambda v: int(v * a)))
+    return im, int((1 - a) * -120)
+
+
+def ilerleme(kare, n, p):
+    """Altta 6 bölmeli ilerleme çubuğu (taksit sayacı)."""
+    d = ImageDraw.Draw(kare)
+    x0, y0, bw, bh, ara = 90, H - 300, (W - 180 - 5 * 14) / 6, 18, 14
+    for i in range(6):
+        x = x0 + i * (bw + ara)
+        d.rounded_rectangle([x, y0, x + bw, y0 + bh], 9, fill=(255, 255, 255, 90))
+        dol = 1.0 if i < n - 1 else (kolay(p / 0.5) if i == n - 1 else 0.0)
+        if dol > 0: d.rounded_rectangle([x, y0, x + bw * dol, y0 + bh], 9, fill=ALTIN + (255,))
+
+
+def ust_yazi(kare, satirlar, p, y=260, boy=78):
+    k = v5.yazi_katmani(satirlar, v5.font("Black", boy))
+    a = kolay(p / 0.4)
+    k.putalpha(k.getchannel("A").point(lambda v: int(v * a)))
+    kare.alpha_composite(k, ((W - k.width) // 2, y + int((1 - a) * 40)))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--arsa", required=True, help="boş arsanın fotoğrafı (tercihen drone, yukarıdan)")
+    ap.add_argument("--cikis", required=True)
+    ap.add_argument("--ev", help="ev projesi görseli (3D çizim / cephe / benzer ev fotoğrafı)")
+    ap.add_argument("--ev-tarifi", default="", help="ev görseli yoksa: ör. '2 katlı, kiremit çatılı, beyaz cepheli müstakil ev' (İngilizce daha iyi sonuç verir)")
+    ap.add_argument("--konum", default="", help="açılışta yazar, ör. 'Kocaali / Alandere'")
+    ap.add_argument("--acilis", default="Bu arsaya evinizi yapıyoruz")
+    ap.add_argument("--kapanis", default="Önce iş, sonra ödeme")
+    ap.add_argument("--kadraj", choices=["kirp", "tam"], default="kirp")
+    ap.add_argument("--muzik", help="arka plan müziği (mp3/m4a); yoksa sessiz")
+    ap.add_argument("--markasiz", action="store_true", help="logo ve telefon olmadan")
+    ap.add_argument("--kuru", action="store_true", help="ücretli çağrı yapma, yalnız maliyeti yaz")
+    a = ap.parse_args()
+
+    os.makedirs(a.cikis, exist_ok=True)
+    arsa = ImageOps.exif_transpose(Image.open(a.arsa)).convert("RGB")
+    yollar, eksik = asamalari_hazirla(arsa, os.path.join(a.cikis, "asamalar"), a.ev, a.ev_tarifi, a.kuru)
+    if a.kuru:
+        log(f"KURU: {eksik} görsel üretilecekti (her biri Replicate'te ayrı ücretlendirilir). Video yapılmadı."); return
+
+    kareler = [dikey(Image.open(y), a.kadraj) for y in yollar]
+    logo = None if a.markasiz else v5.logo_rozeti(150)
+    tel = None if a.markasiz else v5.telefon_kutusu(0.78)
+    buyuk_logo = None if a.markasiz else v5.logo_rozeti(260)
+
+    # zaman çizelgesi: açılış (boş arsa) → 5 aşama → bitmiş → kapanış
+    ACILIS, GECIS, DURUS, BITIS, KAPANIS = 2.2, 0.9, 1.5, 2.4, 2.6
+    plan = [("acilis", 0, ACILIS)]
+    for i in range(1, 7):
+        plan += [("gecis", i, GECIS), ("durus", i, BITIS if i == 6 else DURUS)]
+    plan.append(("kapanis", 6, KAPANIS))
+    toplam = sum(s for _, _, s in plan)
+    log(f"Video: {toplam:.1f} sn, {int(toplam * FPS)} kare")
+
+    vid = os.path.join(a.cikis, "insaat-sureci.mp4")
+    sessiz = os.path.join(a.cikis, "_sessiz.mp4")
+    ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+                           "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "19",
+                           "-pix_fmt", "yuv420p", "-movflags", "+faststart", sessiz], stdin=subprocess.PIPE)
+    f_not = v5.font("SemiBold", 30)
+    temsili = v5.yazi_katmani(["Temsilî canlandırmadır"], f_not, renk=(235, 235, 235))
+    kapak = None
+    t_gen = 0.0
+    for tip, n, sure in plan:
+        for k in range(int(round(sure * FPS))):
+            p = k / max(1, sure * FPS - 1)
+            g = t_gen / toplam
+            if tip == "gecis":
+                taban = insa_gecisi(kamera(kareler[n - 1], g), kamera(kareler[n], g), p)
+            else:
+                taban = kamera(kareler[n], g)
+            kare = taban.convert("RGBA")
+            ust = Image.new("RGBA", (W, H), (0, 0, 0, 0)); du = ImageDraw.Draw(ust)   # okunurluk için üst/alt gölge
+            for yy in range(0, 520, 8): du.rectangle([0, yy, W, yy + 8], fill=(0, 0, 0, int(120 * (1 - yy / 520))))
+            for yy in range(0, 520, 8): du.rectangle([0, H - yy - 8, W, H - yy], fill=(0, 0, 0, int(140 * (1 - yy / 520))))
+            kare.alpha_composite(ust)
+
+            if tip == "acilis":
+                ust_yazi(kare, [a.acilis], p, y=250, boy=70)
+                if a.konum: ust_yazi(kare, [a.konum], max(0, p - 0.15), y=350, boy=54)
+            elif tip == "kapanis":
+                kar = Image.new("RGBA", (W, H), (0, 0, 0, int(110 * kolay(p / 0.4)))); kare.alpha_composite(kar)
+                ust_yazi(kare, ["6 aşamada", "anahtar teslim"], p, y=330, boy=96)
+                ust_yazi(kare, [a.kapanis], max(0, p - 0.2), y=600, boy=62)
+                if buyuk_logo is not None and p > 0.25:
+                    kare.alpha_composite(buyuk_logo, ((W - buyuk_logo.width) // 2, H - buyuk_logo.height - 230))  # ev ortada açık kalsın
+            else:
+                baslik, alt = (BITMIS[1], BITMIS[2]) if n == 6 else (ASAMALAR[n - 1][1], ASAMALAR[n - 1][2])
+                rp = p if tip == "durus" else 0.0
+                if tip == "durus":
+                    r, dy = rozet(baslik, alt, rp)
+                    kare.alpha_composite(r, (60, 230 + dy))
+                ilerleme(kare, n, rp if tip == "durus" else 0.0) if tip == "durus" else ilerleme(kare, n - 1, 1.0)
+
+            if logo is not None and tip != "kapanis": kare.alpha_composite(logo, (W - logo.width + 40, -40))
+            if tel is not None: kare.alpha_composite(tel, ((W - tel.width) // 2, H - tel.height - 110))
+            kare.alpha_composite(temsili, (W - temsili.width - 30, H - temsili.height - 40))
+            rgb = kare.convert("RGB")
+            ff.stdin.write(rgb.tobytes())
+            if tip == "durus" and n == 6 and kapak is None and p > 0.6: kapak = rgb
+            t_gen += 1 / FPS
+    ff.stdin.close(); ff.wait()
+    if ff.returncode: sys.exit("ffmpeg kodlama hatası")
+
+    if a.muzik:
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", sessiz, "-i", a.muzik, "-map", "0:v", "-map", "1:a",
+                        "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-af", f"afade=t=out:st={toplam - 1.5}:d=1.5",
+                        "-shortest", vid], check=True)
+        os.remove(sessiz)
+    else:
+        os.replace(sessiz, vid)
+    (kapak or Image.open(yollar[6]).convert("RGB")).save(os.path.join(a.cikis, "insaat-sureci-kapak.jpg"), quality=90)
+    log("Hazır:", vid)
+
+
+if __name__ == "__main__":
+    main()
