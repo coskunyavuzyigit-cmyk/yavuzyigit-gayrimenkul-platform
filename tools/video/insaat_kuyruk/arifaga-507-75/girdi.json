@@ -1,0 +1,30 @@
+{
+  "_aciklama": "Kaynarca Arifağa 596 m² proje ruhsatlı arsa (ilan_001, ada 507 parsel 75), 100 m² inşaat ruhsatı. ÜCRETSİZ yol: asama_0 = gerçek eğik drone fotoğrafı (F07); asama_1-6 = Kozluk 125/30 işinin aşama görsellerinden ev bölgesi kesilip B parseline (iç yolların sağ-üst kolunun üstü) 0.32 ölçekle yerleştirildi (aynı 100 m² tek katlı ev). Yapay zekâ çağrısı yok.",
+  "ilan_id": "ilan_001",
+  "konum": "Kaynarca / Arifağa",
+  "kadraj": "tam",
+  "odak": "0.562,0.240",
+  "sesler": [
+    {
+      "soz": "Kaynarca Arifağa'da beş yüz doksan altı metrekare arsa.",
+      "sahne": "acilis",
+      "gecikme": 0.3
+    },
+    {
+      "soz": "Proje ruhsatı hazır, hemen inşaata başlayabilirsiniz.",
+      "sahne": 2,
+      "gecikme": 0.6
+    },
+    {
+      "soz": "Denize iki kilometre.",
+      "sahne": 5,
+      "gecikme": 0.4
+    },
+    {
+      "soz": "WhatsApp'tan yazın, konumu ve detayları hemen gönderelim.",
+      "sahne": "kapanis",
+      "gecikme": 0.1
+    }
+  ],
+  "yakinlik": 2.4
+}
