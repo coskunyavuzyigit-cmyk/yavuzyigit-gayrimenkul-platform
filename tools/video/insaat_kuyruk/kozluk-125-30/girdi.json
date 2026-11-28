@@ -1,0 +1,29 @@
+{
+  "_aciklama": "Kocaali Kozluk 500 m² arsa + anahtar teslim ev (ilan ig_18436459519182569, ada 125 parsel 30). asama_0 = gerçek drone fotoğrafı (A13), ilandaki bitmiş ev görseliyle (asama_6) aynı kadraja hizalandı; yapay zekâ yalnız 1-5. aşamaları üretir.",
+  "ilan_id": "ig_18436459519182569",
+  "konum": "Kocaali / Kozluk",
+  "kadraj": "tam",
+  "odak": "0.47,0.40",
+  "sesler": [
+    {
+      "soz": "Kocaali Kozluk'ta beş yüz metrekare arsa içinde müstakil ev.",
+      "sahne": "acilis",
+      "gecikme": 0.3
+    },
+    {
+      "soz": "Ruhsatı hazır, hemen inşaata başlayabileceğiniz beş yüz metrekare arsa.",
+      "sahne": 2,
+      "gecikme": 1.4
+    },
+    {
+      "soz": "Aralıkta başlayın, haziranda kendi evinizde olun.",
+      "sahne": 5,
+      "gecikme": 0.4
+    },
+    {
+      "soz": "WhatsApp'tan yazın, konumu ve detayları hemen gönderelim.",
+      "sahne": "kapanis",
+      "gecikme": 0.1
+    }
+  ]
+}
