@@ -1,0 +1,4 @@
+# Video çıktıları depoya girmez (GitHub Actions "Artifacts" olarak indirilir); aşama görselleri girer.
+*.mp4
+*-kapak.jpg
+_*.mp4

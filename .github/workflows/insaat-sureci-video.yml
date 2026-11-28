@@ -1,0 +1,79 @@
+name: insaat-sureci-video
+# Anahtar teslim ilanlar için "boş arsa → 6 aşama → anahtar teslim" videosu (tools/video/insaat_sureci.py).
+# tools/video/insaat_kuyruk/<ad>/girdi.json + asamalar/asama_0.jpg (gerçek arsa fotoğrafı) gönderilince ya da elle başlatılınca çalışır.
+# Aşama görselleri Replicate'te üretilir (gizli değişken REPLICATE_API_TOKEN) ve depoya geri yazılır:
+# yeniden çalıştırmada var olan aşama için ücret ödenmez; beğenilmeyen aşamanın dosyasını silip yeniden çalıştırmak yeterli.
+# Video ve kapak "Artifacts" olarak indirilir (video depoya girmez).
+on:
+  push:
+    branches: [main]
+    paths: ["tools/video/insaat_kuyruk/*/girdi.json"]
+  workflow_dispatch:
+    inputs:
+      is:
+        description: "İş klasörü adı (tools/video/insaat_kuyruk/<ad>), ör. kozluk-125-30"
+        required: true
+permissions:
+  contents: write
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    outputs:
+      isler: ${{ steps.l.outputs.isler }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: l
+        env:
+          ELLE: ${{ github.event.inputs.is }}
+        run: |
+          if [ -n "$ELLE" ]; then
+            ISLER=$(python3 -c "import json,os,re;a=os.environ['ELLE'];assert re.fullmatch(r'[A-Za-z0-9._-]+',a);print(json.dumps([a]))")
+          else
+            ISLER=$(git diff --name-only HEAD~1 HEAD -- 'tools/video/insaat_kuyruk/*/girdi.json' | cut -d/ -f4 | sort -u | python3 -c "import sys,json;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))")
+          fi
+          echo "isler=$ISLER" >> "$GITHUB_OUTPUT"; echo "İşler: $ISLER"
+  uret:
+    needs: liste
+    if: needs.liste.outputs.isler != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        is: ${{ fromJson(needs.liste.outputs.isler) }}
+    concurrency:
+      group: insaat-sureci-${{ matrix.is }}
+      cancel-in-progress: false
+    env:
+      KLASOR: tools/video/insaat_kuyruk/${{ matrix.is }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Kurulum
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
+          pip install -q pillow numpy
+      - name: Aşama görselleri + video
+        env:
+          REPLICATE_API_TOKEN: ${{ secrets.REPLICATE_API_TOKEN }}
+        run: python tools/video/insaat_sureci.py --is "$KLASOR"
+      - name: Üretilen aşamaları depoya kaydet (bir daha ücret ödenmesin)
+        if: always()
+        run: |
+          git config user.name "insaat-sureci-bot"; git config user.email "actions@users.noreply.github.com"
+          git add "$KLASOR/asamalar/"
+          if git diff --cached --quiet; then echo "Yeni aşama yok"; exit 0; fi
+          git commit -m "İnşaat süreci: ${{ matrix.is }} aşama görselleri"
+          for i in 1 2 3 4; do git pull --rebase -q origin main && git push -q origin HEAD:main && break; sleep $((i*5)); done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: insaat-sureci-${{ matrix.is }}
+          path: |
+            ${{ env.KLASOR }}/insaat-sureci.mp4
+            ${{ env.KLASOR }}/insaat-sureci-kapak.jpg
+            ${{ env.KLASOR }}/asamalar/
+          if-no-files-found: warn

@@ -17,7 +17,8 @@ Kullanım:
       [--ev-tarifi "2 katlı, kiremit çatılı, beyaz cepheli müstakil ev"] [--konum "Kocaali / Alandere"]
       [--kadraj kirp|tam] [--muzik muzik.mp3] [--kuru]
   --kuru    : hiçbir ücretli çağrı yapmaz; kaç görsel üretileceğini yazar.
-Çıktı: <cikis>/insaat-sureci.mp4, <cikis>/insaat-sureci-kapak.jpg, <cikis>/asamalar/asama_0..6.png
+Çıktı: <cikis>/insaat-sureci.mp4, <cikis>/insaat-sureci-kapak.jpg, <cikis>/asamalar/asama_0..6.jpg
+İş klasörüyle: python insaat_sureci.py --is insaat_kuyruk/<ad>   (girdi.json + asamalar/; hazır asama_6 varsa ev üretilmez)
 Ortam: REPLICATE_API_TOKEN (zorunlu, görsel üretilecekse), INSAAT_MODEL (varsayılan flux-kontext-pro),
        INSAAT_COKLU_MODEL (ev projesi görseliyle: flux-kontext-apps/multi-image-kontext-pro).
 """
@@ -103,8 +104,13 @@ def bitmis_talimat(ev_tarifi, ev_gorseli_var):
 def asamalari_hazirla(arsa, klasor, ev_yolu, ev_tarifi, kuru=False):
     """asama_0 (boş arsa) .. asama_6 (bitmiş). Var olan dosyalar yeniden üretilmez."""
     os.makedirs(klasor, exist_ok=True)
-    yol = lambda n: os.path.join(klasor, f"asama_{n}.png")
-    if not os.path.exists(yol(0)): arsa.save(yol(0))
+
+    def yol(n):   # elle hazırlanmış .jpg (ör. ilandaki bitmiş ev görseli) varsa o kullanılır
+        for uz in ("png", "jpg", "jpeg"):
+            p = os.path.join(klasor, f"asama_{n}.{uz}")
+            if os.path.exists(p): return p
+        return os.path.join(klasor, f"asama_{n}.jpg")   # yeni üretilenler jpg (depoda küçük yer tutsun)
+    if not os.path.exists(yol(0)): arsa.save(yol(0), quality=93)
     eksik = [n for n in range(1, 7) if not os.path.exists(yol(n))]
     log(f"Aşama görselleri: {6 - len(eksik)} hazır, {len(eksik)} üretilecek {eksik}")
     if kuru or not eksik: return [yol(n) for n in range(7)], len(eksik)
@@ -120,12 +126,12 @@ def asamalari_hazirla(arsa, klasor, ev_yolu, ev_tarifi, kuru=False):
                               "input_image_2": _data_url(Image.open(ev_yolu))}, token)
         else:
             im = uret(tek, {**ortak, "prompt": bitmis_talimat(ev_tarifi, False), "input_image": _data_url(arsa)}, token)
-        im.resize(arsa.size, Image.LANCZOS).save(yol(6))
+        im.resize(arsa.size, Image.LANCZOS).save(yol(6), quality=93)
     for n, _, ad, talimat in reversed(ASAMALAR):          # 5 → 1: her aşama bir sonrakinden geri alınır
         if os.path.exists(yol(n)): continue
         log(f"{n}: {ad}")
         im = uret(tek, {**ortak, "prompt": talimat + " " + ORTAK, "input_image": _data_url(Image.open(yol(n + 1)))}, token)
-        im.resize(arsa.size, Image.LANCZOS).save(yol(n))
+        im.resize(arsa.size, Image.LANCZOS).save(yol(n), quality=93)
     return [yol(n) for n in range(7)], len(eksik)
 
 
@@ -133,25 +139,34 @@ def asamalari_hazirla(arsa, klasor, ev_yolu, ev_tarifi, kuru=False):
 def kolay(x): x = min(max(x, 0.0), 1.0); return x * x * (3 - 2 * x)
 
 
-def dikey(im, kadraj):
-    """Fotoğrafı 9:16 tuvale taşır. kirp: tam ekran ortadan; tam: görüntünün tamamı + bulanık arka plan."""
-    im = im.convert("RGB")
+def dikey(im, kadraj, odak=(0.5, 0.5)):
+    """Fotoğrafı 9:16 tuvale taşır (yakınlaşma payı 1.12). kirp: tam ekran ortadan; tam: görüntünün tamamı + bulanık
+    arka plan. Döner: (tuval, odak noktasının tuvaldeki piksel konumu). odak: evin görüntüdeki yeri (0-1)."""
+    im = im.convert("RGB"); cw, ch = int(W * 1.12), int(H * 1.12)
     if kadraj == "kirp":
-        return ImageOps.fit(im, (int(W * 1.12), int(H * 1.12)), Image.LANCZOS)   # pay: yavaş yakınlaşma için
+        s = max(cw / im.width, ch / im.height)
+        sol, ust = (im.width * s - cw) / 2, (im.height * s - ch) / 2
+        return ImageOps.fit(im, (cw, ch), Image.LANCZOS), (odak[0] * im.width * s - sol, odak[1] * im.height * s - ust)
     arka = ImageOps.fit(im, (W, H), Image.LANCZOS).filter(ImageFilter.GaussianBlur(40))
     arka = Image.blend(arka, Image.new("RGB", (W, H), (0, 0, 0)), 0.35)
-    on = im.copy(); on.thumbnail((int(W * 1.12), int(H * 1.12)), Image.LANCZOS)
-    tuval = arka.resize((int(W * 1.12), int(H * 1.12)))
-    tuval.paste(on, ((tuval.width - on.width) // 2, (tuval.height - on.height) // 2))
-    return tuval
+    on = im.copy(); on.thumbnail((cw, ch), Image.LANCZOS)
+    tuval = arka.resize((cw, ch))
+    ox, oy = (cw - on.width) // 2, (ch - on.height) // 2
+    tuval.paste(on, (ox, oy))
+    return tuval, (ox + odak[0] * on.width, oy + odak[1] * on.height)
 
 
-def kamera(im, p):
-    """Bütün video boyunca tek, yavaş yakınlaşma (sabit drone hissi; aşamalar arasında kadraj kaymaz)."""
-    z = 1.0 + 0.10 * p
-    w, h = int(im.width / z / 1.12 * 1.0), int(im.height / z / 1.12 * 1.0)
-    x, y = (im.width - w) // 2, (im.height - h) // 2
-    return im.crop((x, y, x + w, y + h)).resize((W, H), Image.BILINEAR)
+def kamera(im, p, odak_px=None, zmax=1.10):
+    """Bütün video boyunca tek, yavaş yakınlaşma (sabit drone hissi; aşamalar arasında kadraj kaymaz).
+    odak_px verildiyse kamera yavaşça o noktaya (evin yerine) doğru kayar ve zmax kadar yaklaşır."""
+    q = kolay(p)
+    z = 1.0 + (zmax - 1.0) * q
+    w, h = im.width / 1.12 / z, im.height / 1.12 / z
+    cx, cy = im.width / 2, im.height / 2
+    if odak_px:
+        cx, cy = cx + (odak_px[0] - cx) * q, cy + (odak_px[1] - cy) * q
+    x = min(max(cx - w / 2, 0), im.width - w); y = min(max(cy - h / 2, 0), im.height - h)
+    return im.resize((W, H), Image.BILINEAR, box=(x, y, x + w, y + h))
 
 
 def insa_gecisi(a, b, p):
@@ -194,26 +209,41 @@ def ilerleme(kare, n, p):
 
 
 def ust_yazi(kare, satirlar, p, y=260, boy=78):
-    k = v5.yazi_katmani(satirlar, v5.font("Black", boy))
-    a = kolay(p / 0.4)
-    k.putalpha(k.getchannel("A").point(lambda v: int(v * a)))
-    kare.alpha_composite(k, ((W - k.width) // 2, y + int((1 - a) * 40)))
+    """Ortalanmış başlık satırları (her satır ayrı ortalanır), aşağıdan süzülerek belirir."""
+    a = kolay(p / 0.4); f = v5.font("Black", boy)
+    for i, satir in enumerate(satirlar):
+        k = v5.yazi_katmani([satir], f)
+        k.putalpha(k.getchannel("A").point(lambda v: int(v * a)))
+        kare.alpha_composite(k, ((W - k.width) // 2, y + int(i * boy * 1.15) + int((1 - a) * 40)))
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--arsa", required=True, help="boş arsanın fotoğrafı (tercihen drone, yukarıdan)")
-    ap.add_argument("--cikis", required=True)
+    ap.add_argument("--is", dest="is_klasoru", help="iş klasörü (insaat_kuyruk/<ad>): girdi.json + asamalar/ okunur, çıktı da buraya yazılır")
+    ap.add_argument("--arsa", help="boş arsanın fotoğrafı (tercihen drone, yukarıdan); --is verildiyse asamalar/asama_0")
+    ap.add_argument("--cikis")
     ap.add_argument("--ev", help="ev projesi görseli (3D çizim / cephe / benzer ev fotoğrafı)")
     ap.add_argument("--ev-tarifi", default="", help="ev görseli yoksa: ör. '2 katlı, kiremit çatılı, beyaz cepheli müstakil ev' (İngilizce daha iyi sonuç verir)")
     ap.add_argument("--konum", default="", help="açılışta yazar, ör. 'Kocaali / Alandere'")
     ap.add_argument("--acilis", default="Bu arsaya evinizi yapıyoruz")
     ap.add_argument("--kapanis", default="Önce iş, sonra ödeme")
     ap.add_argument("--kadraj", choices=["kirp", "tam"], default="kirp")
+    ap.add_argument("--odak", default="", help="evin görüntüdeki yeri 'x,y' (0-1), ör. '0.46,0.40': kamera oraya yaklaşır")
+    ap.add_argument("--yakinlik", type=float, default=0.0, help="videonun sonundaki yakınlaşma (1.10 varsayılan; odak verilince 1.5)")
     ap.add_argument("--muzik", help="arka plan müziği (mp3/m4a); yoksa sessiz")
     ap.add_argument("--markasiz", action="store_true", help="logo ve telefon olmadan")
     ap.add_argument("--kuru", action="store_true", help="ücretli çağrı yapma, yalnız maliyeti yaz")
     a = ap.parse_args()
+    if a.is_klasoru:   # girdi.json: konum, kadraj, acilis, kapanis, ev_tarifi, ev (dosya adı, klasöre göre)
+        g = json.load(open(os.path.join(a.is_klasoru, "girdi.json"), encoding="utf-8"))
+        a.cikis = a.cikis or a.is_klasoru
+        for k in ("konum", "kadraj", "acilis", "kapanis", "ev_tarifi", "odak", "yakinlik"):
+            if g.get(k) and getattr(a, k) == ap.get_default(k): setattr(a, k, g[k])
+        if g.get("ev") and not a.ev: a.ev = os.path.join(a.is_klasoru, g["ev"])
+        if not a.arsa:
+            a.arsa = next((os.path.join(a.is_klasoru, "asamalar", f"asama_0.{u}") for u in ("jpg", "png", "jpeg")
+                           if os.path.exists(os.path.join(a.is_klasoru, "asamalar", f"asama_0.{u}"))), None)
+    if not a.arsa or not a.cikis: ap.error("--arsa ve --cikis (ya da --is) gerekli")
 
     os.makedirs(a.cikis, exist_ok=True)
     arsa = ImageOps.exif_transpose(Image.open(a.arsa)).convert("RGB")
@@ -221,7 +251,10 @@ def main():
     if a.kuru:
         log(f"KURU: {eksik} görsel üretilecekti (her biri Replicate'te ayrı ücretlendirilir). Video yapılmadı."); return
 
-    kareler = [dikey(Image.open(y), a.kadraj) for y in yollar]
+    odak = tuple(float(x) for x in str(a.odak).split(",")) if a.odak else (0.5, 0.5)
+    zmax = a.yakinlik or (1.5 if a.odak else 1.10)
+    hazir = [dikey(Image.open(y), a.kadraj, odak) for y in yollar]
+    kareler = [k for k, _ in hazir]; odak_px = hazir[0][1] if a.odak else None
     logo = None if a.markasiz else v5.logo_rozeti(150)
     tel = None if a.markasiz else v5.telefon_kutusu(0.78)
     buyuk_logo = None if a.markasiz else v5.logo_rozeti(260)
@@ -249,9 +282,9 @@ def main():
             p = k / max(1, sure * FPS - 1)
             g = t_gen / toplam
             if tip == "gecis":
-                taban = insa_gecisi(kamera(kareler[n - 1], g), kamera(kareler[n], g), p)
+                taban = insa_gecisi(kamera(kareler[n - 1], g, odak_px, zmax), kamera(kareler[n], g, odak_px, zmax), p)
             else:
-                taban = kamera(kareler[n], g)
+                taban = kamera(kareler[n], g, odak_px, zmax)
             kare = taban.convert("RGBA")
             ust = Image.new("RGBA", (W, H), (0, 0, 0, 0)); du = ImageDraw.Draw(ust)   # okunurluk için üst/alt gölge
             for yy in range(0, 520, 8): du.rectangle([0, yy, W, yy + 8], fill=(0, 0, 0, int(120 * (1 - yy / 520))))
@@ -263,8 +296,8 @@ def main():
                 if a.konum: ust_yazi(kare, [a.konum], max(0, p - 0.15), y=350, boy=54)
             elif tip == "kapanis":
                 kar = Image.new("RGBA", (W, H), (0, 0, 0, int(110 * kolay(p / 0.4)))); kare.alpha_composite(kar)
-                ust_yazi(kare, ["6 aşamada", "anahtar teslim"], p, y=330, boy=96)
-                ust_yazi(kare, [a.kapanis], max(0, p - 0.2), y=600, boy=62)
+                ust_yazi(kare, ["6 aşamada", "anahtar teslim"], p, y=190, boy=96)
+                ust_yazi(kare, [a.kapanis], max(0, p - 0.2), y=430, boy=62)
                 if buyuk_logo is not None and p > 0.25:
                     kare.alpha_composite(buyuk_logo, ((W - buyuk_logo.width) // 2, H - buyuk_logo.height - 230))  # ev ortada açık kalsın
             else:
