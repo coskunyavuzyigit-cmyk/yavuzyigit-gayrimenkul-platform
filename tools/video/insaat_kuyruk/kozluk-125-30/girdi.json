@@ -3,5 +3,27 @@
   "ilan_id": "ig_18436459519182569",
   "konum": "Kocaali / Kozluk",
   "kadraj": "tam",
-  "odak": "0.47,0.40"
+  "odak": "0.47,0.40",
+  "sesler": [
+    {
+      "soz": "Kocaali Kozluk'ta beş yüz metrekare arsa içinde müstakil ev.",
+      "sahne": "acilis",
+      "gecikme": 0.3
+    },
+    {
+      "soz": "Ruhsatı hazır, hemen inşaata başlayabileceğiniz beş yüz metrekare arsa.",
+      "sahne": 2,
+      "gecikme": 1.4
+    },
+    {
+      "soz": "Aralıkta başlayın, haziranda kendi evinizde olun.",
+      "sahne": 5,
+      "gecikme": 0.4
+    },
+    {
+      "soz": "WhatsApp'tan yazın, konumu ve detayları hemen gönderelim.",
+      "sahne": "kapanis",
+      "gecikme": 0.1
+    }
+  ]
 }

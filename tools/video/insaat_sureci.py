@@ -16,6 +16,7 @@ Kullanım:
   REPLICATE_API_TOKEN=... python insaat_sureci.py --arsa arsa.jpg --cikis is/ [--ev ev_projesi.jpg]
       [--ev-tarifi "2 katlı, kiremit çatılı, beyaz cepheli müstakil ev"] [--konum "Kocaali / Alandere"]
       [--kadraj kirp|tam] [--muzik muzik.mp3] [--kuru]
+Seslendirme: girdi.json "sesler" listesi, Manus ses arşivindeki (ses_arsiv/) hazır cümlelerle; kapanış sığmazsa uzar.
   --kuru    : hiçbir ücretli çağrı yapmaz; kaç görsel üretileceğini yazar.
 Çıktı: <cikis>/insaat-sureci.mp4, <cikis>/insaat-sureci-kapak.jpg, <cikis>/asamalar/asama_0..6.jpg
 İş klasörüyle: python insaat_sureci.py --is insaat_kuyruk/<ad>   (girdi.json + asamalar/; hazır asama_6 varsa ev üretilmez)
@@ -217,6 +218,35 @@ def ust_yazi(kare, satirlar, p, y=260, boy=78):
         kare.alpha_composite(k, ((W - k.width) // 2, y + int(i * boy * 1.15) + int((1 - a) * 40)))
 
 
+def ses_suresi(yol):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", yol],
+                       capture_output=True, text=True)
+    return float(r.stdout.strip() or 0)
+
+
+def ses_yerlestir(sesler, plan):
+    """girdi.json "sesler": [{"soz": "...", "sahne": "acilis" | 1..6 | "kapanis", "gecikme": 0.3}, ...]
+    Ses dosyası Manus ses arşivinden (ses_arsiv/, anahtar = söz) ya da "dosya" alanından gelir; yoksa durur
+    (bu araç ses üretmez, yanlış/eksik cümle videoya girmesin). Döner: [(dosya, başlangıç sn, süre)]."""
+    if not sesler: return []
+    import ses_manus
+    bas, t = {}, 0.0
+    for tip, n, sure in plan:                       # her sahnenin başladığı an (aşama = geçişinin başı)
+        k = "acilis" if tip == "acilis" else ("kapanis" if tip == "kapanis" else n)
+        bas.setdefault(k, t); t += sure
+    out, eksik = [], []
+    for x in sesler:
+        dosya = x.get("dosya") or os.path.join(V, "ses_arsiv", ses_manus.anahtar(x["soz"]) + ".mp3")
+        if not os.path.exists(dosya): eksik.append(x.get("soz") or dosya); continue
+        k = x.get("sahne", "acilis"); k = int(k) if str(k).isdigit() else k
+        out.append((dosya, bas[k] + float(x.get("gecikme", 0.2)), ses_suresi(dosya)))
+    if eksik: sys.exit("Ses arşivinde olmayan cümle(ler): " + " | ".join(eksik))
+    for (_, b1, d1), (_, b2, _) in zip(out, out[1:]):
+        if b1 + d1 > b2: log(f"UYARI: sesler üst üste biniyor ({b1 + d1:.1f} sn > {b2:.1f} sn)")
+    for d, b, s_ in out: log(f"ses {b:5.1f}-{b + s_:5.1f} sn  {os.path.basename(d)}")
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--is", dest="is_klasoru", help="iş klasörü (insaat_kuyruk/<ad>): girdi.json + asamalar/ okunur, çıktı da buraya yazılır")
@@ -240,10 +270,12 @@ def main():
         for k in ("konum", "kadraj", "acilis", "kapanis", "ev_tarifi", "odak", "yakinlik"):
             if g.get(k) and getattr(a, k) == ap.get_default(k): setattr(a, k, g[k])
         if g.get("ev") and not a.ev: a.ev = os.path.join(a.is_klasoru, g["ev"])
+        a.sesler = g.get("sesler") or []
         if not a.arsa:
             a.arsa = next((os.path.join(a.is_klasoru, "asamalar", f"asama_0.{u}") for u in ("jpg", "png", "jpeg")
                            if os.path.exists(os.path.join(a.is_klasoru, "asamalar", f"asama_0.{u}"))), None)
     if not a.arsa or not a.cikis: ap.error("--arsa ve --cikis (ya da --is) gerekli")
+    a.sesler = getattr(a, "sesler", []) or []
 
     os.makedirs(a.cikis, exist_ok=True)
     arsa = ImageOps.exif_transpose(Image.open(a.arsa)).convert("RGB")
@@ -265,6 +297,12 @@ def main():
     for i in range(1, 7):
         plan += [("gecis", i, GECIS), ("durus", i, BITIS if i == 6 else DURUS)]
     plan.append(("kapanis", 6, KAPANIS))
+    sesler = ses_yerlestir(a.sesler, plan)                     # [(dosya, başlangıç sn, süre)]
+    if sesler:
+        son = max(b + d for _, b, d in sesler) + 0.6
+        bitis = sum(s_ for _, _, s_ in plan)
+        if son > bitis:                                        # son cümle sığmıyorsa kapanış uzar
+            plan[-1] = ("kapanis", 6, plan[-1][2] + son - bitis)
     toplam = sum(s for _, _, s in plan)
     log(f"Video: {toplam:.1f} sn, {int(toplam * FPS)} kare")
 
@@ -318,10 +356,23 @@ def main():
     ff.stdin.close(); ff.wait()
     if ff.returncode: sys.exit("ffmpeg kodlama hatası")
 
-    if a.muzik:
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", sessiz, "-i", a.muzik, "-map", "0:v", "-map", "1:a",
-                        "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-af", f"afade=t=out:st={toplam - 1.5}:d=1.5",
-                        "-shortest", vid], check=True)
+    if sesler or a.muzik:
+        girdi, filtre, etiket = ["-i", sessiz], [], []
+        for i, (dosya, bas, _) in enumerate(sesler, 1):
+            girdi += ["-i", dosya]; ms = int(bas * 1000)
+            filtre.append(f"[{i}:a]aresample=48000,adelay={ms}|{ms}[s{i}]"); etiket.append(f"[s{i}]")
+        if etiket:
+            filtre.append("".join(etiket) + f"amix=inputs={len(etiket)}:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11[ses]")
+        if a.muzik:
+            m = len(sesler) + 1; girdi += ["-stream_loop", "-1", "-i", a.muzik]
+            filtre.append(f"[{m}:a]aresample=48000,volume={'0.12' if etiket else '0.8'},"
+                          f"afade=t=out:st={toplam - 1.5:.2f}:d=1.5[muz]")
+            filtre.append("[ses][muz]amix=inputs=2:normalize=0[a]" if etiket else "[muz]anull[a]")
+        else:
+            filtre.append("[ses]anull[a]")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *girdi, "-filter_complex", ";".join(filtre),
+                        "-map", "0:v", "-map", "[a]", "-c:v", "copy", "-c:a", "aac", "-b:a", "160k",
+                        "-t", f"{toplam:.3f}", vid], check=True)
         os.remove(sessiz)
     else:
         os.replace(sessiz, vid)
