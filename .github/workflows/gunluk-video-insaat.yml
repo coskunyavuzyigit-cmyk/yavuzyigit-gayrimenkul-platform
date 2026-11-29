@@ -1,0 +1,80 @@
+name: gunluk-video-insaat
+# (Ad "gunluk-video" ile başlamalı: gunluk-yukle yalnız bu adlı iş akışlarının kimlik belgesini kabul ediyor.)
+# Paneldeki "İnşaat süreci videosu" bölümünde ONAYLANAN işler: arsa fotoğrafı + işaretlenen 3 nokta → ev aşama aşama
+# yükselir (ücretsiz yol: hazır aşama görselleri, yapay zekâ çağrısı yok) → seslendirme (Manus arşivi, yoksa nova).
+# Başlatan: panel (GITHUB_DISPATCH_TOKEN varsa onayda hemen), yoksa gunluk-video-drone-bekci (gündüz 30 dk'da bir) ya da elle.
+# İşler panelden alınır (GET /api/public/insaat-isleri → "hazirlaniyor"), video sitelerdeki Reels akışına
+# "onay bekliyor" olarak yüklenir (kaynak_is = is_id). Sosyal medyaya hiçbir şey gitmez.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: gunluk-video-insaat
+  cancel-in-progress: false
+jobs:
+  uret:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Onaylı inşaat işlerini al
+        id: is
+        run: |
+          curl -sS --fail --max-time 60 "https://yavuzyigitgayrimenkul.com/api/public/insaat-isleri" -o "$RUNNER_TEMP/isler.json" || { echo "var=0" >> "$GITHUB_OUTPUT"; exit 0; }
+          N=$(python3 -c "import json;print(len(json.load(open('$RUNNER_TEMP/isler.json')).get('isler') or []))")
+          echo "Bekleyen inşaat işi: $N"; echo "var=$([ "$N" != "0" ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.is.outputs.var == '1'
+      - uses: actions/setup-python@v5
+        if: steps.is.outputs.var == '1'
+        with:
+          python-version: "3.11"
+      - name: Araçlar
+        if: steps.is.outputs.var == '1'
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
+          pip install -q pillow numpy opencv-python-headless
+      - if: steps.is.outputs.var == '1'
+        name: Ses önbelleği (aynı cümle bir daha üretilmez)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ses_nova
+          key: ses-insaat-${{ github.run_id }}
+          restore-keys: |
+            ses-insaat-
+            ses-manus-
+      - name: Videoları hazırla ve Reels akışına yükle (onay bekliyor)
+        if: steps.is.outputs.var == '1'
+        run: |
+          python3 - <<'PY'
+          import json, os
+          d = json.load(open(os.environ["RUNNER_TEMP"] + "/isler.json"))
+          for i, x in enumerate(d["isler"]):
+              json.dump(x, open(f"{os.environ['RUNNER_TEMP']}/is_{i}.json", "w"), ensure_ascii=False)
+          print(len(d["isler"]), "iş")
+          PY
+          HATA=0
+          for G in "$RUNNER_TEMP"/is_*.json; do
+            IS_ID=$(python3 -c "import json;print(json.load(open('$G'))['is_id'])")
+            K="$RUNNER_TEMP/$IS_ID"
+            echo "::group::$IS_ID"
+            if ! python tools/video/insaat_is_hazirla.py "$G" "$K" 2>&1 | tail -40; then echo "$IS_ID hazırlanamadı"; HATA=1; echo "::endgroup::"; continue; fi
+            [ -s "$K/video.mp4" ] || { echo "$IS_ID: video yok"; HATA=1; echo "::endgroup::"; continue; }
+            cd "$K"
+            cp video-kapak.jpg kapak.jpg
+            # kimlik belgesi kısa ömürlü: her iş için yüklemeden hemen önce alınır
+            JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+            for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json"; do
+              set -- $P; ok=0
+              for d in 1 2 3 4 5; do
+                if curl -sS --fail -o /tmp/yanit.txt -X POST -H "Authorization: Bearer $JETON" --data-binary "@$2" \
+                     "https://yavuzyigitgayrimenkul.com/api/public/gunluk-yukle?dosya=$1&is=$IS_ID"; then ok=1; break; fi
+                sleep $((d * 20))
+              done
+              [ $ok = 1 ] && echo " $IS_ID $1 yüklendi" || { echo " $IS_ID $1 yüklenemedi"; HATA=1; }
+            done
+            cd "$GITHUB_WORKSPACE"
+            echo "::endgroup::"
+          done
+          exit $HATA

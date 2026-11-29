@@ -157,15 +157,16 @@ def dikey(im, kadraj, odak=(0.5, 0.5)):
     return tuval, (ox + odak[0] * on.width, oy + odak[1] * on.height)
 
 
-def kamera(im, p, odak_px=None, zmax=1.10):
+def kamera(im, p, odak_px=None, zmax=1.10, zbas=1.0):
     """Bütün video boyunca tek, yavaş yakınlaşma (sabit drone hissi; aşamalar arasında kadraj kaymaz).
     odak_px verildiyse kamera yavaşça o noktaya (evin yerine) doğru kayar ve zmax kadar yaklaşır."""
     q = kolay(p)
-    z = 1.0 + (zmax - 1.0) * q
+    z = zbas + (zmax - zbas) * q
     w, h = im.width / 1.12 / z, im.height / 1.12 / z
     cx, cy = im.width / 2, im.height / 2
-    if odak_px:
-        cx, cy = cx + (odak_px[0] - cx) * q, cy + (odak_px[1] - cy) * q
+    if odak_px:   # baştan yakınsa (zbas > 1) kamera en başından evin üstündedir
+        w_ = q if zbas <= 1.0 else 1.0
+        cx, cy = cx + (odak_px[0] - cx) * w_, cy + (odak_px[1] - cy) * w_
     x = min(max(cx - w / 2, 0), im.width - w); y = min(max(cy - h / 2, 0), im.height - h)
     return im.resize((W, H), Image.BILINEAR, box=(x, y, x + w, y + h))
 
@@ -260,6 +261,8 @@ def main():
     ap.add_argument("--kadraj", choices=["kirp", "tam"], default="kirp")
     ap.add_argument("--odak", default="", help="evin görüntüdeki yeri 'x,y' (0-1), ör. '0.46,0.40': kamera oraya yaklaşır")
     ap.add_argument("--yakinlik", type=float, default=0.0, help="videonun sonundaki yakınlaşma (1.10 varsayılan; odak verilince 1.5)")
+    ap.add_argument("--yakinlik-bas", dest="yakinlik_bas", type=float, default=1.0, help="videonun başındaki yakınlık (1 = bütün kare)")
+    ap.add_argument("--yazisiz", action="store_true", help="aşama rozetleri, taksit çubuğu ve kapanıştaki kampanya cümleleri olmadan")
     ap.add_argument("--muzik", help="arka plan müziği (mp3/m4a); yoksa sessiz")
     ap.add_argument("--markasiz", action="store_true", help="logo ve telefon olmadan")
     ap.add_argument("--kuru", action="store_true", help="ücretli çağrı yapma, yalnız maliyeti yaz")
@@ -267,7 +270,7 @@ def main():
     if a.is_klasoru:   # girdi.json: konum, kadraj, acilis, kapanis, ev_tarifi, ev (dosya adı, klasöre göre)
         g = json.load(open(os.path.join(a.is_klasoru, "girdi.json"), encoding="utf-8"))
         a.cikis = a.cikis or a.is_klasoru
-        for k in ("konum", "kadraj", "acilis", "kapanis", "ev_tarifi", "odak", "yakinlik"):
+        for k in ("konum", "kadraj", "acilis", "kapanis", "ev_tarifi", "odak", "yakinlik", "yakinlik_bas", "yazisiz"):
             if g.get(k) and getattr(a, k) == ap.get_default(k): setattr(a, k, g[k])
         if g.get("ev") and not a.ev: a.ev = os.path.join(a.is_klasoru, g["ev"])
         a.sesler = g.get("sesler") or []
@@ -320,9 +323,9 @@ def main():
             p = k / max(1, sure * FPS - 1)
             g = t_gen / toplam
             if tip == "gecis":
-                taban = insa_gecisi(kamera(kareler[n - 1], g, odak_px, zmax), kamera(kareler[n], g, odak_px, zmax), p)
+                taban = insa_gecisi(kamera(kareler[n - 1], g, odak_px, zmax, a.yakinlik_bas), kamera(kareler[n], g, odak_px, zmax, a.yakinlik_bas), p)
             else:
-                taban = kamera(kareler[n], g, odak_px, zmax)
+                taban = kamera(kareler[n], g, odak_px, zmax, a.yakinlik_bas)
             kare = taban.convert("RGBA")
             ust = Image.new("RGBA", (W, H), (0, 0, 0, 0)); du = ImageDraw.Draw(ust)   # okunurluk için üst/alt gölge
             for yy in range(0, 520, 8): du.rectangle([0, yy, W, yy + 8], fill=(0, 0, 0, int(120 * (1 - yy / 520))))
@@ -334,11 +337,12 @@ def main():
                 if a.konum: ust_yazi(kare, [a.konum], max(0, p - 0.15), y=350, boy=54)
             elif tip == "kapanis":
                 kar = Image.new("RGBA", (W, H), (0, 0, 0, int(110 * kolay(p / 0.4)))); kare.alpha_composite(kar)
-                ust_yazi(kare, ["6 aşamada", "anahtar teslim"], p, y=190, boy=96)
-                ust_yazi(kare, [a.kapanis], max(0, p - 0.2), y=430, boy=62)
+                if not a.yazisiz:
+                    ust_yazi(kare, ["6 aşamada", "anahtar teslim"], p, y=190, boy=96)
+                    ust_yazi(kare, [a.kapanis], max(0, p - 0.2), y=430, boy=62)
                 if buyuk_logo is not None and p > 0.25:
                     kare.alpha_composite(buyuk_logo, ((W - buyuk_logo.width) // 2, H - buyuk_logo.height - 230))  # ev ortada açık kalsın
-            else:
+            elif not a.yazisiz:
                 baslik, alt = (BITMIS[1], BITMIS[2]) if n == 6 else (ASAMALAR[n - 1][1], ASAMALAR[n - 1][2])
                 rp = p if tip == "durus" else 0.0
                 if tip == "durus":
