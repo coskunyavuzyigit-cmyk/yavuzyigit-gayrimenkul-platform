@@ -242,8 +242,12 @@ def ses_yerlestir(sesler, plan):
         k = x.get("sahne", "acilis"); k = int(k) if str(k).isdigit() else k
         out.append((dosya, bas[k] + float(x.get("gecikme", 0.2)), ses_suresi(dosya)))
     if eksik: sys.exit("Ses arşivinde olmayan cümle(ler): " + " | ".join(eksik))
-    for (_, b1, d1), (_, b2, _) in zip(out, out[1:]):
-        if b1 + d1 > b2: log(f"UYARI: sesler üst üste biniyor ({b1 + d1:.1f} sn > {b2:.1f} sn)")
+    out.sort(key=lambda x: x[1])
+    for i in range(1, len(out)):                  # üst üste binen cümle öncekinin bitişinden 0,25 sn sonraya kayar
+        d0, b0, s0 = out[i - 1]; d1_, b1_, s1_ = out[i]
+        if b1_ < b0 + s0 + 0.25:
+            log(f"ses {i + 1} kaydırıldı: {b1_:.1f} → {b0 + s0 + 0.25:.1f} sn (öncekiyle çakışıyordu)")
+            out[i] = (d1_, b0 + s0 + 0.25, s1_)
     for d, b, s_ in out: log(f"ses {b:5.1f}-{b + s_:5.1f} sn  {os.path.basename(d)}")
     return out
 
