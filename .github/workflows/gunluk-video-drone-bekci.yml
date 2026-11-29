@@ -32,3 +32,17 @@ jobs:
             echo "Drone hattı zaten çalışıyor ($N iş bekliyor)"; exit 0
           fi
           gh workflow run gunluk-video-drone.yml --repo "$GITHUB_REPOSITORY" && echo "drone işi başlatıldı ($N)"
+      - name: Bekleyen inşaat süreci işi var mı?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          N=$(curl -sS --max-time 30 "https://yavuzyigitgayrimenkul.com/api/public/insaat-isleri?bak=1" | python3 -c "import sys,json
+          try: print(len(json.load(sys.stdin).get('isler') or []))
+          except Exception: print(0)")
+          if [ "$N" = "0" ]; then echo "Bekleyen inşaat işi yok"; exit 0; fi
+          for S in in_progress queued; do
+            if [ -n "$(gh run list --repo "$GITHUB_REPOSITORY" --workflow gunluk-video-insaat.yml --status $S --json databaseId -q '.[0].databaseId')" ]; then
+              echo "İnşaat hattı zaten çalışıyor ($N iş bekliyor)"; exit 0
+            fi
+          done
+          gh workflow run gunluk-video-insaat.yml --repo "$GITHUB_REPOSITORY" && echo "inşaat işi başlatıldı ($N)"
