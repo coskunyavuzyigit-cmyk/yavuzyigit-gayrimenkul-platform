@@ -11,7 +11,8 @@ yoksa bu araç durur, görsel üretmez (ücret çıkmasın).
      "arsa": [{"foto": "fotolar/1.jpg", "soz": "...", "baslik": "...", "not": "...", "hareket": "yaklas"}, ...],
      "insaat_sesler": [{"soz": "...", "sahne": 1..6 | "kapanis", "gecikme": 0.3}, ...]}
   fotolar/...                 gerçek arsa fotoğrafları
-  asamalar/asama_0..6.jpg     0 = gerçek boş arsa (drone), 1-5 aşamalar, 6 = bitmiş ev
+  asamalar/asama_0.jpg        gerçek boş arsa (drone); asama_1..6 hazırsa kullanılır, yoksa
+                              girdi.json "noktalar" (3 nokta, 0-1 oran) ile ev ÜCRETSİZ yerleştirilir
 Her "soz" ses arşivinde kayıtlı olmalı (yanlış/eksik cümle videoya girmesin).
 
 Kullanım: python arsa_ev_video.py --is birlesik_kuyruk/<ad> [--muzik muzik.mp3]
@@ -41,8 +42,17 @@ def main():
     a = ap.parse_args()
     k = os.path.abspath(a.klasor)
     g = json.load(open(os.path.join(k, "girdi.json"), encoding="utf-8"))
-    eksik = [n for n in range(7) if not any(os.path.exists(os.path.join(k, "asamalar", f"asama_{n}.{u}")) for u in ("jpg", "png", "jpeg"))]
-    if eksik: sys.exit(f"Eksik aşama görseli: {eksik} (asamalar/asama_N.jpg). Bu araç görsel üretmez.")
+    def eksik_asamalar():
+        return [n for n in range(7) if not any(os.path.exists(os.path.join(k, "asamalar", f"asama_{n}.{u}")) for u in ("jpg", "png", "jpeg"))]
+    eksik = eksik_asamalar()
+    if eksik and 0 not in eksik and g.get("noktalar"):
+        # ÜCRETSİZ yerleştirme: hazır ev kütüphanesinden (Kozluk aşamaları) ev, işaretlenen 3 noktaya oturtulur
+        import insaat_yerlestir
+        asama0 = next(os.path.join(k, "asamalar", f"asama_0.{u}") for u in ("jpg", "png", "jpeg")
+                      if os.path.exists(os.path.join(k, "asamalar", f"asama_0.{u}")))
+        insaat_yerlestir.yerlestir(asama0, g["noktalar"], os.path.join(k, "asamalar"))
+        eksik = eksik_asamalar()
+    if eksik: sys.exit(f"Eksik aşama görseli: {eksik} (asamalar/asama_N.jpg ya da girdi.json 'noktalar'). Bu araç ücretli görsel üretmez.")
     if not g.get("arsa"): sys.exit("girdi.json 'arsa' listesi boş")
     marka = g.get("marka") or json.load(open(os.path.join(V, "marka.json"), encoding="utf-8"))
     tmp = tempfile.mkdtemp(prefix="arsa_ev_")
@@ -66,9 +76,11 @@ def main():
     # 2) ev bölümü: insaat_sureci.py, hazır aşamalarla (ücretli çağrı yapılmaz)
     ik = os.path.join(tmp, "insaat"); os.makedirs(ik)
     shutil.copytree(os.path.join(k, "asamalar"), os.path.join(ik, "asamalar"))
-    json.dump({"ilan_id": g.get("ilan_id"), "konum": g.get("konum", ""), "kadraj": g.get("kadraj", "tam"),
-               "odak": g.get("odak", ""), "sesler": g.get("insaat_sesler", [])},
-              open(os.path.join(ik, "girdi.json"), "w"), ensure_ascii=False)
+    ig = {"ilan_id": g.get("ilan_id"), "konum": g.get("konum", ""), "kadraj": g.get("kadraj", "tam"),
+          "sesler": g.get("insaat_sesler", [])}
+    for anahtar in ("odak", "yakinlik", "yakinlik_bas", "yazisiz", "acilis", "kapanis"):   # insaat_sureci.py ayarları
+        if g.get(anahtar) not in (None, ""): ig[anahtar] = g[anahtar]
+    json.dump(ig, open(os.path.join(ik, "girdi.json"), "w"), ensure_ascii=False)
     os.environ.pop("REPLICATE_API_TOKEN", None)          # aşamalar hazır; yanlışlıkla üretim olmasın
     calistir([sys.executable, os.path.join(V, "insaat_sureci.py"), "--is", ik] + (muzik if muzik[1] else []))
 
