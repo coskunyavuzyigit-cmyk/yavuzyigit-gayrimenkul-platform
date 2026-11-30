@@ -32,7 +32,12 @@ jobs:
             ISLER=$(python3 -c "import json,os,re;a=os.environ['ELLE'];assert re.fullmatch(r'[A-Za-z0-9._-]+',a);print(json.dumps([a]))")
           else
             ISLER=$(git diff --name-only HEAD~1 HEAD -- 'tools/video/birlesik_kuyruk/' | cut -d/ -f4 | sort -u \
-              | while read -r D; do [ -f "tools/video/birlesik_kuyruk/$D/girdi.json" ] && echo "$D"; done \
+              | while read -r D; do
+                  K="tools/video/birlesik_kuyruk/$D"; [ -f "$K/girdi.json" ] || continue
+                  # aşama görselleri (0-6) tamamlanmamış iş atlanır; görseller eklenince bu akış yeniden tetiklenir
+                  TAM=1; for N in 0 1 2 3 4 5 6; do ls "$K/asamalar/asama_$N".* >/dev/null 2>&1 || TAM=0; done
+                  if [ "$TAM" = 1 ]; then echo "$D"; else echo "Atlandı (aşama görselleri eksik): $D" >&2; fi
+                done \
               | python3 -c "import sys,json;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))")
           fi
           echo "isler=$ISLER" >> "$GITHUB_OUTPUT"; echo "İşler: $ISLER"
