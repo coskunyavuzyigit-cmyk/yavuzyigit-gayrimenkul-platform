@@ -5,7 +5,7 @@ Girdi (GET /api/public/insaat-isleri → isler[i]):
   {"id", "is_id": "insaat-...", "listing_id": "..."|null, "foto_url": "https://...jpg",
    "noktalar": [[x,y],[x,y],[x,y]]   # 0-1 oran: bahçe çitinin sol ucu, yol köşesi, sağ ucu
    "ayar": {"konum": "Kaynarca / Arifağa", "yazisiz": true, "acilis": "...", "kapanis": "...",
-            "sesler": ["cümle", ...]},  # en çok 4; arşivde (Manus) varsa o ses, yoksa nova sesi
+            "sesler": ["cümle", ...]},  # en çok 4; arşivde (Manus) varsa o ses, yoksa nova, o da olmazsa Edge
    "bilgi": {"baslik": "...", "ilan_linki": "..."}}
 Adımlar: fotoğrafı indir (uzun kenar ≤1920) → insaat_yerlestir ile 6 aşama → kamera (odak + yakınlık otomatik)
 → sesler → insaat_sureci.py → klasor/video.mp4, video-kapak.jpg, kayit.json (gunluk-yukle için).
@@ -35,8 +35,8 @@ def indir(url):
 
 
 def sesleri_hazirla(sozler, klasor):
-    """Her cümle için dosya: önce Manus arşivi (ses_arsiv/), yoksa nova (sitenin seslendir kapısı, GitHub kimliğiyle).
-    Üretilemeyen cümle atlanır (video sessiz kalmasın diye kalanlar yine girer)."""
+    """Her cümle için dosya: önce Manus arşivi (ses_arsiv/), yoksa nova (sitenin seslendir kapısı, GitHub kimliğiyle),
+    o da olmazsa ücretsiz Edge sesi (ses_edge, tr-TR-EmelNeural). Üretilemeyen cümle atlanır, video yine üretilir."""
     import ses_manus
     sozler = [s.strip() for s in sozler if s and s.strip()][:4]
     if not sozler:
@@ -46,14 +46,21 @@ def sesleri_hazirla(sozler, klasor):
         arsiv = os.path.join(V, "ses_arsiv", ses_manus.anahtar(soz) + ".mp3")
         if os.path.exists(arsiv) and os.path.getsize(arsiv) > 1000:
             out.append({"soz": soz, "dosya": arsiv, "sahne": sahne, "gecikme": gecikme}); continue
-        try:
-            import ses_nova
-            r = ses_nova.sesle([{"no": len(out) + 1, "soz": soz}], klasor, "insaat")
-            yol = os.path.join(klasor, next(iter(r.values())))
+        yol = None
+        for ad, uret in (("nova", lambda: __import__("ses_nova").sesle([{"no": len(out) + 1, "soz": soz}], klasor, "insaat")),
+                         ("edge", lambda: __import__("ses_edge").sesle([{"no": len(out) + 1, "soz": soz}], klasor))):
+            try:   # SystemExit da yakalanır: ses_nova kotası bitince programı sonlandırmaya çalışıyor
+                r = uret()
+                aday = os.path.join(klasor, next(iter(r.values())))
+                if os.path.exists(aday) and os.path.getsize(aday) > 1000:
+                    yol = aday; log(f"{ad} sesi:", soz); break
+            except BaseException as e:  # noqa: BLE001
+                if isinstance(e, KeyboardInterrupt): raise
+                log(f"UYARI: {ad} sesi üretilemedi ({str(e)[:120]}): {soz}")
+        if yol:
             out.append({"soz": soz, "dosya": yol, "sahne": sahne, "gecikme": gecikme})
-            log("nova sesi:", soz)
-        except Exception as e:  # noqa: BLE001
-            log(f"UYARI: ses üretilemedi, cümle atlandı ({e}): {soz}")
+        else:
+            log(f"UYARI: cümle atlandı (ses yok): {soz}")
     return out
 
 
