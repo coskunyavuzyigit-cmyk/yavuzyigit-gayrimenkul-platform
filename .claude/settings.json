@@ -1,4 +1,7 @@
 {
+  "enabledPlugins": {
+    "ory-agent-plugin@ory-agent-plugins": true
+  },
   "extraKnownMarketplaces": {
     "ory-agent-plugins": {
       "source": {
@@ -6,8 +9,5 @@
         "path": "/root/.config/ory-agent-plugins/claude-code"
       }
     }
-  },
-  "enabledPlugins": {
-    "ory-agent-plugin@ory-agent-plugins": true
   }
 }
