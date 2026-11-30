@@ -34,8 +34,11 @@ jobs:
             ISLER=$(git diff --name-only HEAD~1 HEAD -- 'tools/video/birlesik_kuyruk/' | cut -d/ -f4 | sort -u \
               | while read -r D; do
                   K="tools/video/birlesik_kuyruk/$D"; [ -f "$K/girdi.json" ] || continue
-                  # aşama görselleri (0-6) tamamlanmamış iş atlanır; görseller eklenince bu akış yeniden tetiklenir
+                  # aşama görselleri (0-6) tamamlanmamış iş atlanır; görseller eklenince bu akış yeniden tetiklenir.
+                  # girdi.json'da 3 "noktalar" varsa asama_0 yeter (ev ücretsiz yerleştirilir).
                   TAM=1; for N in 0 1 2 3 4 5 6; do ls "$K/asamalar/asama_$N".* >/dev/null 2>&1 || TAM=0; done
+                  if [ "$TAM" = 0 ] && ls "$K/asamalar/asama_0".* >/dev/null 2>&1 \
+                     && python3 -c "import json,sys;sys.exit(0 if len(json.load(open('$K/girdi.json')).get('noktalar') or [])==3 else 1)"; then TAM=1; fi
                   if [ "$TAM" = 1 ]; then echo "$D"; else echo "Atlandı (aşama görselleri eksik): $D" >&2; fi
                 done \
               | python3 -c "import sys,json;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))")
