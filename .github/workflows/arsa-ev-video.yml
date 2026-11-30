@@ -1,0 +1,70 @@
+name: arsa-ev-video
+# Arsa + ev videosu (~30 sn, tools/video/arsa_ev_video.py): gerçek arsa fotoğrafları (v6) + aynı arsaya ev yapılışı.
+# Tamamen ücretsiz: aşama görselleri iş klasöründe hazır gelir (bu akış görsel üretmez), seslendirme ses arşivinden.
+# Panel ya da elle: tools/video/birlesik_kuyruk/<ad>/girdi.json + fotolar/ + asamalar/asama_0..6.jpg gönderilince,
+# ya da Actions sekmesinden "Run workflow" ile iş adı yazılarak başlatılır.
+# Video ve kapak "Artifacts" olarak indirilir (video depoya girmez).
+on:
+  push:
+    branches: [main]
+    paths: ["tools/video/birlesik_kuyruk/*/girdi.json", "tools/video/birlesik_kuyruk/*/asamalar/**"]
+  workflow_dispatch:
+    inputs:
+      is:
+        description: "İş klasörü adı (tools/video/birlesik_kuyruk/<ad>), ör. arifaga-334"
+        required: true
+permissions:
+  contents: read
+jobs:
+  liste:
+    runs-on: ubuntu-latest
+    outputs:
+      isler: ${{ steps.l.outputs.isler }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: l
+        env:
+          ELLE: ${{ github.event.inputs.is }}
+        run: |
+          if [ -n "$ELLE" ]; then
+            ISLER=$(python3 -c "import json,os,re;a=os.environ['ELLE'];assert re.fullmatch(r'[A-Za-z0-9._-]+',a);print(json.dumps([a]))")
+          else
+            ISLER=$(git diff --name-only HEAD~1 HEAD -- 'tools/video/birlesik_kuyruk/' | cut -d/ -f4 | sort -u \
+              | while read -r D; do [ -f "tools/video/birlesik_kuyruk/$D/girdi.json" ] && echo "$D"; done \
+              | python3 -c "import sys,json;print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))")
+          fi
+          echo "isler=$ISLER" >> "$GITHUB_OUTPUT"; echo "İşler: $ISLER"
+  uret:
+    needs: liste
+    if: needs.liste.outputs.isler != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        is: ${{ fromJson(needs.liste.outputs.isler) }}
+    concurrency:
+      group: arsa-ev-${{ matrix.is }}
+      cancel-in-progress: false
+    env:
+      KLASOR: tools/video/birlesik_kuyruk/${{ matrix.is }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Kurulum
+        run: |
+          sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
+          pip install -q pillow numpy opencv-python-headless
+      - name: Video
+        run: python tools/video/arsa_ev_video.py --is "$KLASOR"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arsa-ev-${{ matrix.is }}
+          path: |
+            ${{ env.KLASOR }}/arsa-ev.mp4
+            ${{ env.KLASOR }}/arsa-ev-kapak.jpg
+          if-no-files-found: error
