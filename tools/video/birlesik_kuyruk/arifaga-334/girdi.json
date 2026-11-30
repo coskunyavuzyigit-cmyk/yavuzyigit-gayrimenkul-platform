@@ -1,5 +1,5 @@
 {
-  "_aciklama": "Kaynarca Arifağa 334 m² imarlı arsa + 100 m² tek katlı villa (ilan 3e9e49f7…). fotolar/ ve asama_0 gerçek drone çekimi (asama_0 renk iyileştirmeli). Ev ÜCRETSİZ yerleştirilir (insaat_yerlestir, Kozluk ev kütüphanesi): noktalar = bahçe çitinin sol ucu, çakıl yol köşesi, sağ ucu (0-1 oran). Taksit yazıları yok (yazisiz). Fiyat 1.600.000 TL (Coşkun Bey onayı).",
+  "_aciklama": "Kaynarca Arifağa 334 m² imarlı arsa + 100 m² tek katlı villa (ilan 3e9e49f7…). fotolar/ ve asama_0 gerçek drone çekimi (asama_0 renk iyileştirmeli). Ev ÜCRETSİZ yerleştirilir (insaat_yerlestir, Kozluk ev kütüphanesi): noktalar = bahçe çitinin sol ucu, yol köşesi, sağ ucu (0-1 oran); alt kenar çakıl yola paralel (Arif Bey). Taksit yazıları yok (yazisiz). Fiyat 1.600.000 TL (Coşkun Bey onayı).",
   "ilan_id": "3e9e49f7-60bd-4862-b0c7-fb2355bcbb62",
   "konum": "Kaynarca / Arifağa",
   "kadraj": "tam",
@@ -32,18 +32,18 @@
   ],
   "noktalar": [
     [
-      0.43,
-      0.6
+      0.446,
+      0.618
     ],
     [
-      0.52,
-      0.7
+      0.56,
+      0.708
     ],
     [
-      0.66,
-      0.6
+      0.663,
+      0.571
     ]
   ],
-  "odak": "0.54,0.60",
+  "odak": "0.55,0.59",
   "yazisiz": true
 }
