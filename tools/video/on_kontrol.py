@@ -37,7 +37,7 @@ def ilan_denetle(ilan):
     kn, ar = ilan.get("konut") or {}, ilan.get("arsa") or {}
     fotolar = [u for u in (ilan.get("images") or []) if isinstance(u, str) and u.lower().split("?")[0].rsplit(".", 1)[-1] in ("jpg", "jpeg", "png", "webp")]
     m2, fiyat = sayi(ilan.get("area_m2")), sayi(ilan.get("price"))
-    if len(fotolar) < 3: sor.append(f"İlanda yalnız {len(fotolar)} fotoğraf var; video için en az 5-6 fotoğraf gerekir. Fotoğraf ekleyin.")
+    if len(fotolar) < 3: sor.append(f"İlanda yalnız {len(fotolar)} fotoğraf var; video için en az 3 fotoğraf gerekir. Fotoğraf ekleyin.")
     elif len(fotolar) < 6: uy.append(f"Fotoğraf az ({len(fotolar)}); video kısa ve tekrarlı olabilir.")
     if not fiyat: sor.append("Fiyat boş.")
     if not m2: sor.append("Metrekare boş.")
