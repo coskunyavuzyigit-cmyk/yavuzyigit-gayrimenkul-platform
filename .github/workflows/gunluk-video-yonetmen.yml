@@ -67,7 +67,7 @@ jobs:
           fi
           sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-tur >/dev/null 2>&1 || echo "tesseract kurulamadı (yazı tespiti atlanır)"
           pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          pip install -q "transformers<5" faster-whisper opencv-python-headless pillow numpy open_clip_torch pytesseract
+          pip install -q "transformers<5" faster-whisper opencv-python-headless pillow numpy open_clip_torch pytesseract edge-tts
           cd tools/video/harita && npm install --no-audit --no-fund -q
           npx playwright install chromium >/dev/null || npx playwright install chromium
           npx playwright install-deps chromium >/dev/null 2>&1 || echo "install-deps atlandı"

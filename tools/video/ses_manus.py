@@ -75,11 +75,49 @@ def _manus_iste(eksik, baslik):
     raise SystemExit("Manus sesleri gelmedi")
 
 
+def yedek_sesle(eksik, klasor, baslik="video"):
+    """Arşivde olmayan cümleler için otomatik ses: önce nova (sitenin OpenAI kapısı; kredi yoksa düşer), olmazsa
+    ücretsiz Edge sesi (ses_edge, tr-TR-EmelNeural). Döner: ({no: "ses/<no>.mp3"}, sesi çıkmayan cümleler).
+    Hiçbir hata programı sonlandırmaz (ses_nova kota bitince SystemExit fırlatıyor; burada yakalanır)."""
+    sonuc, kalan = {}, list(eksik)
+    for ad in ("nova", "edge"):
+        if not kalan:
+            break
+        try:
+            if ad == "nova":
+                import ses_nova
+                r = ses_nova.sesle([{"no": m["no"], "soz": m["soz"]} for m in kalan], klasor, baslik)
+            else:
+                import ses_edge
+                r = {}
+                for m in kalan:      # Edge cümle cümle: biri düşerse ötekiler yine okunur
+                    try:
+                        r.update(ses_edge.sesle([{"no": m["no"], "soz": m["soz"]}], klasor))
+                    except BaseException as e:  # noqa: BLE001
+                        if isinstance(e, KeyboardInterrupt): raise
+                        log(f"edge sesi üretilemedi ({str(e)[:100]}): {m['soz']}")
+        except BaseException as e:  # noqa: BLE001
+            if isinstance(e, KeyboardInterrupt): raise
+            log(f"{ad} sesi kullanılamadı: {str(e)[:160]}")
+            continue
+        for no, goreli in r.items():
+            y = os.path.join(klasor, goreli)
+            if os.path.exists(y) and os.path.getsize(y) > 1000:
+                sonuc[int(no)] = goreli
+        once = len(kalan)
+        kalan = [m for m in kalan if int(m["no"]) not in sonuc]
+        log(f"{ad}: {once - len(kalan)} cümle seslendirildi, kalan {len(kalan)}")
+    return sonuc, kalan
+
+
 def sesle(sahneler, klasor, baslik="video"):
     # Varsayılan ses Manus (arşivdeki sesler). OpenAI "nova" denendi, beğenilmedi; istenirse SES_MOTORU=nova.
     if os.environ.get("SES_MOTORU", "manus") == "nova":
-        import ses_nova
-        return ses_nova.sesle(sahneler, klasor, baslik)
+        yedek, kalan = yedek_sesle([{"no": int(s["no"]), "soz": str(s.get("soz") or "").strip()} for s in sahneler
+                                    if str(s.get("soz") or "").strip()], klasor, baslik)
+        if not kalan:
+            return yedek
+        log(f"nova/Edge {len(kalan)} cümleyi okuyamadı; Manus arşivine bakılıyor")
     os.makedirs(os.path.join(klasor, "ses"), exist_ok=True); os.makedirs(ONBELLEK, exist_ok=True)
     sonuc, eksik = {}, []
     for s in sahneler:
@@ -105,7 +143,14 @@ def sesle(sahneler, klasor, baslik="video"):
         if ozet:
             open(ozet, "a").write(f"## Eksik Manus sesleri ({len(eksik)})\n\n{metin}\n")
         print("EKSİK MANUS SESLERİ:\n" + metin, flush=True)
-        raise SystemExit(f"EKSİK SES: {len(eksik)} cümle arşivde yok (eksik_sesler.json)")
+        # Video durmasın (Kasım 2026'da günlük video bir hafta bu yüzden durdu): eksikler nova/Edge ile okunur.
+        # Liste yine yazılır; Manus'ta seslendirilip arşive eklenince sonraki videolar Manus sesiyle çıkar.
+        yedek, kalan = yedek_sesle(eksik, klasor, baslik)
+        sonuc.update(yedek)
+        if kalan:
+            raise SystemExit(f"EKSİK SES: {len(kalan)} cümle ne arşivde ne de otomatik seslendirilebildi (eksik_sesler.json)")
+        log(f"eksik {len(eksik)} cümle yedek sesle okundu (nova/Edge); video Manus dışı ses içerir")
+        return sonuc
     # Manus bazen cümlenin başını/sonunu kesiyor: her yeni ses Whisper ile dinlenir (ses_kontrol), eksik okunan
     # cümle arşive GİRMEZ ve yalnız o cümleler tekrar istenir (en çok 3 tur).
     for tur in range(1, 4):

@@ -409,7 +409,7 @@ def sessiz_ses(sahneler, klasor):
 
 def sesleri_bul(sahneler, klasor):
     """Önce Manus ses arşivi (tools/video/ses_arsiv, anahtar = ses_manus.anahtar(cümle)); arşivde olmayan cümle
-    OpenAI sesiyle (ses_nova) üretilir. O da olmazsa eksik cümleler eksik_sesler.json'a yazılır ve iş durur:
+    OpenAI sesiyle (ses_nova), o da olmazsa ücretsiz Edge sesiyle üretilir. Hiçbiri olmazsa eksik_sesler.json'a yazılır ve iş durur:
     Coşkun Bey Manus'ta seslendirtir, yatay/ses_bol.py ile arşive eklenir, iş yeniden çalışır."""
     import shutil
     from ses_manus import anahtar, ARSIV
@@ -423,15 +423,15 @@ def sesleri_bul(sahneler, klasor):
             eksik.append(s)
     log(f"ses arşivinden {len(sesler)} cümle, eksik {len(eksik)}")
     if eksik:
-        try:
-            from ses_nova import sesle
-            sesler.update(sesle([{"no": s["no"], "soz": s["soz"]} for s in eksik], klasor, "yatay"))
-        except SystemExit as e:
-            json.dump([s["soz"] for s in eksik], open(os.path.join(klasor, "eksik_sesler.json"), "w"), ensure_ascii=False, indent=1)
+        from ses_manus import yedek_sesle   # nova, olmazsa ücretsiz Edge; hata iş durdurmaz
+        yedek, kalan = yedek_sesle([{"no": s["no"], "soz": s["soz"]} for s in eksik], klasor, "yatay")
+        sesler.update(yedek)
+        if kalan:
+            json.dump([s["soz"] for s in kalan], open(os.path.join(klasor, "eksik_sesler.json"), "w"), ensure_ascii=False, indent=1)
             log("EKSİK SESLER (Manus'ta seslendirip yatay/ses_bol.py ile arşive ekleyin):")
-            for s in eksik:
+            for s in kalan:
                 log("  -", s["soz"])
-            raise SystemExit(f"Otomatik ses alınamadı ({e}); {len(eksik)} cümle arşivde yok.")
+            raise SystemExit(f"Otomatik ses alınamadı; {len(kalan)} cümle arşivde yok.")
     return sesler
 
 

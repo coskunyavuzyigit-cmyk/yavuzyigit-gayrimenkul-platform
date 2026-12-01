@@ -47,7 +47,7 @@ jobs:
             mkdir -p /tmp/ff && tar -xJf /tmp/ff.tar.xz -C /tmp/ff --strip-components=1
             echo "/tmp/ff/bin" >> "$GITHUB_PATH"
           fi
-          pip install -q pillow numpy scipy faster-whisper
+          pip install -q pillow numpy scipy faster-whisper edge-tts
       - name: Video üret ve R2'ye yükle
         env:
           ILAN_ID: ${{ inputs.ilan_id }}
