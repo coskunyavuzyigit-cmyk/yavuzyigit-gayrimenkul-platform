@@ -66,7 +66,7 @@ jobs:
       - name: Kurulum
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
-          pip install -q pillow numpy opencv-python-headless
+          pip install -q pillow numpy opencv-python-headless faster-whisper
       - name: Video
         run: python tools/video/arsa_ev_video.py --is "$KLASOR"
       - uses: actions/upload-artifact@v4

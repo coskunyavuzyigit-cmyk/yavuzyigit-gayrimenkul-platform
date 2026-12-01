@@ -159,6 +159,39 @@ def ilan_cumleleri(r):
     return list(dict.fromkeys(_bas(x) for x in out))
 
 
+def kanca_cumleleri(r):
+    """İLK 1-2 SANİYE KANCASI (hook-writer kuralları: boşluk açar, ilanın gerçek bilgisinden, abartısız, en çok 9 kelime).
+    Öncelik sırasıyla; kalıp plan arşivde Manus sesi olan ilkini kullanır, yoksa eski kancaya düşer.
+      1) soru → cevabı videonun sonundaki fiyat sahnesi: "Üç yüz otuz dört metrekare arsa, sizce kaç lira?"
+      2) arsada metrekare fiyatı (yuvarlanmış, "yaklaşık"): "Metrekaresi yaklaşık dört bin sekiz yüz lira."
+      3) denize ≤ 1 km + fiyat merakı: "Denize bir kilometre, fiyatı videonun sonunda."
+    """
+    k = _j(r.get("konut"))
+    m2 = int(_sayi(r.get("area_m2"))); fiyat = int(_sayi(r.get("price")))
+    kat = r.get("category"); konut = kat == "ev" or bool(r.get("alt_tur"))
+    out = []
+    if fiyat and not eski_ev(r):
+        if konut:
+            tur = TUR_AD.get(str(r.get("alt_tur") or ""), "müstakil ev")
+            oda = str(k.get("oda") or r.get("room_count") or "")
+            havuz = k.get("havuz") is True or k.get("havuz") == 1 or str(k.get("havuz")).lower() in ("ozel", "özel", "var", "evet", "true")
+            if re.fullmatch(r"\d+\+\d+", oda):
+                x, y = oda.split("+")
+                out.append(f"{sozle(int(x))} artı {sozle(int(y))} {'havuzlu ' if havuz else ''}{tur}, sizce kaç lira?")
+            elif havuz:
+                out.append(f"Özel havuzlu {tur}, sizce kaç lira?")
+        elif m2:
+            out.append(f"{sozle(m2)} metrekare {'arsa içinde ev' if kat == 'arsa-ev' else 'arsa'}, sizce kaç lira?")
+        if not konut and kat != "arsa-ev" and m2 >= 100:
+            birim = fiyat / m2
+            adim = 100 if birim < 10000 else 500
+            out.append(f"Metrekaresi yaklaşık {sozle(int(round(birim / adim) * adim))} lira.")
+    d = _mesafe(r.get("sea_distance"))
+    if d and fiyat and re.search(r" metre$|^bir kilometre$", d):
+        out.append(f"Denize {d}, fiyatı videonun sonunda.")
+    return list(dict.fromkeys(_bas(x) for x in out))
+
+
 def video_bankasi(r):
     """Bu ilanın videosunda Yönetmen'in seçebileceği cümleler: ilana özel + genel + arşivdeki uygun olanlar."""
     import ses_manus
@@ -181,7 +214,7 @@ if __name__ == "__main__":
     rows = json.load(open(sys.argv[1]))
     rows = rows[0]["results"] if isinstance(rows, list) and rows and "results" in rows[0] else rows
     tum = list(GENEL)
-    for r in rows: tum += ilan_cumleleri(r)
+    for r in rows: tum += kanca_cumleleri(r)[:1] + ilan_cumleleri(r)   # ilan başına tek kanca kaydı yeter
     tum = list(dict.fromkeys(tum))
     liste = tum if "--hepsi" in sys.argv else [s for s in tum if not arsivde(s)]
     print(json.dumps(liste, ensure_ascii=False, indent=1))

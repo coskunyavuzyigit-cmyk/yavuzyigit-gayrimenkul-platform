@@ -26,7 +26,9 @@ def renk_olcumu(video, toplam, tmp):
         im = cv2.imread(yol); h = im.shape[0]; im = im[int(h * .18):int(h * .75)]
         lab = cv2.cvtColor(im, cv2.COLOR_BGR2LAB).astype(np.float32); L, A, B = lab[..., 0], lab[..., 1] - 128, lab[..., 2] - 128
         notr = (L > 150) & (cv2.cvtColor(im, cv2.COLOR_BGR2HSV)[..., 1] < 60)
-        if notr.mean() > 0.03: lekeler.append(float((np.hypot(A, B)[notr] > 9).mean()))
+        # yalnız SOĞUK kayma (yeşil: A<-6, mavi/camgöbeği: B<-6) leke sayılır. Eskiden her renk sapması sayılıyordu;
+        # drone videolarında kuru toprak/tarla (sarımsı, B>0) "leke" görünüp temiz videoyu durduruyordu.
+        if notr.mean() > 0.03: lekeler.append(float(((A[notr] < -6) | (B[notr] < -6)).mean()))
         karanlik.append(float(L.mean()) / 255)
     sorun = []
     lk = sorted(lekeler)[len(lekeler) // 2] if lekeler else 0

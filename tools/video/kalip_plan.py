@@ -55,9 +55,16 @@ def yap(ilan, fotolar, zeka=None):
         return next((c for c in cumleler if any(re.search(d, c) for d in desen)), None)
     yakin_deniz = deniz if deniz and re.search(r" metre\.$|^Denize bir kilometre", deniz) else None
     kanca = (bul(r"^Proje ruhsatı", r"^Ruhsatı hazır") or yakin_deniz or bul(r"^Özel havuzlu") or bul(r"konut imarlı"))
+    # YENİ KANCA (hook-writer): soru/metrekare fiyatı/deniz kalıbı Manus arşivinde varsa ilk sahne odur; eski kanca
+    # cümlesi o zaman özellikler arasında söylenir (deniz cümlesi kendi sahnesinde).
+    yeni_kanca = next((c for c in cb.kanca_cumleleri(ilan) if cb.arsivde(c)), None)
+    if yeni_kanca: kanca = None
+    tum_kanca = [c for c in cb.kanca_cumleleri(ilan) if not cb.arsivde(c)]
+    atlanan += tum_kanca[:1] if not yeni_kanca else []
     evli = konut or ilan.get("category") == "arsa-ev"
     konum = geri[0] if geri else None          # "X'de N metrekare arsa" / "X'de satılık villa"
     sozler = []   # (tip, soz, ek alanlar)
+    if yeni_kanca: sozler.append(("foto", yeni_kanca, {"oda": "dış cephe"} if konut else {}))
     if kanca: sozler.append(("foto", kanca, {"oda": "dış cephe"} if konut else {}))
     if konum:
         if konut: sozler.append(("foto", konum, {"oda": "dış cephe"} if not kanca else {}))

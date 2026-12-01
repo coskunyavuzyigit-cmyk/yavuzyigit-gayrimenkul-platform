@@ -225,10 +225,34 @@ def ses_suresi(yol):
     return float(r.stdout.strip() or 0)
 
 
+def altyazi_gruplari(sesler):
+    import altyazi                                         # ortak modül (Whisper kelime zamanları; ALTYAZI=0 kapatır)
+    return altyazi.gruplar(sesler)
+
+
+def altyazi_ciz(kare, t, gruplar, fa):
+    """KELİME KELİME ALTYAZI (sablon_v6 ile aynı görünüm): o an söylenen kelime sarı, diğerleri beyaz."""
+    g = next((x for x in gruplar if x[0] <= t < x[1]), None)
+    if not g: return
+    kat = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(kat)
+    metin = " ".join(k for k, _ in g[2]); f = fa; boy = 58
+    while boy > 36 and d.textlength(metin, font=f) > W - 140:
+        boy -= 4; f = v5.font("Black", boy)
+    ym = int(H * 0.70)
+    x0, y0, x1, y1 = d.textbbox((W // 2, ym), metin, font=f, anchor="mm")
+    d.rounded_rectangle([x0 - 26, y0 - 16, x1 + 26, y1 + 18], 22, fill=(0, 0, 0, 150))
+    x = x0; bosluk = d.textlength(" ", font=f)
+    for i, (k, tb) in enumerate(g[2]):
+        sonraki = g[2][i + 1][1] if i + 1 < len(g[2]) else g[1]
+        d.text((x, ym), k, font=f, fill=(255, 214, 0, 255) if tb <= t < sonraki else (255, 255, 255, 255), anchor="lm")
+        x += d.textlength(k, font=f) + bosluk
+    kare.alpha_composite(kat)
+
+
 def ses_yerlestir(sesler, plan):
     """girdi.json "sesler": [{"soz": "...", "sahne": "acilis" | 1..6 | "kapanis", "gecikme": 0.3}, ...]
     Ses dosyası Manus ses arşivinden (ses_arsiv/, anahtar = söz) ya da "dosya" alanından gelir; yoksa durur
-    (bu araç ses üretmez, yanlış/eksik cümle videoya girmesin). Döner: [(dosya, başlangıç sn, süre)]."""
+    (bu araç ses üretmez, yanlış/eksik cümle videoya girmesin). Döner: [(dosya, başlangıç sn, süre, söz)]."""
     if not sesler: return []
     import ses_manus
     bas, t = {}, 0.0
@@ -240,15 +264,15 @@ def ses_yerlestir(sesler, plan):
         dosya = x.get("dosya") or os.path.join(V, "ses_arsiv", ses_manus.anahtar(x["soz"]) + ".mp3")
         if not os.path.exists(dosya): eksik.append(x.get("soz") or dosya); continue
         k = x.get("sahne", "acilis"); k = int(k) if str(k).isdigit() else k
-        out.append((dosya, bas[k] + float(x.get("gecikme", 0.2)), ses_suresi(dosya)))
+        out.append((dosya, bas[k] + float(x.get("gecikme", 0.2)), ses_suresi(dosya), x.get("soz") or ""))
     if eksik: sys.exit("Ses arşivinde olmayan cümle(ler): " + " | ".join(eksik))
     out.sort(key=lambda x: x[1])
     for i in range(1, len(out)):                  # üst üste binen cümle öncekinin bitişinden 0,25 sn sonraya kayar
-        d0, b0, s0 = out[i - 1]; d1_, b1_, s1_ = out[i]
+        d0, b0, s0, _ = out[i - 1]; d1_, b1_, s1_, z1_ = out[i]
         if b1_ < b0 + s0 + 0.25:
             log(f"ses {i + 1} kaydırıldı: {b1_:.1f} → {b0 + s0 + 0.25:.1f} sn (öncekiyle çakışıyordu)")
-            out[i] = (d1_, b0 + s0 + 0.25, s1_)
-    for d, b, s_ in out: log(f"ses {b:5.1f}-{b + s_:5.1f} sn  {os.path.basename(d)}")
+            out[i] = (d1_, b0 + s0 + 0.25, s1_, z1_)
+    for d, b, s_, _ in out: log(f"ses {b:5.1f}-{b + s_:5.1f} sn  {os.path.basename(d)}")
     return out
 
 
@@ -267,6 +291,7 @@ def main():
     ap.add_argument("--yakinlik", type=float, default=0.0, help="videonun sonundaki yakınlaşma (1.10 varsayılan; odak verilince 1.5)")
     ap.add_argument("--yakinlik-bas", dest="yakinlik_bas", type=float, default=1.0, help="videonun başındaki yakınlık (1 = bütün kare)")
     ap.add_argument("--yazisiz", action="store_true", help="aşama rozetleri, taksit çubuğu ve kapanıştaki kampanya cümleleri olmadan")
+    ap.add_argument("--altyazisiz", action="store_true", help="seslendirmenin kelime kelime altyazısı olmadan")
     ap.add_argument("--muzik", help="arka plan müziği (mp3/m4a); yoksa sessiz")
     ap.add_argument("--markasiz", action="store_true", help="logo ve telefon olmadan")
     ap.add_argument("--kuru", action="store_true", help="ücretli çağrı yapma, yalnız maliyeti yaz")
@@ -274,7 +299,7 @@ def main():
     if a.is_klasoru:   # girdi.json: konum, kadraj, acilis, kapanis, ev_tarifi, ev (dosya adı, klasöre göre)
         g = json.load(open(os.path.join(a.is_klasoru, "girdi.json"), encoding="utf-8"))
         a.cikis = a.cikis or a.is_klasoru
-        for k in ("konum", "kadraj", "acilis", "kapanis", "ev_tarifi", "odak", "yakinlik", "yakinlik_bas", "yazisiz"):
+        for k in ("konum", "kadraj", "acilis", "kapanis", "ev_tarifi", "odak", "yakinlik", "yakinlik_bas", "yazisiz", "altyazisiz"):
             if g.get(k) and getattr(a, k) == ap.get_default(k): setattr(a, k, g[k])
         if g.get("ev") and not a.ev: a.ev = os.path.join(a.is_klasoru, g["ev"])
         a.sesler = g.get("sesler") or []
@@ -293,6 +318,9 @@ def main():
     odak = tuple(float(x) for x in str(a.odak).split(",")) if a.odak else (0.5, 0.5)
     zmax = a.yakinlik or (1.5 if a.odak else 1.10)
     hazir = [dikey(Image.open(y), a.kadraj, odak) for y in yollar]
+    import numpy as np, renk                                # marka tonu + beyaz dengesi (arsa fotoğrafının kazancı hepsine)
+    _k = renk.beyaz_kazanc(np.asarray(hazir[0][0].convert("RGB")))
+    hazir = [(renk.pil(k_, kazanc=_k), o_) for k_, o_ in hazir]
     kareler = [k for k, _ in hazir]; odak_px = hazir[0][1] if a.odak else None
     logo = None if a.markasiz else v5.logo_rozeti(150)
     tel = None if a.markasiz else v5.telefon_kutusu(0.78)
@@ -306,7 +334,7 @@ def main():
     plan.append(("kapanis", 6, KAPANIS))
     sesler = ses_yerlestir(a.sesler, plan)                     # [(dosya, başlangıç sn, süre)]
     if sesler:
-        son = max(b + d for _, b, d in sesler) + 0.6
+        son = max(b + d for _, b, d, _ in sesler) + 0.6
         bitis = sum(s_ for _, _, s_ in plan)
         if son > bitis:                                        # son cümle sığmıyorsa kapanış uzar
             plan[-1] = ("kapanis", 6, plan[-1][2] + son - bitis)
@@ -318,6 +346,8 @@ def main():
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                            "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "19",
                            "-pix_fmt", "yuv420p", "-movflags", "+faststart", sessiz], stdin=subprocess.PIPE)
+    gruplar = altyazi_gruplari(sesler) if not getattr(a, "altyazisiz", False) else []
+    f_alt = v5.font("Black", 58)
     f_not = v5.font("SemiBold", 30)
     temsili = v5.yazi_katmani(["Temsilî canlandırmadır"], f_not, renk=(235, 235, 235))
     kapak = None
@@ -354,6 +384,7 @@ def main():
                     kare.alpha_composite(r, (60, 230 + dy))
                 ilerleme(kare, n, rp if tip == "durus" else 0.0) if tip == "durus" else ilerleme(kare, n - 1, 1.0)
 
+            altyazi_ciz(kare, t_gen, gruplar, f_alt)
             if logo is not None and tip != "kapanis": kare.alpha_composite(logo, (W - logo.width + 40, -40))
             if tel is not None: kare.alpha_composite(tel, ((W - tel.width) // 2, H - tel.height - 110))
             kare.alpha_composite(temsili, (W - temsili.width - 30, H - temsili.height - 40))
@@ -366,7 +397,7 @@ def main():
 
     if sesler or a.muzik:
         girdi, filtre, etiket = ["-i", sessiz], [], []
-        for i, (dosya, bas, _) in enumerate(sesler, 1):
+        for i, (dosya, bas, _, _) in enumerate(sesler, 1):
             girdi += ["-i", dosya]; ms = int(bas * 1000)
             filtre.append(f"[{i}:a]aresample=48000,adelay={ms}|{ms}[s{i}]"); etiket.append(f"[s{i}]")
         if etiket:

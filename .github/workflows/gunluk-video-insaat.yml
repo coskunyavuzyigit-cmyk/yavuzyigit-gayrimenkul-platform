@@ -34,7 +34,7 @@ jobs:
         if: steps.is.outputs.var == '1'
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
-          pip install -q pillow numpy opencv-python-headless
+          pip install -q pillow numpy opencv-python-headless faster-whisper
       - if: steps.is.outputs.var == '1'
         name: Ses önbelleği (aynı cümle bir daha üretilmez)
         uses: actions/cache@v4
