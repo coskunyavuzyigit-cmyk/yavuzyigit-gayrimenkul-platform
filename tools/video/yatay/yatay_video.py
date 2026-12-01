@@ -265,7 +265,9 @@ def foto_hazirla(yol):
     """16:9'a getirir (dikey/dar fotoğrafta bulanık dolgu), canlı renk; 2x büyük kaydeder (yumuşak hareket için)."""
     from PIL import Image, ImageEnhance, ImageFilter
     im = Image.open(yol).convert("RGB")
-    im = ImageEnhance.Color(im).enhance(1.30); im = ImageEnhance.Contrast(im).enhance(1.10); im = ImageEnhance.Brightness(im).enhance(1.04)
+    im = ImageEnhance.Color(im).enhance(1.22); im = ImageEnhance.Contrast(im).enhance(1.06); im = ImageEnhance.Brightness(im).enhance(1.04)
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); import renk
+    im = renk.pil(im)                                       # marka tonu + beyaz dengesi (dikey videolarla aynı görünüm)
     w, h = im.size; hedef = 16 / 9
     if w / h < hedef * 0.92:
         arka = im.resize((W * 2, int(W * 2 * h / w))).crop((0, 0, W * 2, H * 2)).filter(ImageFilter.GaussianBlur(40))
@@ -495,6 +497,15 @@ def uret(row, bolge, klasor, sessiz=False):
     fc += sesler_fc + "".join(f"[a{k}]" for k in range(n)) + f"amix=inputs={n}:duration=longest:normalize=0,loudnorm=I=-15:TP=-1.5:LRA=11[vo];"
     fc += f"[{2 * n}:a]volume=0.22[mu];[vo][mu]amix=inputs=2:duration=longest:normalize=0,atrim=0:{toplam:.2f}[a]"
     video = os.path.join(klasor, "video.mp4")
+    # KELİME KELİME ALTYAZI (dikey videolarla aynı: o an söylenen kelime sarı)
+    try:
+        sys.path.insert(0, VIDEO_DIR); import altyazi
+        grp = altyazi.gruplar([(os.path.join(klasor, sesler[s["no"]]), S[k] + 0.35, sureler[k], s.get("soz") or "") for k, s in enumerate(sahneler)])
+        if grp:
+            ass = altyazi.ass_yaz(grp, os.path.join(seg, "altyazi.ass"), W, H, y_oran=0.955, boy=int(H * 0.05))
+            fc += f";{son}{altyazi.ass_filtre(ass)}[vs]"; son = "[vs]"
+    except Exception as e:
+        print("altyazı atlandı:", e)
     run(["ffmpeg", "-y", *girdi, "-filter_complex", fc, "-map", son, "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast",
          "-crf", "22", "-maxrate", "6M", "-bufsize", "12M", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k",
          "-t", f"{toplam:.2f}", "-movflags", "+faststart", video])

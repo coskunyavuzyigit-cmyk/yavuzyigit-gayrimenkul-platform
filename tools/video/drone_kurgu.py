@@ -16,6 +16,7 @@ Her bölüm için sırasıyla:
 """
 import math, os, subprocess, tempfile
 import numpy as np
+import renk
 from PIL import Image, ImageFilter
 
 W, H, FPS = 1080, 1920, 30
@@ -57,7 +58,7 @@ def segment_kareleri(video, bas, hedef_sure, klasor, kadraj="acilim", odak_x=0.5
         a = -float(egim) * math.pi / 180
         k = 1 + abs(math.sin(a)) * 1.9                 # dönme sonrası boş köşe kalmasın
         on.append(f"rotate={a:.5f}:bilinear=1,scale=iw*{k:.4f}:ih*{k:.4f},crop=iw/{k:.4f}:ih/{k:.4f}")
-    on.append(RENK)
+    on.append(RENK); on += renk.ffmpeg_filtreleri(video)   # marka tonu + beyaz dengesi (bütün şablonlarda aynı)
     # 5) ağır çekim: kareler harmanlanır (titreme yok)
     if hiz < 0.97: on.append(f"setpts=PTS/{hiz:.4f},framerate=fps={FPS}")
     else: on.append(f"fps={FPS}")
@@ -165,6 +166,6 @@ def _kadrajla(kare, t, sure, kadraj, odak_x, hareket, arka):
 
 def kare_al(video, sn, yol, bant=None):
     """Kapak/galeri için iyileştirilmiş tek kare (yatay, tam çözünürlük)."""
-    vf = ([f"crop=iw:{int(bant[1]) - int(bant[0])}:0:{int(bant[0])}"] if bant else []) + [RENK]
+    vf = ([f"crop=iw:{int(bant[1]) - int(bant[0])}:0:{int(bant[0])}"] if bant else []) + [RENK] + renk.ffmpeg_filtreleri(video)
     _calistir(["ffmpeg", "-v", "error", "-y", "-ss", str(sn), "-i", video, "-frames:v", "1", "-vf", ",".join(vf), "-q:v", "2", yol])
     return yol

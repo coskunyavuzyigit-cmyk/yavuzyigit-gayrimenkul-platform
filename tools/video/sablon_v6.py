@@ -28,6 +28,7 @@ import sablon_v4 as v4
 import sablon_v5 as v5
 import foto as foto_mod
 import kapak as kapak_mod
+import renk
 from harita3d import canli_filtre
 
 W, H, FPS = v4.W, v4.H, v4.FPS
@@ -171,6 +172,12 @@ def ikili_hazirla(a_, b_):
     arka.info["kadraj"] = "ikili"
     return arka
 
+
+
+# MARKA RENK TONU (renk.py): her fotoğraf sahnesi yazı/kart eklenmeden önce aynı beyaz dengesi + LUT'tan geçer.
+_foto_hazirla_v6, _ikili_hazirla = foto_hazirla_v6, ikili_hazirla
+def foto_hazirla_v6(*a, **k): return renk.pil(_foto_hazirla_v6(*a, **k))
+def ikili_hazirla(*a, **k): return renk.pil(_ikili_hazirla(*a, **k))
 
 def gorunen_oran(im):
     """9:16 kırpma (geniş açı sonrası) fotoğrafın genişliğinin ne kadarını gösterir? (0-1)"""
