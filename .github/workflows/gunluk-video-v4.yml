@@ -58,7 +58,13 @@ jobs:
                   if e.code in (301, 302, 303, 307, 308): return True
                   if e.code == 404: return False
                   raise   # başka hata: emin değiliz, bu turda video yapma
+          atlanan = []
           for r in rows:
+              # 3'ten az fotoğraflı ilan ön kontrolde durur (on_kontrol.py); seçilirse her gün aynı ilanda takılır.
+              # Atla, sıradakine geç (Aralık 2026: Demiraçma 400 m² dört gün üst üste bu yüzden durdu).
+              fot = [u for u in (r.get("images") or []) if u] or ([r["image"]] if r.get("image") else [])
+              if len(fot) < 3:
+                  atlanan.append(f"{r.get('title')} ({len(fot)} fotoğraf)"); continue
               # Yönetmen akışıyla aynı iş kimliği (gunluk-video-yonetmen.yml → "İlan bilgisi")
               is_id = re.sub(r"[^a-z0-9-]+", "-", (r.get("slug") or r["id"]).lower())[:40].strip("-") + "-yz"
               if not var_mi(is_id):
@@ -67,6 +73,9 @@ jobs:
           else:
               print(f"{len(rows)} ilanın hepsinin videosu var; bu tur video yapılmadı.")
               out.write("ilan_id=\n")
+          if atlanan:
+              ozet = "## Fotoğrafı az olduğu için atlanan ilanlar (en az 3 gerekir)\n" + "\n".join("- " + a for a in atlanan)
+              print(ozet); open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(ozet + "\n")
           PY
 
   video:

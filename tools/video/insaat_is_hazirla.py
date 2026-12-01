@@ -5,7 +5,7 @@ Girdi (GET /api/public/insaat-isleri → isler[i]):
   {"id", "is_id": "insaat-...", "listing_id": "..."|null, "foto_url": "https://...jpg",
    "noktalar": [[x,y],[x,y],[x,y]]   # 0-1 oran: bahçe çitinin sol ucu, yol köşesi, sağ ucu
    "ayar": {"konum": "Kaynarca / Arifağa", "yazisiz": true, "acilis": "...", "kapanis": "...",
-            "sesler": ["cümle", ...]},  # en çok 4; arşivde (Manus) varsa o ses, yoksa nova, o da olmazsa Edge
+            "sesler": ["cümle", ...]},  # en çok 4; YALNIZ Manus arşivi; eksik varsa video üretilmez (liste yazılır)
    "bilgi": {"baslik": "...", "ilan_linki": "..."}}
 Adımlar: fotoğrafı indir (uzun kenar ≤1920) → insaat_yerlestir ile 6 aşama → kamera (odak + yakınlık otomatik)
 → sesler → insaat_sureci.py → klasor/video.mp4, video-kapak.jpg, kayit.json (gunluk-yukle için).
@@ -35,32 +35,28 @@ def indir(url):
 
 
 def sesleri_hazirla(sozler, klasor):
-    """Her cümle için dosya: önce Manus arşivi (ses_arsiv/), yoksa nova (sitenin seslendir kapısı, GitHub kimliğiyle),
-    o da olmazsa ücretsiz Edge sesi (ses_edge, tr-TR-EmelNeural). Üretilemeyen cümle atlanır, video yine üretilir."""
+    """Ses YALNIZ Manus arşivinden (ses_arsiv/; Coşkun Bey'in kuralı, Aralık 2026): otomatik nova/Edge sesi yok.
+    Arşivde olmayan cümle varsa liste eksik_sesler.json'a ve iş özetine yazılır, video üretilmez; cümleler
+    Manus'ta seslendirilip yatay/ses_bol.py ile arşive eklenince iş panelden yeniden onaylanır."""
     import ses_manus
     sozler = [s.strip() for s in sozler if s and s.strip()][:4]
     if not sozler:
         return []
-    out = []
+    out, eksik = [], []
     for (sahne, gecikme), soz in zip(YERLESIM[len(sozler)], sozler):
         arsiv = os.path.join(V, "ses_arsiv", ses_manus.anahtar(soz) + ".mp3")
         if os.path.exists(arsiv) and os.path.getsize(arsiv) > 1000:
-            out.append({"soz": soz, "dosya": arsiv, "sahne": sahne, "gecikme": gecikme}); continue
-        yol = None
-        for ad, uret in (("nova", lambda: __import__("ses_nova").sesle([{"no": len(out) + 1, "soz": soz}], klasor, "insaat")),
-                         ("edge", lambda: __import__("ses_edge").sesle([{"no": len(out) + 1, "soz": soz}], klasor))):
-            try:   # SystemExit da yakalanır: ses_nova kotası bitince programı sonlandırmaya çalışıyor
-                r = uret()
-                aday = os.path.join(klasor, next(iter(r.values())))
-                if os.path.exists(aday) and os.path.getsize(aday) > 1000:
-                    yol = aday; log(f"{ad} sesi:", soz); break
-            except BaseException as e:  # noqa: BLE001
-                if isinstance(e, KeyboardInterrupt): raise
-                log(f"UYARI: {ad} sesi üretilemedi ({str(e)[:120]}): {soz}")
-        if yol:
-            out.append({"soz": soz, "dosya": yol, "sahne": sahne, "gecikme": gecikme})
+            out.append({"soz": soz, "dosya": arsiv, "sahne": sahne, "gecikme": gecikme})
         else:
-            log(f"UYARI: cümle atlandı (ses yok): {soz}")
+            eksik.append(soz)
+    if eksik:
+        json.dump(eksik, open(os.path.join(klasor, "eksik_sesler.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+        metin = "\n".join(f"{i}. {s}" for i, s in enumerate(eksik, 1))
+        ozet = os.environ.get("GITHUB_STEP_SUMMARY")
+        if ozet:
+            open(ozet, "a", encoding="utf-8").write(f"## Eksik Manus sesleri ({len(eksik)})\n\n{metin}\n")
+        print("EKSİK MANUS SESLERİ:\n" + metin, flush=True)
+        raise SystemExit(f"EKSİK SES: {len(eksik)} cümle arşivde yok; Manus'ta seslendirilip arşive eklenmeli")
     return out
 
 
