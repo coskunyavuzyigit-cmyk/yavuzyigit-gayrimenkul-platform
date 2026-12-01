@@ -1,4 +1,4 @@
-"""YALNIZ drone videosundan uçtan uca Reels: video indir -> hareket/kalite analizi -> Drone Yönetmen (n8n) -> Manus sesleri
+"""YALNIZ drone videosundan uçtan uca Reels: video indir -> hareket/kalite analizi -> kalıp plan (drone_kalip, yapay zekâsız) -> Manus sesleri (yalnız arşiv)
 -> is.json -> sablon_v6 (drone kurgusu) -> otomatik kontrol.
 
 Kullanım: python drone_is_hazirla.py <girdi.json> <klasor>
@@ -86,12 +86,20 @@ def main():
         yol = os.path.abspath(f"kare/{i}.jpg")
         if not os.path.exists(yol): drone_kurgu.kare_al("kaynak.mp4", (bo["bas"] + bo["bit"]) / 2, yol, bant)
         galeri.append(yol)
-    # 4) Drone Yönetmen (n8n): kurgu + söz + paylaşım yazısı (sadece_plan: Manus ses görevi açılmaz)
+    # 4) Plan: kalıp (varsayılan, yapay zekâsız) ya da PLAN_MODU=yonetmen ile Drone Yönetmen
     #    drone_planlar/<is_id>.json varsa o plan kullanılır (seslendirilmiş eski planla yeniden kurgu: ses kredisi harcanmaz)
     sabit = os.path.join(V, "drone_planlar", is_id + ".json")
     if not os.path.exists("yanit.json") and os.path.exists(sabit):
         log("kayıtlı plan kullanılıyor:", sabit); json.dump(json.load(open(sabit)), open("yanit.json", "w"), ensure_ascii=False)
-    if not os.path.exists("yanit.json"):
+    if not os.path.exists("yanit.json") and os.environ.get("PLAN_MODU", "kalip") != "yonetmen":
+        # Kalıp plan (Aralık 2026, Coşkun Bey: "Yönetmen işe yaramıyor"): yapay zekâsız, yalnız arşivdeki Manus cümleleri
+        import drone_kalip
+        log("kalıp plan (Yönetmen yok)")
+        y = drone_kalip.yap(b, an, bool(g.get("parsel")), is_id)
+        for h in soz_hatalari(y["plan"], b): log("söz uyarısı:", h)
+        for c in drone_kalip.eksikleri_yaz(y["plan"]): log("Manus arşivinde yok, söylenmedi:", c)
+        json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
+    if not os.path.exists("yanit.json"):   # PLAN_MODU=yonetmen (eski yol, OpenAI gerekir)
         istek = {"is_id": is_id, "sadece_plan": True, "bilgi": b, "parsel_var": bool(g.get("parsel")),
                  "video": {"sure": an["sure"], "hareket_ozeti": an.get("hareket_ozeti"), "hazir_kurgu": an.get("hazir_kurgu"),
                            "bolumler": an.get("bolumler") or []},
