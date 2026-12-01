@@ -3,7 +3,7 @@ name: gunluk-video-drone
 # Paneldeki "Drone videosundan Reels" bölümünde ONAYLANAN işler: yalnız drone videosundan baştan sona Reels.
 # Başlatan: gunluk-video-v4 zamanlayıcısı (onaylı iş görünce) ya da elle. İşler panelden alınır
 # (GET /api/public/drone-isleri → "hazirlaniyor" işaretlenir), tools/video/drone_is_hazirla.py kurgular
-# (hareket analizi → Drone Yönetmen (n8n) → Manus ses → sablon_v6 → otomatik kontrol), video sitelerdeki
+# (hareket analizi → kalıp plan (yapay zekâsız) → Manus ses (yalnız arşiv) → sablon_v6 → otomatik kontrol), video sitelerdeki
 # Reels akışına "onay bekliyor" olarak yüklenir (kaynak_is = is_id). Sosyal medyaya hiçbir şey gitmez.
 on:
   workflow_dispatch:
