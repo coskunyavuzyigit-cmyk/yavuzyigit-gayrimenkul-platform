@@ -502,7 +502,7 @@ def uret(row, bolge, klasor, sessiz=False):
         sys.path.insert(0, VIDEO_DIR); import altyazi
         grp = altyazi.gruplar([(os.path.join(klasor, sesler[s["no"]]), S[k] + 0.35, sureler[k], s.get("soz") or "") for k, s in enumerate(sahneler)])
         if grp:
-            ass = altyazi.ass_yaz(grp, os.path.join(seg, "altyazi.ass"), W, H, y_oran=0.86)
+            ass = altyazi.ass_yaz(grp, os.path.join(seg, "altyazi.ass"), W, H, y_oran=0.955, boy=int(H * 0.05))
             fc += f";{son}{altyazi.ass_filtre(ass)}[vs]"; son = "[vs]"
     except Exception as e:
         print("altyazı atlandı:", e)
