@@ -13,8 +13,9 @@ ON = "Manus sesi olmadığı için söylenmedi: "
 
 def topla(klasor):
     out = []
-    try: out += [str(x) for x in json.load(open(os.path.join(klasor, "eksik_sesler.json"), encoding="utf-8"))]
-    except Exception: pass
+    for ad in ("eksik_sesler.json", "bozuk_sesler.json"):   # bozuk: kayıt var ama Whisper duyamadı, yeniden okutulmalı
+        try: out += [str(x) for x in json.load(open(os.path.join(klasor, ad), encoding="utf-8"))]
+        except Exception: pass
     for ad in ["yanit.json", "is.json"] + sorted(os.path.basename(x) for x in glob.glob(os.path.join(klasor, "yanit_hatali_*.json"))):
         try:
             j = json.load(open(os.path.join(klasor, ad), encoding="utf-8"))

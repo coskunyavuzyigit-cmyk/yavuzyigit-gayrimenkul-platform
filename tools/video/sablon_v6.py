@@ -421,7 +421,14 @@ def main():
         if islemler is not None and not ({"buyut", "netlestir"} & set(islem)) and min(Image.open(ham).size) < 1700:
             islem = ["buyut"] + islem      # dikey kırpmada bulanık kalmasın: Real-ESRGAN ile büyüt
         yol = ham
-        if islem:
+        # DİSK ÖNBELLEĞİ: aynı fotoğraf + aynı işlemler daha önce iyileştirildiyse (ör. bozuk ses yüzünden yeniden çizim)
+        # Real-ESRGAN tekrar çalışmaz (en uzun adım). İş klasöründe durur (FOTO_ONBELLEK ile değiştirilebilir).
+        import hashlib, shutil as _sh
+        _ok_dir = os.environ.get("FOTO_ONBELLEK") or os.path.join(os.getcwd(), "_iyi_onbellek")
+        _ok_yol = os.path.join(_ok_dir, hashlib.sha1(json.dumps([url, islem, ic]).encode()).hexdigest()[:20] + ".jpg")
+        if islem and os.path.exists(_ok_yol) and os.path.getsize(_ok_yol) > 1000:
+            yol = _ok_yol; print("fotoğraf iyileştirme (önbellek):", os.path.basename(url), islem)
+        elif islem:
             # iyileştirme kararını ölçerek ver: önerilen tam işlem / hafif işlem / sadece büyütme -> en iyi puanlı kalır
             ham_im = Image.open(ham)
             geometri = [x for x in islem if x in ("dikey_duzelt", "ufuk_duzelt")]          # iç mekân: eğik duvar düzeltme her seçenekte
@@ -444,6 +451,8 @@ def main():
             print("fotoğraf iyileştirme:", os.path.basename(url), islem, "->", kazanan, puanlar)
             yol = os.path.join(tmp, f"e{len(onb)}.jpg")
             secenek[kazanan].save(yol, quality=93)
+            try: os.makedirs(_ok_dir, exist_ok=True); _sh.copyfile(yol, _ok_yol)
+            except Exception as e: print("önbelleğe yazılamadı:", e)
         if kadraj == "kirp" and islemler is not None and not detay:
             try:
                 kadraj = akilli_kadraj(ImageOps.exif_transpose(Image.open(yol)), sahne_sure, ilk_foto, onceki, os.path.basename(url))
