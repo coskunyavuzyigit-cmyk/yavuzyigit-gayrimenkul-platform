@@ -205,6 +205,29 @@ def video_bankasi(r):
     return list(dict.fromkeys(liste + ilgili))
 
 
+def arsiv_karsiligi(soz, r):
+    """Kalıp cümlenin kaydı yoksa, Manus arşivinde AYNI bilgiyi söyleyen eski biçimli kayıt(lar):
+      "<Yer>'de N metrekare arsa."  -> "<Yer> bölgesinde, … arsamız sizleri bekliyor." + "Toplam N metrekare büyüklüğündedir."
+      "Fiyatı N lira."              -> "Satış fiyatı N liradır."
+    Hiçbiri kayıtlı değilse []. Uydurma yok: yalnız arşivde birebir duran cümleler döner."""
+    try:
+        arsiv = list(json.load(open(os.path.join(V, "ses_arsiv", "cumleler.json"), encoding="utf-8")).values())
+    except Exception:
+        return []
+    out = []
+    m2 = int(_sayi(r.get("area_m2"))); fiyat = int(_sayi(r.get("price")))
+    if m2 and f"{sozle(m2)} metrekare" in soz and not soz.startswith("Toplam"):
+        yer = _yer(r)
+        konum = next((x for x in arsiv if yer and x.startswith(f"{yer} bölgesinde") and arsivde(x)), None)
+        toplam = f"Toplam {sozle(m2)} metrekare büyüklüğündedir."
+        if arsivde(toplam):
+            out = ([konum] if konum else []) + [toplam]
+    elif fiyat and soz.startswith("Fiyatı"):
+        x = f"Satış fiyatı {sozle(fiyat)} liradır."
+        if arsivde(x): out = [x]
+    return out
+
+
 def arsivde(soz):
     import ses_manus
     return os.path.exists(os.path.join(V, "ses_arsiv", ses_manus.anahtar(soz) + ".mp3"))
