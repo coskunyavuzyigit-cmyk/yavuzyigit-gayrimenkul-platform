@@ -34,7 +34,7 @@ jobs:
         if: steps.is.outputs.var == '1'
         run: |
           sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
-          pip install -q pillow numpy opencv-python-headless faster-whisper
+          pip install -q pillow numpy opencv-python-headless faster-whisper segno
       - if: steps.is.outputs.var == '1'
         name: Ses önbelleği (aynı cümle bir daha üretilmez)
         uses: actions/cache@v4
@@ -59,20 +59,22 @@ jobs:
             IS_ID=$(python3 -c "import json;print(json.load(open('$G'))['is_id'])")
             K="$RUNNER_TEMP/$IS_ID"
             echo "::group::$IS_ID"
-            if ! python tools/video/insaat_is_hazirla.py "$G" "$K" 2>&1 | tail -40; then echo "$IS_ID hazırlanamadı"; HATA=1; echo "::endgroup::"; continue; fi
+            RC=0; python tools/video/insaat_is_hazirla.py "$G" "$K" > "$RUNNER_TEMP/insaat.log" 2>&1 || RC=$?; tail -40 "$RUNNER_TEMP/insaat.log"
+            python tools/video/eksik_bildir.py "$K" "$IS_ID" || true      # Manus arşivinde olmayan cümleler panele
+            if [ $RC != 0 ]; then echo "$IS_ID hazırlanamadı"; HATA=1; echo "::endgroup::"; continue; fi
             [ -s "$K/video.mp4" ] || { echo "$IS_ID: video yok"; HATA=1; echo "::endgroup::"; continue; }
             cd "$K"
             cp video-kapak.jpg kapak.jpg
             # kimlik belgesi kısa ömürlü: her iş için yüklemeden hemen önce alınır
             JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
-            for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json"; do
-              set -- $P; ok=0
+            for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json" "arsiv-video45 video-45.mp4"; do
+              set -- $P; ok=0; [ -s "$2" ] || continue   # 4:5 sürüm yoksa atla
               for d in 1 2 3 4 5; do
                 if curl -sS --fail -o /tmp/yanit.txt -X POST -H "Authorization: Bearer $JETON" --data-binary "@$2" \
                      "https://yavuzyigitgayrimenkul.com/api/public/gunluk-yukle?dosya=$1&is=$IS_ID"; then ok=1; break; fi
                 sleep $((d * 20))
               done
-              [ $ok = 1 ] && echo " $IS_ID $1 yüklendi" || { echo " $IS_ID $1 yüklenemedi"; HATA=1; }
+              [ $ok = 1 ] && echo " $IS_ID $1 yüklendi" || { echo " $IS_ID $1 yüklenemedi"; [ "$1" = arsiv-video45 ] || HATA=1; }
             done
             cd "$GITHUB_WORKSPACE"
             echo "::endgroup::"

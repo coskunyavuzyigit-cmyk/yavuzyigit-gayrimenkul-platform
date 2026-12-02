@@ -67,7 +67,7 @@ jobs:
           fi
           sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-tur >/dev/null 2>&1 || echo "tesseract kurulamadı (yazı tespiti atlanır)"
           pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          pip install -q "transformers<5" faster-whisper opencv-python-headless pillow numpy open_clip_torch pytesseract
+          pip install -q "transformers<5" faster-whisper segno opencv-python-headless pillow numpy open_clip_torch pytesseract
           cd tools/video/harita && npm install --no-audit --no-fund -q
           npx playwright install chromium >/dev/null || npx playwright install chromium
           npx playwright install-deps chromium >/dev/null 2>&1 || echo "install-deps atlandı"
@@ -121,6 +121,8 @@ jobs:
           export TMPDIR="$RUNNER_TEMP"
           set -o pipefail
           python tools/video/ilan_hazirla.py "${{ steps.ilan.outputs.klasor }}" video 2>&1 | tail -150 || true
+          # Manus arşivinde olmayan cümleler panele (Video stüdyosu → Eksik Manus sesleri)
+          python tools/video/eksik_bildir.py "${{ steps.ilan.outputs.klasor }}" "${{ steps.ilan.outputs.is_id }}" || true
           if [ -s "${{ steps.ilan.outputs.klasor }}/eksik_sesler.json" ] && [ ! -s "${{ steps.ilan.outputs.klasor }}/video.mp4" ]; then
             echo "::error::Eksik Manus sesleri var; liste iş özetinde. Sesler eklenince aynı iş kimliğiyle yeniden çalıştırın."; exit 1
           fi
@@ -158,6 +160,7 @@ jobs:
           try: k = json.load(open("video-kontrol.json"))
           except Exception: pass
           uy = list(j.get("uyarilar") or [])
+          kanca = next((s.get("soz") for s in j.get("sahneler") or [] if s.get("soz") and s.get("tip") != "kapanis"), "")
           import os
           if os.path.exists("renk_red"):
               uy.insert(0, "Renk/ışık ölçümü: fotoğraflarda renk kayması olabilir; yayınlamadan önce izleyin.")
@@ -165,18 +168,18 @@ jobs:
               uy.insert(0, "Otomatik son kontrol sorun buldu; yayınlamadan önce videoyu izleyin.")
           json.dump({"ilan_id": j.get("ilan_id", ""), "baslik": j.get("youtube_baslik") or (j.get("ilan") or {}).get("title", ""),
                      "aciklama": j.get("aciklama", ""), "hashtagler": j.get("hashtagler") or [], "kapak": True,
-                     "sure_sn": r.get("sure_sn"), "sablon": ("v6-reklam-" + j["reklam"]) if j.get("reklam") else "v6-yonetmen", "uyarilar": uy}, open("kayit.json", "w"), ensure_ascii=False)
+                     "sure_sn": r.get("sure_sn"), "sablon": ("v6-reklam-" + j["reklam"]) if j.get("reklam") else "v6-yonetmen", "uyarilar": uy, "kanca": kanca}, open("kayit.json", "w"), ensure_ascii=False)
           PY
           JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
-          for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json"; do
-            set -- $P
+          for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json" "arsiv-video45 video-45.mp4"; do
+            set -- $P; [ -s "$2" ] || continue   # 4:5 sürüm yoksa atla
             ok=0
             for d in 1 2 3 4 5; do
               if curl -sS --fail -o /tmp/yanit.txt -X POST -H "Authorization: Bearer $JETON" --data-binary "@$2" \
                    "https://yavuzyigitgayrimenkul.com/api/public/gunluk-yukle?dosya=$1&is=${{ steps.ilan.outputs.is_id }}"; then ok=1; break; fi
               echo " deneme $d başarısız"; sleep $((d * 20))
             done
-            [ $ok = 1 ] || { echo "$1 yüklenemedi"; exit 1; }
+            [ $ok = 1 ] || { [ "$1" = arsiv-video45 ] && { echo "4:5 sürüm yüklenemedi (atlandı)"; continue; }; echo "$1 yüklenemedi"; exit 1; }
             echo " ${{ steps.ilan.outputs.is_id }} $1 yüklendi"
           done
       - name: Hata olursa ara dosyalar

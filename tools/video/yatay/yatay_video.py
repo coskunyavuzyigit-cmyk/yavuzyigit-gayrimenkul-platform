@@ -475,7 +475,13 @@ def uret(row, bolge, klasor, sessiz=False):
             out = os.path.join(seg, f"s{k:02d}.mp4")
             if s["tip"] in ("giris", "kapanis"):
                 kp = os.path.join(seg, f"k{k}.png")
-                baslik_kare(hazir[0 if s["tip"] == "giris" else min(1, len(hazir) - 1)], bilgi, s["tip"]).save(kp)
+                bk = baslik_kare(hazir[0 if s["tip"] == "giris" else min(1, len(hazir) - 1)], bilgi, s["tip"])
+                if s["tip"] == "kapanis":                    # kapanışta ilanın QR kodu (sağ alt)
+                    sys.path.insert(0, VIDEO_DIR); import son_isler
+                    qk = son_isler.qr_karti(son_isler.ilan_linki(row.get("id")), 260)
+                    if qk is not None:
+                        bk = bk.convert("RGBA"); bk.alpha_composite(qk, (bk.width - qk.width - 70, bk.height - qk.height - 70)); bk = bk.convert("RGB")
+                bk.save(kp)
                 isler.append(ex.submit(kare_seg, kp, durs[k], out))
             else:
                 foto = hazir[fi % len(hazir)]; fi += 1
@@ -493,8 +499,9 @@ def uret(row, bolge, klasor, sessiz=False):
     for k, s in enumerate(sahneler):
         girdi += ["-i", os.path.join(klasor, sesler[s["no"]])]
     muzik(toplam, os.path.join(seg, "muzik.wav")); girdi += ["-i", os.path.join(seg, "muzik.wav")]
-    sesler_fc = "".join(f"[{n + k}:a]aresample=44100,adelay={int((S[k] + 0.35) * 1000)}|{int((S[k] + 0.35) * 1000)}[a{k}];" for k in range(n))
-    fc += sesler_fc + "".join(f"[a{k}]" for k in range(n)) + f"amix=inputs={n}:duration=longest:normalize=0,loudnorm=I=-15:TP=-1.5:LRA=11[vo];"
+    sys.path.insert(0, VIDEO_DIR); import ses_isle
+    sesler_fc = "".join(f"[{n + k}:a]aresample=44100{ses_isle.temiz()},adelay={int((S[k] + 0.35) * 1000)}|{int((S[k] + 0.35) * 1000)}[a{k}];" for k in range(n))
+    fc += sesler_fc + "".join(f"[a{k}]" for k in range(n)) + f"amix=inputs={n}:duration=longest:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[vo];"
     fc += f"[{2 * n}:a]volume=0.22[mu];[vo][mu]amix=inputs=2:duration=longest:normalize=0,atrim=0:{toplam:.2f}[a]"
     video = os.path.join(klasor, "video.mp4")
     # KELİME KELİME ALTYAZI (dikey videolarla aynı: o an söylenen kelime sarı)
@@ -503,6 +510,8 @@ def uret(row, bolge, klasor, sessiz=False):
         grp = altyazi.gruplar([(os.path.join(klasor, sesler[s["no"]]), S[k] + 0.35, sureler[k], s.get("soz") or "") for k, s in enumerate(sahneler)])
         if grp:
             ass = altyazi.ass_yaz(grp, os.path.join(seg, "altyazi.ass"), W, H, y_oran=0.955, boy=int(H * 0.05))
+            import son_isler                              # YouTube'a ayrı yüklenecek altyazı dosyası (arama görünürlüğü)
+            son_isler.srt_yaz(grp, os.path.join(klasor, "altyazi.srt"))
             fc += f";{son}{altyazi.ass_filtre(ass)}[vs]"; son = "[vs]"
     except Exception as e:
         print("altyazı atlandı:", e)
@@ -612,6 +621,9 @@ def main():
         json.dump(m, open(mp, "w"), ensure_ascii=False)
         yukle("arsiv-video", video, f"yatay-{sid}")
         yukle("arsiv-kapak", os.path.join(a.klasor, "kapak.jpg"), f"yatay-{sid}")
+        if os.path.exists(os.path.join(a.klasor, "altyazi.srt")):          # YouTube'a ayrı yüklenecek altyazı
+            try: yukle("arsiv-altyazi", os.path.join(a.klasor, "altyazi.srt"), f"yatay-{sid}")
+            except BaseException as e: log("altyazı yüklenemedi:", e)
         yukle(f"gorsel-yatay-{sid}.jpg", mp)
         yukle("gorsel-yatay-son.jpg", mp)
         print(json.dumps({"ilan": row.get("id"), "video": meta["video_url"]}, ensure_ascii=False))

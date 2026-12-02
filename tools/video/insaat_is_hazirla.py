@@ -92,6 +92,9 @@ def main(girdi_yolu, klasor):
     subprocess.run([sys.executable, os.path.join(V, "insaat_sureci.py"), "--is", klasor], check=True)
     shutil.copyfile(os.path.join(klasor, "insaat-sureci.mp4"), os.path.join(klasor, "video.mp4"))
     shutil.copyfile(os.path.join(klasor, "insaat-sureci-kapak.jpg"), os.path.join(klasor, "video-kapak.jpg"))
+    import son_isler                                     # Reels döngüsü + Instagram akışı için 4:5 sürüm
+    son_isler.dongu(os.path.join(klasor, "video.mp4"))
+    son_isler.dikey_45(os.path.join(klasor, "video.mp4"), os.path.join(klasor, "video-45.mp4"))
 
     sure = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                  os.path.join(klasor, "video.mp4")], capture_output=True, text=True).stdout.strip() or 0)
@@ -107,7 +110,8 @@ def main(girdi_yolu, klasor):
     if yer:
         etiket += ["#" + p.strip().replace(" ", "").lower() for p in yer.split("/") if p.strip()]
     json.dump({"ilan_id": j.get("listing_id") or "", "baslik": baslik or "İnşaat süreci", "aciklama": aciklama,
-               "hashtagler": etiket[:8], "kapak": True, "sure_sn": round(sure, 1), "sablon": "insaat", "uyarilar": []},
+               "hashtagler": etiket[:8], "kapak": True, "sure_sn": round(sure, 1), "sablon": "insaat", "uyarilar": [],
+               "kanca": next((x for x in ayar.get("sesler") or [] if x and x.strip()), "")},
               open(os.path.join(klasor, "kayit.json"), "w", encoding="utf-8"), ensure_ascii=False)
     log("hazır:", os.path.join(klasor, "video.mp4"), f"{sure:.1f} sn")
 

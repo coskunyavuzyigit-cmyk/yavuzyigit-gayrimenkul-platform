@@ -1,0 +1,60 @@
+name: gunluk-video-ses-arsiv
+# (Ad "gunluk-video" ile başlamalı: panelin kapıları yalnız bu adlı iş akışlarının kimlik belgesini kabul ediyor.)
+# Paneldeki "Video stüdyosu → Eksik Manus sesleri" bölümünden yüklenen tek Manus MP3'ünü cümlelere böler
+# (tools/video/yatay/ses_bol.py), parçaları ses arşivine (tools/video/ses_arsiv/) ekleyip main'e işler ve
+# sonucu panele bildirir. Parça sayısı cümle sayısını tutmazsa hiçbir şey yazmaz, panelde "Hata" görünür.
+# Başlatan: panel (GITHUB_DISPATCH_TOKEN varsa yüklemede hemen), yoksa gunluk-video-drone-bekci ya da elle.
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  id-token: write
+concurrency:
+  group: gunluk-video-ses-arsiv
+  cancel-in-progress: false
+jobs:
+  bol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Araçlar
+        run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg
+      - name: Yüklenen Manus MP3'lerini böl ve arşive ekle
+        run: |
+          jeton() { curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])"; }
+          bildir() {  # $1 id, $2 durum, $3 hata
+            python3 -c "import json,sys;print(json.dumps({'id':sys.argv[1],'durum':sys.argv[2],'hata':sys.argv[3]}))" "$1" "$2" "${3:-}" > /tmp/sonuc.json
+            curl -sS --fail -X POST -H "Authorization: Bearer $(jeton)" --data-binary @/tmp/sonuc.json \
+              "https://yavuzyigitgayrimenkul.com/api/public/gunluk-yukle?dosya=ses-arsiv-sonuc" || echo "sonuç bildirilemedi"
+          }
+          curl -sS --fail -H "Authorization: Bearer $(jeton)" "https://yavuzyigitgayrimenkul.com/api/public/manus-yuklemeleri" -o /tmp/liste.json
+          python3 -c "import json;[print(y['id']) for y in json.load(open('/tmp/liste.json'))['yuklemeler']]" > /tmp/idler.txt
+          echo "Bekleyen yükleme: $(wc -l < /tmp/idler.txt)"
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          while read -r ID; do
+            [ -n "$ID" ] || continue
+            echo "::group::$ID"
+            bildir "$ID" isleniyor
+            python3 -c "import json,sys;y=[x for x in json.load(open('/tmp/liste.json'))['yuklemeler'] if x['id']==sys.argv[1]][0];json.dump(y['cumleler'],open('/tmp/cumleler.json','w'),ensure_ascii=False)" "$ID"
+            if ! curl -sS --fail -H "Authorization: Bearer $(jeton)" "https://yavuzyigitgayrimenkul.com/api/public/manus-yuklemeleri?indir=$ID" -o /tmp/manus.mp3; then
+              bildir "$ID" hata "MP3 indirilemedi"; echo "::endgroup::"; continue
+            fi
+            if python3 tools/video/yatay/ses_bol.py /tmp/cumleler.json /tmp/manus.mp3 > /tmp/bol.log 2>&1; then
+              cat /tmp/bol.log
+              git add tools/video/ses_arsiv
+              if git diff --cached --quiet; then
+                bildir "$ID" islendi
+              else
+                git commit -q -m "Ses arşivi: panelden yüklenen Manus kaydı ($(python3 -c "import json;print(len(json.load(open('/tmp/cumleler.json'))))") cümle)"
+                ok=0; for d in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && { ok=1; break; }; sleep $((d * 10)); done
+                [ $ok = 1 ] && bildir "$ID" islendi || bildir "$ID" hata "Arşive işlenemedi (git push)"
+              fi
+            else
+              cat /tmp/bol.log
+              bildir "$ID" hata "$(tail -3 /tmp/bol.log | tr '\n' ' ' | cut -c1-400)"
+            fi
+            echo "::endgroup::"
+          done < /tmp/idler.txt

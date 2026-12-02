@@ -10,6 +10,7 @@ on:
   workflow_dispatch:
 permissions:
   actions: write
+  id-token: write
 concurrency:
   group: gunluk-video-drone-bekci
   cancel-in-progress: false
@@ -46,3 +47,18 @@ jobs:
             fi
           done
           gh workflow run gunluk-video-insaat.yml --repo "$GITHUB_REPOSITORY" && echo "inşaat işi başlatıldı ($N)"
+      - name: Panelden yüklenmiş Manus MP3'ü var mı?
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          J=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
+          N=$(curl -sS --max-time 30 -H "Authorization: Bearer $J" "https://yavuzyigitgayrimenkul.com/api/public/manus-yuklemeleri" | python3 -c "import sys,json
+          try: print(len(json.load(sys.stdin).get('yuklemeler') or []))
+          except Exception: print(0)")
+          if [ "$N" = "0" ]; then echo "Bekleyen Manus yüklemesi yok"; exit 0; fi
+          for S in in_progress queued; do
+            if [ -n "$(gh run list --repo "$GITHUB_REPOSITORY" --workflow gunluk-video-ses-arsiv.yml --status $S --json databaseId -q '.[0].databaseId')" ]; then
+              echo "Ses arşivi hattı zaten çalışıyor"; exit 0
+            fi
+          done
+          gh workflow run gunluk-video-ses-arsiv.yml --repo "$GITHUB_REPOSITORY" && echo "ses arşivi hattı başlatıldı ($N)"
