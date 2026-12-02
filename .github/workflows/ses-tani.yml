@@ -1,0 +1,52 @@
+name: ses-tani
+# Geçici: tools/video/_gelen/*.mp3 dosyalarını Whisper ile yazıya döker ve bilinen cümlelerle (ses listesi,
+# cümle bankası: ilan cümleleri + kancalar + genel cümleler) eşleştirir. Arşive ekleme yapmaz; rapor yazar.
+on:
+  push:
+    branches: [ccr-04c8dd6d-35j5k3]
+    paths: ["tools/video/_gelen/**", ".github/workflows/ses-tani.yml"]
+permissions:
+  contents: read
+jobs:
+  tani:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: sudo apt-get -qq update && sudo apt-get -qq install -y ffmpeg && pip install -q faster-whisper
+      - name: Yazıya dök ve eşleştir
+        run: |
+          curl -sS --fail --max-time 90 "https://yavuzyigitgayrimenkul.com/api/public/ilan-listesi" -o /tmp/ilanlar.json || echo "[]" > /tmp/ilanlar.json
+          python3 - <<'PY'
+          import difflib, glob, json, os, re, sys
+          sys.path.insert(0, "tools/video")
+          import cumle_bankasi as cb, ses_manus
+          from faster_whisper import WhisperModel
+          aday = list(json.load(open("tools/video/ses_listesi/2026-12-01.json"))) + list(cb.GENEL)
+          try:
+              rows = json.load(open("/tmp/ilanlar.json")); rows = rows.get("listings", rows) if isinstance(rows, dict) else rows
+              for r in rows:
+                  try: aday += cb.kanca_cumleleri(r) + cb.ilan_cumleleri(r)
+                  except Exception: pass
+          except Exception as e: print("ilanlar okunamadı", e)
+          aday = list(dict.fromkeys(aday))
+          sade = lambda s: re.sub(r"[^a-zçğıöşü0-9 ]", "", s.lower().replace("İ", "i").replace("I", "ı")).split()
+          m = WhisperModel("medium", device="cpu", compute_type="int8")
+          rapor = []
+          for f in sorted(glob.glob("tools/video/_gelen/*.mp3"), key=lambda x: int(re.findall(r"\d+", x)[-1])):
+              seg, _ = m.transcribe(f, language="tr", beam_size=5)
+              duy = " ".join(s.text.strip() for s in seg).strip()
+              puan = sorted(((difflib.SequenceMatcher(None, " ".join(sade(duy)), " ".join(sade(a))).ratio(), a) for a in aday), reverse=True)[:2]
+              arsivde = os.path.exists(f"tools/video/ses_arsiv/{ses_manus.anahtar(puan[0][1])}.mp3")
+              rapor.append({"dosya": os.path.basename(f), "duyulan": duy, "en_iyi": puan[0][1], "benzerlik": round(puan[0][0], 3),
+                            "ikinci": puan[1][1], "ikinci_benzerlik": round(puan[1][0], 3), "arsivde_var": arsivde})
+              print(json.dumps(rapor[-1], ensure_ascii=False), flush=True)
+          json.dump(rapor, open("rapor.json", "w"), ensure_ascii=False, indent=1)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ses-tani-rapor
+          path: rapor.json
