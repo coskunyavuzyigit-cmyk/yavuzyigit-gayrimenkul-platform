@@ -56,7 +56,7 @@ jobs:
           echo "/tmp/ff/bin" >> "$GITHUB_PATH"; export PATH="/tmp/ff/bin:$PATH"
           ffmpeg -version | head -1
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -q "transformers<5" faster-whisper opencv-python-headless pillow numpy
+          pip install -q "transformers<5" faster-whisper segno opencv-python-headless pillow numpy
           cd tools/video/harita && npm install --no-audit --no-fund -q
           npx playwright install chromium >/dev/null || npx playwright install chromium
           npx playwright install-deps chromium >/dev/null 2>&1 || echo "install-deps atlandı"
@@ -90,7 +90,9 @@ jobs:
             IS_ID=$(python3 -c "import json;print(json.load(open('$G'))['is_id'])")
             K="$RUNNER_TEMP/$IS_ID"
             echo "::group::$IS_ID"
-            if ! python tools/video/drone_is_hazirla.py "$G" "$K" 2>&1 | tail -60; then echo "$IS_ID hazırlanamadı"; HATA=1; echo "::endgroup::"; continue; fi
+            RC=0; python tools/video/drone_is_hazirla.py "$G" "$K" > "$RUNNER_TEMP/drone.log" 2>&1 || RC=$?; tail -60 "$RUNNER_TEMP/drone.log"
+            python tools/video/eksik_bildir.py "$K" "$IS_ID" || true      # Manus arşivinde olmayan cümleler panele
+            if [ $RC != 0 ]; then echo "$IS_ID hazırlanamadı"; HATA=1; echo "::endgroup::"; continue; fi
             [ -s "$K/video.mp4" ] || { echo "$IS_ID: video yok"; HATA=1; echo "::endgroup::"; continue; }
             cd "$K"
             bash "$GITHUB_WORKSPACE/tools/video/sikistir.sh" video.mp4   # görüntü aynı, dosya yarı boyut; sorun olursa orijinal kalır
@@ -108,18 +110,19 @@ jobs:
           except Exception: pass
           json.dump({"ilan_id": j.get("ilan_id", ""), "baslik": j.get("youtube_baslik") or (j.get("ilan") or {}).get("title", ""),
                      "aciklama": j.get("aciklama", ""), "hashtagler": j.get("hashtagler") or [], "kapak": True,
-                     "sure_sn": r.get("sure_sn"), "sablon": "drone", "uyarilar": j.get("uyarilar") or []}, open("kayit.json", "w"), ensure_ascii=False)
+                     "sure_sn": r.get("sure_sn"), "sablon": "drone", "uyarilar": j.get("uyarilar") or [],
+                     "kanca": next((s.get("soz") for s in j.get("sahneler") or [] if s.get("soz") and s.get("tip") != "kapanis"), "")}, open("kayit.json", "w"), ensure_ascii=False)
           PY
             # kimlik belgesi kısa ömürlü: her iş için yüklemeden hemen önce alınır (çizim uzun sürebilir)
             JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
-            for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json"; do
-              set -- $P; ok=0
+            for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json" "arsiv-video45 video-45.mp4"; do
+              set -- $P; ok=0; [ -s "$2" ] || continue   # 4:5 sürüm yoksa atla
               for d in 1 2 3 4 5; do
                 if curl -sS --fail -o /tmp/yanit.txt -X POST -H "Authorization: Bearer $JETON" --data-binary "@$2" \
                      "https://yavuzyigitgayrimenkul.com/api/public/gunluk-yukle?dosya=$1&is=$IS_ID"; then ok=1; break; fi
                 sleep $((d * 20))
               done
-              [ $ok = 1 ] && echo " $IS_ID $1 yüklendi" || { echo " $IS_ID $1 yüklenemedi"; HATA=1; }
+              [ $ok = 1 ] && echo " $IS_ID $1 yüklendi" || { echo " $IS_ID $1 yüklenemedi"; [ "$1" = arsiv-video45 ] || HATA=1; }
             done
             cd "$GITHUB_WORKSPACE"
             echo "::endgroup::"

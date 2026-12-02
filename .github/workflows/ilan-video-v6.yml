@@ -78,7 +78,7 @@ jobs:
           fi
           ffmpeg -version | head -1
           pip install -q torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -q "transformers<5" faster-whisper opencv-python-headless pillow numpy
+          pip install -q "transformers<5" faster-whisper segno opencv-python-headless pillow numpy
           cd tools/video/harita && npm install --no-audit --no-fund -q
           npx playwright install chromium >/dev/null || npx playwright install chromium
           # sistem kütüphaneleri runner'da hazır; eksikse apt ile dene (başarısız olsa da devam)
@@ -159,8 +159,8 @@ jobs:
                      "sure_sn": r.get("sure_sn"), "sablon": "v6", "uyarilar": uy}, open("kayit.json", "w"), ensure_ascii=False)
           PY
           JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
-          for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json"; do
-            set -- $P
+          for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json" "arsiv-video45 video-45.mp4"; do
+            set -- $P; [ -s "$2" ] || continue   # 4:5 sürüm yoksa atla
             ls -la "$2"
             ok=0
             for d in 1 2 3 4 5; do   # Supabase ara sıra 502 veriyor: 5 deneme, artan bekleme
@@ -168,7 +168,7 @@ jobs:
                    "https://yavuzyigitgayrimenkul.com/api/public/gunluk-yukle?dosya=$1&is=${{ matrix.is }}"; then ok=1; break; fi
               echo " deneme $d başarısız, bekleniyor"; sleep $((d * 20))
             done
-            [ $ok = 1 ] || { echo "$1 yüklenemedi"; exit 1; }
+            [ $ok = 1 ] || { [ "$1" = arsiv-video45 ] && { echo "4:5 sürüm yüklenemedi (atlandı)"; continue; }; echo "$1 yüklenemedi"; exit 1; }
             echo " ${{ matrix.is }} $1 yüklendi"
           done
   temizle:

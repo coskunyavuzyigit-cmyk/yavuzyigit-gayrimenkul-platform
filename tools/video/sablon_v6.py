@@ -29,6 +29,8 @@ import sablon_v5 as v5
 import foto as foto_mod
 import kapak as kapak_mod
 import renk
+import ses_isle
+import son_isler
 from harita3d import canli_filtre
 
 W, H, FPS = v4.W, v4.H, v4.FPS
@@ -630,7 +632,7 @@ def main():
     ses_cikis = os.path.join(tmp, "ses.m4a"); girdi, filtre = [], []
     for i, s in enumerate(sahneler):
         girdi += ["-i", s["_ses"]]; ms = int((baslar[i] + 0.08) * 1000)
-        filtre.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=stereo,adelay={ms}|{ms}[a{i}]")
+        filtre.append(f"[{i}:a]aresample=44100,aformat=channel_layouts=stereo{ses_isle.temiz()},adelay={ms}|{ms}[a{i}]")
     filtre.append("".join(f"[a{i}]" for i in range(len(sahneler))) + f"amix=inputs={len(sahneler)}:normalize=0,apad,atrim=0:{toplam:.2f}[ses]")
     son = "[ses]"
     if a.muzik and os.path.exists(a.muzik):
@@ -638,6 +640,8 @@ def main():
         filtre.append(f"[{mi}:a]aresample=44100,aformat=channel_layouts=stereo,volume=0.16,atrim=0:{toplam:.2f},afade=t=out:st={max(0, toplam - 1.5):.2f}:d=1.5[m]")
         filtre.append("[ses]asplit=2[sx][sk];[m][sk]sidechaincompress=threshold=0.03:ratio=6:attack=20:release=400[md];[sx][md]amix=inputs=2:normalize=0[son]")
         son = "[son]"
+    if ses_isle.ACIK:                                   # -14 LUFS (Instagram/TikTok seviyesi)
+        filtre.append(f"{son}{ses_isle.SON},aresample=44100[sonl]"); son = "[sonl]"
     calistir(["ffmpeg", "-y", "-loglevel", "error", *girdi, "-filter_complex", ";".join(filtre), "-map", son, "-c:a", "aac", "-b:a", "192k", ses_cikis])
 
     logo = v5.logo_rozeti(300)                      # kapanışta büyük logo
@@ -839,6 +843,10 @@ def main():
                            "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast" if a.hizli else "medium",
                            "-crf", "23" if a.hizli else "19", "-pix_fmt", "yuv420p", os.path.join(tmp, "video.mp4")], stdin=subprocess.PIPE)
     son_sahne = len(sahneler) - 1
+    # KAPANIŞTA QR (ilanın kısa bağlantısı): ekrandan okutan izleyici doğrudan ilana gider
+    qr_kart = None
+    if not a.markasiz and sahneler and sahneler[-1].get("tip") == "kapanis":
+        qr_kart = son_isler.qr_karti(son_isler.ilan_linki(job.get("ilan_id") or ilan.get("id")))
     # KANCA (ilk 3 saniye): izleyici ilk 3 saniyede kalır ya da geçer; fiyat ve m² ilk sahnede büyük bir şeritte
     # görünür (kapak 0,8 sn'de geçip gidiyor). İlk sahne zaten fiyat sahnesiyse ya da fiyat yoksa şerit çizilmez.
     KANCA_SN = 3.2
@@ -892,11 +900,17 @@ def main():
             nabiz = 1 + (0.03 * math.sin((t - baslar[son_sahne]) * 6.5) if i == son_sahne else 0)
             tk = tel if nabiz == 1 else v5.telefon_kutusu(nabiz)
             kare.alpha_composite(tk, (int((W - tk.width) / 2), int(H - 290 + (1 - tp) * 260)))
+        if qr_kart is not None and i == son_sahne and t - baslar[i] > 0.6:
+            qa = min(1.0, (t - baslar[i] - 0.6) / 0.4)
+            qk = qr_kart if qa >= 0.99 else Image.fromarray((np.asarray(qr_kart) * np.array([1, 1, 1, qa])).astype(np.uint8))
+            kare.alpha_composite(qk, (W - qk.width - 56, 150))           # sağ üst: logo/yazı/telefonla çakışmaz
         ff.stdin.write(kare.convert("RGB").tobytes())
     ff.stdin.close(); ff.wait()
     if ff.returncode: sys.exit("ffmpeg video hatası")
     calistir(["ffmpeg", "-y", "-loglevel", "error", "-i", os.path.join(tmp, "video.mp4"), "-i", ses_cikis,
               "-c:v", "copy", "-c:a", "copy", "-shortest", "-movflags", "+faststart", a.cikis])
+    son_isler.dongu(a.cikis)                                        # son kare ilk kareye yumuşak geçer (Reels döngüsü)
+    son_isler.dikey_45(a.cikis, os.path.splitext(a.cikis)[0] + "-45.mp4")   # Instagram akışı için 4:5 sürüm
     if a.yatay or job.get("yatay"):
         # YATAY SÜRÜM (YouTube, sahibinden, web): aynı video 16:9'da ortada, arkası kendisinin bulanık geniş hali.
         # Yeniden çizim yok (dakikalar değil saniyeler); dikey kurgu birebir korunur.

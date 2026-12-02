@@ -303,6 +303,7 @@ def main():
             if g.get(k) and getattr(a, k) == ap.get_default(k): setattr(a, k, g[k])
         if g.get("ev") and not a.ev: a.ev = os.path.join(a.is_klasoru, g["ev"])
         a.sesler = g.get("sesler") or []
+        a.ilan_id = g.get("ilan_id") or ""
         if not a.arsa:
             a.arsa = next((os.path.join(a.is_klasoru, "asamalar", f"asama_0.{u}") for u in ("jpg", "png", "jpeg")
                            if os.path.exists(os.path.join(a.is_klasoru, "asamalar", f"asama_0.{u}"))), None)
@@ -346,6 +347,8 @@ def main():
     ff = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                            "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "19",
                            "-pix_fmt", "yuv420p", "-movflags", "+faststart", sessiz], stdin=subprocess.PIPE)
+    import son_isler                                       # kapanışta ilanın QR kodu (ilan bağlıysa)
+    qr_kart = None if a.markasiz else son_isler.qr_karti(son_isler.ilan_linki(getattr(a, "ilan_id", "")))
     gruplar = altyazi_gruplari(sesler) if not getattr(a, "altyazisiz", False) else []
     f_alt = v5.font("Black", 58)
     f_not = v5.font("SemiBold", 30)
@@ -376,6 +379,8 @@ def main():
                     ust_yazi(kare, [a.kapanis], max(0, p - 0.2), y=430, boy=62)
                 if buyuk_logo is not None and p > 0.25:
                     kare.alpha_composite(buyuk_logo, ((W - buyuk_logo.width) // 2, H - buyuk_logo.height - 230))  # ev ortada açık kalsın
+                if qr_kart is not None and p > 0.3:
+                    kare.alpha_composite(qr_kart, (W - qr_kart.width - 50, 200))
             elif not a.yazisiz:
                 baslik, alt = (BITMIS[1], BITMIS[2]) if n == 6 else (ASAMALAR[n - 1][1], ASAMALAR[n - 1][2])
                 rp = p if tip == "durus" else 0.0
@@ -399,14 +404,15 @@ def main():
         girdi, filtre, etiket = ["-i", sessiz], [], []
         for i, (dosya, bas, _, _) in enumerate(sesler, 1):
             girdi += ["-i", dosya]; ms = int(bas * 1000)
-            filtre.append(f"[{i}:a]aresample=48000,adelay={ms}|{ms}[s{i}]"); etiket.append(f"[s{i}]")
+            import ses_isle
+            filtre.append(f"[{i}:a]aresample=48000{ses_isle.temiz()},adelay={ms}|{ms}[s{i}]"); etiket.append(f"[s{i}]")
         if etiket:
-            filtre.append("".join(etiket) + f"amix=inputs={len(etiket)}:normalize=0,loudnorm=I=-16:TP=-1.5:LRA=11[ses]")
+            filtre.append("".join(etiket) + f"amix=inputs={len(etiket)}:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[ses]")
         if a.muzik:
             m = len(sesler) + 1; girdi += ["-stream_loop", "-1", "-i", a.muzik]
             filtre.append(f"[{m}:a]aresample=48000,volume={'0.12' if etiket else '0.8'},"
                           f"afade=t=out:st={toplam - 1.5:.2f}:d=1.5[muz]")
-            filtre.append("[ses][muz]amix=inputs=2:normalize=0[a]" if etiket else "[muz]anull[a]")
+            filtre.append("[ses][muz]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[a]" if etiket else "[muz]anull[a]")
         else:
             filtre.append("[ses]anull[a]")
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *girdi, "-filter_complex", ";".join(filtre),
