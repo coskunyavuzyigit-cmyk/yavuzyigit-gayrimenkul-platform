@@ -175,6 +175,25 @@ with open("render.log", "w") as f:
     r = subprocess.run([sys.executable, f"{V}/sablon_v6.py", "--is", "is.json", "--cikis", f"{ad}.mp4"], stdout=f, stderr=subprocess.STDOUT)
 if r.returncode:
     print(open("render.log").read()[-2500:], flush=True)   # hata sebebi (ör. Whisper'ın duymadığı kayıtlı ses) iş kaydında görünsün
+    # KENDİ KENDİNE TOPARLAN (Aralık 2026): Whisper bir kaydı duyamadıysa (çıkış 3) video tümden durmasın: o cümleler
+    # bu çalışmada yokmuş gibi atlanır, plan yeniden kurulur ve bir kez daha çizilir. Cümleler bozuk_sesler.json'a
+    # yazılır; eksik_bildir.py panele gönderir (Manus'ta yeniden okutulur). Kalıp plan dışında (Yönetmen/reklam) denenmez.
+    bozuk = []
+    try:
+        import ses_kontrol
+        rap = json.load(open(f"{ad}-ses.json"))
+        bozuk = [x["soz"] for x in rap.get("sahneler") or [] if x.get("soz") and ses_kontrol.sorunlu_mu(x)]
+    except Exception as e:
+        log("ses raporu okunamadı:", e)
+    kalip = os.environ.get("PLAN_MODU", "kalip") != "yonetmen" and not REKLAM_KODU
+    if r.returncode == 3 and bozuk and kalip and not os.environ.get("SES_HARIC"):
+        json.dump(bozuk, open("bozuk_sesler.json", "w"), ensure_ascii=False, indent=1)
+        log("Whisper'ın duymadığı kayıt(lar) çıkarılıp yeniden deneniyor:", *bozuk)
+        for f_ in ("yanit.json", "ses.json", "is.json"):
+            if os.path.exists(f_): os.remove(f_)
+        kilit.close()
+        os.execve(sys.executable, [sys.executable, os.path.join(V, "ilan_hazirla.py"), os.getcwd(), ad],
+                  {**os.environ, "SES_HARIC": os.path.abspath("bozuk_sesler.json")})
     raise SystemExit(f"render başarısız (çıkış {r.returncode})")
 sh([sys.executable, f"{V}/video_kontrol.py", f"{ad}.mp4", "is.json"])
 log("BİTTİ", ad)

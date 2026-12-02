@@ -228,8 +228,15 @@ def arsiv_karsiligi(soz, r):
     return out
 
 
+def _haric():
+    """SES_HARIC: bu çalışmada Whisper kontrolünden geçemeyen (bozuk/yanlış okunmuş) kayıtlar — yokmuş gibi atlanır."""
+    try: return set(json.load(open(os.environ["SES_HARIC"], encoding="utf-8")))
+    except Exception: return set()
+
+
 def arsivde(soz):
     import ses_manus
+    if soz in _haric(): return False
     return os.path.exists(os.path.join(V, "ses_arsiv", ses_manus.anahtar(soz) + ".mp3"))
 
 

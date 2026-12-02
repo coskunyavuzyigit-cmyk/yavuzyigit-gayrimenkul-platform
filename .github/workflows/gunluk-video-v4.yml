@@ -19,6 +19,7 @@ on:
         default: ""
 permissions:
   contents: read
+  actions: read     # son günlerde düşen ilanları (önbellek işareti "basarisiz-<iş>") okumak için
 concurrency:
   group: gunluk-video-v4
   cancel-in-progress: false
@@ -33,6 +34,7 @@ jobs:
         id: sec
         env:
           ELLE: ${{ inputs.ilan_id }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
           import json, os, re, urllib.request, urllib.error
@@ -58,6 +60,21 @@ jobs:
                   if e.code in (301, 302, 303, 307, 308): return True
                   if e.code == 404: return False
                   raise   # başka hata: emin değiliz, bu turda video yapma
+          # SON 3 GÜNDE DÜŞEN İLANLAR atlanır (her gün aynı ilanda takılmasın; 3 gün sonra yeniden denenir).
+          # gunluk-video-yonetmen.yml hata olunca "basarisiz-<iş kimliği>-<çalışma>" adlı boş bir önbellek bırakır.
+          import datetime
+          dusen = set()
+          try:
+              api = f"https://api.github.com/repos/{os.environ['GITHUB_REPOSITORY']}/actions/caches?key=basarisiz-&per_page=100"
+              cj = json.load(urllib.request.urlopen(urllib.request.Request(api, headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                   "Accept": "application/vnd.github+json", "User-Agent": "yavuzyigit-video"}), timeout=30))
+              sinir = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(days=3)
+              for c in cj.get("actions_caches") or []:
+                  t = datetime.datetime.fromisoformat(c["created_at"].replace("Z", "+00:00"))
+                  if t > sinir: dusen.add(c["key"][len("basarisiz-"):].rsplit("-", 1)[0])
+              if dusen: print("Son 3 günde düşen, bu tur atlanan işler:", ", ".join(sorted(dusen)))
+          except Exception as e:
+              print("düşen ilan listesi okunamadı:", e)
           atlanan = []
           for r in rows:
               # 3'ten az fotoğraflı ilan ön kontrolde durur (on_kontrol.py); seçilirse her gün aynı ilanda takılır.
@@ -67,6 +84,8 @@ jobs:
                   atlanan.append(f"{r.get('title')} ({len(fot)} fotoğraf)"); continue
               # Yönetmen akışıyla aynı iş kimliği (gunluk-video-yonetmen.yml → "İlan bilgisi")
               is_id = re.sub(r"[^a-z0-9-]+", "-", (r.get("slug") or r["id"]).lower())[:40].strip("-") + "-yz"
+              if is_id in dusen:
+                  continue
               if not var_mi(is_id):
                   print("Seçilen:", r["id"], "|", r.get("title"), "| iş:", is_id)
                   out.write(f"ilan_id={r['id']}\n"); break

@@ -58,6 +58,9 @@ jobs:
           else
             python tools/video/yatay/yatay_video.py --yukle
           fi
+      - name: Arşivde sesi olmayan cümleleri panele bildir (Video stüdyosu → Eksik Manus sesleri)
+        if: always()
+        run: python tools/video/eksik_bildir.py "$RUNNER_TEMP/yatay" "yatay" || true
       - name: Hata olursa ara dosyalar
         if: failure()
         uses: actions/upload-artifact@v4

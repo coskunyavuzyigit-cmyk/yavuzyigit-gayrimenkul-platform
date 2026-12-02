@@ -182,6 +182,14 @@ jobs:
             [ $ok = 1 ] || { [ "$1" = arsiv-video45 ] && { echo "4:5 sürüm yüklenemedi (atlandı)"; continue; }; echo "$1 yüklenemedi"; exit 1; }
             echo " ${{ steps.ilan.outputs.is_id }} $1 yüklendi"
           done
+      - name: Düştüyse işaret bırak (günlük seçim bu ilanı 3 gün atlar, sıradakine geçer)
+        if: failure() && steps.ilan.outputs.is_id != ''
+        run: mkdir -p "$RUNNER_TEMP/isaret" && date -u > "$RUNNER_TEMP/isaret/zaman"
+      - if: failure() && steps.ilan.outputs.is_id != ''
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/isaret
+          key: basarisiz-${{ steps.ilan.outputs.is_id }}-${{ github.run_id }}
       - name: Hata olursa ara dosyalar
         if: failure()
         uses: actions/upload-artifact@v4
