@@ -40,9 +40,16 @@ def yap(ilan, fotolar, zeka=None):
     konut = ilan.get("category") == "ev" or bool(ilan.get("alt_tur"))
     # Yalnız Manus sesi arşivde olan cümleler: kaydı olmayan cümle videoyu durdurmaz, atlanır (sonra Manus listesine girer).
     tum = cb.ilan_cumleleri(ilan)
-    cumleler = [c for c in tum if cb.arsivde(c)]
-    atlanan = [c for c in tum if c not in cumleler]
-    fiyat = next((c for c in cumleler if c.startswith("Fiyatı")), None)
+    cumleler, atlanan = [], []
+    for c in tum:
+        if cb.arsivde(c):
+            cumleler.append(c); continue
+        es = cb.arsiv_karsiligi(c, ilan)        # arşivde aynı bilgiyi söyleyen eski kayıt (ör. "Toplam … metrekare büyüklüğündedir.")
+        if es:
+            cumleler += [x for x in es if x not in cumleler]
+        else:
+            atlanan.append(c)
+    fiyat = next((c for c in cumleler if c.startswith(("Fiyatı", "Satış fiyatı"))), None)
     deniz = next((c for c in cumleler if c.startswith("Denize")), None)
     geri = [c for c in cumleler if c not in (fiyat, deniz)]
     yer = f"{cb._ad(ilan.get('region'))} / {cb._ad(str(ilan.get('neighborhood') or '').replace('Mahallesi', ''))}".strip(" /")

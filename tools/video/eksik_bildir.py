@@ -6,7 +6,7 @@ Kaynaklar (iş klasöründe): eksik_sesler.json (video durdu) + yanit.json plan.
 ("Manus sesi olmadığı için söylenmedi: …", kalıp plan cümleyi atlayıp videoyu yine üretti).
 Kullanım: python eksik_bildir.py <klasor> [is_id]      — hata olsa da 0 ile çıkar (videoyu engellemez)
 """
-import json, os, sys, urllib.request
+import glob, json, os, sys, urllib.request
 
 ON = "Manus sesi olmadığı için söylenmedi: "
 
@@ -15,7 +15,7 @@ def topla(klasor):
     out = []
     try: out += [str(x) for x in json.load(open(os.path.join(klasor, "eksik_sesler.json"), encoding="utf-8"))]
     except Exception: pass
-    for ad in ("yanit.json", "is.json"):
+    for ad in ["yanit.json", "is.json"] + sorted(os.path.basename(x) for x in glob.glob(os.path.join(klasor, "yanit_hatali_*.json"))):
         try:
             j = json.load(open(os.path.join(klasor, ad), encoding="utf-8"))
             out += [u[len(ON):] for u in ((j.get("plan") or j).get("uyarilar") or []) if isinstance(u, str) and u.startswith(ON)]
