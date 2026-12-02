@@ -48,9 +48,6 @@ export function verifiedBadges(listing: Listing): { label: string }[] {
   if (listing.zoning_status && listing.is_verified) {
     badges.push({ label: listing.zoning_status });
   }
-  if (listing.estimated_roi_percentage != null && Number(listing.estimated_roi_percentage) > 0 && listing.is_verified) {
-    badges.push({ label: `%${listing.estimated_roi_percentage} Getiri` });
-  }
   return badges.slice(0, 3);
 }
 
@@ -415,7 +412,6 @@ export function useShowcaseImage(
     listing.gallery_images?.[0],
     listing.is_verified,
     listing.zoning_status,
-    listing.estimated_roi_percentage,
     JSON.stringify(listing.infrastructure),
   ].join('|');
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Listing } from '@/lib/supabase';
 import { fetchListings, fetchListing } from '@/lib/mainSource';
+import { regionByPath, regionBySlug, type RegionSlug } from '@/content/regions';
 
 export type Route =
   | { name: 'home' }
@@ -8,7 +9,8 @@ export type Route =
   | { name: 'campaign'; slug: 'kocaali-arsa' | 'arsa-anahtar-teslim-ev' | 'karasu-villa' }
   | { name: 'admin' }
   | { name: 'videolar' }
-  | { name: 'drone' };
+  | { name: 'drone' }
+  | { name: 'region'; slug: RegionSlug };
 
 const CAMPAIGNS = ['kocaali-arsa', 'arsa-anahtar-teslim-ev', 'karasu-villa'] as const;
 
@@ -25,6 +27,8 @@ function parsePath(path: string): Route {
   if (h === '/admin' || h.startsWith('/admin/')) return { name: 'admin' };
   if (h === '/videolar') return { name: 'videolar' };
   if (h === '/drone') return { name: 'drone' };
+  const region = regionByPath(h);
+  if (region) return { name: 'region', slug: region.slug };
   return { name: 'home' };
 }
 
@@ -48,6 +52,7 @@ export function routePath(route: Route): string {
   if (route.name === 'admin') return '/admin';
   if (route.name === 'videolar') return '/videolar';
   if (route.name === 'drone') return '/drone';
+  if (route.name === 'region') return regionBySlug(route.slug)?.path ?? '/';
   return '/';
 }
 

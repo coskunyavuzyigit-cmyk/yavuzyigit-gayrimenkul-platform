@@ -1,6 +1,8 @@
 import { Phone, MessageCircle, MapPin, Mail, Instagram, Facebook, Youtube, Linkedin, User } from 'lucide-react';
 import { useSiteSettings } from '@/lib/siteSettings';
 import { BRAND_NAME, BRAND_UPPER } from '@/lib/brand';
+import { navigate } from '@/lib/router';
+import { REGIONS } from '@/content/regions';
 
 export default function Footer() {
   const { settings } = useSiteSettings();
@@ -29,8 +31,8 @@ export default function Footer() {
           </div>
           <p className="mt-4 max-w-md text-sm leading-relaxed text-slate-400">
             Sakarya Karasu, Kocaali ve Serdivan başta olmak üzere değer katan arsa ve arazi
-            portföyü. İmar analizi, 3D keşif uçuşu ve yatırım ROI simülasyonu ile geleceğinizi
-            planlayın.
+            portföyü. İmar bilgisi, ada/parsel ve 3D keşif uçuşu ile arsanızı
+            yerinde görmeden önce tanıyın.
           </p>
         </div>
 
@@ -88,9 +90,21 @@ export default function Footer() {
         <div>
           <h4 className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Bölgeler</h4>
           <ul className="mt-4 space-y-2 text-sm text-slate-400">
-            <li>Karasu Arsaları</li>
-            <li>Kocaali Arazi</li>
-            <li>Kaynarca Arsaları</li>
+            {REGIONS.map((r) => (
+              <li key={r.slug}>
+                <a
+                  href={r.path}
+                  onClick={(e) => {
+                    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                    e.preventDefault();
+                    navigate({ name: 'region', slug: r.slug });
+                  }}
+                  className="hover:text-amber-400"
+                >
+                  {r.district} satılık arsa
+                </a>
+              </li>
+            ))}
             <li>Ferizli Fındık Bahçeleri</li>
           </ul>
         </div>

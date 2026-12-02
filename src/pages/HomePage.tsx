@@ -23,6 +23,7 @@ import { pricePerM2, whatsappUrl, hasValidCoordinates } from '@/lib/format';
 import type { ScoredListing } from '@/lib/smartSearch';
 import { usePageTitle } from '@/lib/brand';
 import { CATEGORY_LABELS } from '@/lib/mainSource';
+import { REGIONS } from '@/content/regions';
 
 type SortKey = 'recommended' | 'newest' | 'price_asc' | 'price_desc' | 'ppm2_asc' | 'area_desc';
 type View = 'list' | 'map';
@@ -327,6 +328,38 @@ export default function HomePage() {
         whatsappPhone={settings.whatsapp_phone}
         onShowCalculator={() => document.getElementById('hesaplayici')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
       />
+
+      {/* ── Bölge rehberi (SEO sayfalarına bağlantı) ─────────────── */}
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-5 max-w-2xl">
+          <span className="section-eyebrow">BÖLGE REHBERİ</span>
+          <h2 className="heading-2 mt-2">Karasu, Kocaali ve Kaynarca'yı tanıyın</h2>
+          <p className="mt-1.5 text-sm text-slate-400">Her ilçenin öne çıkan yanlarını, arsa türlerini ve güncel ilanlarını tek sayfada okuyun.</p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {REGIONS.map((r) => {
+            const count = listings.filter((l) => l.district.toLocaleLowerCase('tr') === r.district.toLocaleLowerCase('tr')).length;
+            return (
+              <a
+                key={r.slug}
+                href={r.path}
+                onClick={(e) => {
+                  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                  e.preventDefault();
+                  navigate({ name: 'region', slug: r.slug });
+                }}
+                className="glass-card group flex flex-col gap-2 p-5 transition-colors hover:border-amber-500/40"
+              >
+                <span className="text-lg font-bold text-white">{r.district} satılık arsa</span>
+                <span className="text-sm leading-relaxed text-slate-400">{r.summary}</span>
+                <span className="mt-auto pt-2 text-sm font-semibold text-amber-400 group-hover:text-amber-300">
+                  {count > 0 ? `${count} ilan · ` : ''}Bölge rehberini oku →
+                </span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
 
       {/* ── "We'll find it for you" ──────────────────────────────── */}
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">

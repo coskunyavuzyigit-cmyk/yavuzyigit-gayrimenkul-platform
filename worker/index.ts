@@ -5,10 +5,13 @@
 //   /videolar?v=<id>  → paylaşılan videonun önizlemesi (api/video.ts)
 //   /i/<kod>, /v/<kod>→ kısa paylaşım bağlantıları (api/kisa.ts)
 //   /sitemap.xml      → site haritası (api/sitemap.ts)
+//   /<ilçe>-satilik-arsa → bölge rehberi, arama motoru için hazır HTML ile (api/bolge.ts)
 //   /api/ana/*        → ana sitenin anahtarsız kapıları (ilan listesi, parsel, videolar), aynı adresten
 //   /api/drone-ai     → isteğe bağlı yapay zekâ drone görseli (api/drone-ai.ts)
 // İlan verisi ana siteyle aynı yerden gelir (worker/ana.ts); Supabase'e gidilmez.
 import ilan from '../api/ilan';
+import bolge from '../api/bolge';
+import { regionByPath } from '../src/content/regions';
 import kisa from '../api/kisa';
 import sitemap from '../api/sitemap';
 import video from '../api/video';
@@ -66,6 +69,7 @@ export default {
     if (yol === '/api/drone-ai') return droneAi(request, env);
     if (yol === '/sitemap.xml') return sitemap();
     if (yol.startsWith('/ilan/')) return ilan(request, env);
+    if (regionByPath(yol)) return bolge(request, env);
     if (yol.startsWith('/i/')) {
       const u = new URL(url); u.searchParams.set('kod', decodeURIComponent(yol.slice(3)));
       return kisa(new Request(u.toString(), request));

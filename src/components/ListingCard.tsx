@@ -1,6 +1,6 @@
 import { optimizedImage, optimizedSrcSet } from '@/lib/img';
 import {
-  MapPin, Plane, Share2, Check, TrendingUp, Images, PlayCircle,
+  MapPin, Plane, Share2, Check, Images, PlayCircle,
   ArrowUpRight, Building2, Sparkles, Loader2,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -56,8 +56,7 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
   const photoCount = new Set([listing.cover_image, ...(listing.gallery_images ?? [])].filter(Boolean)).size;
   const videoCount = listing.gallery_videos?.length ?? 0;
   const ppm2 = pricePerM2(listing.price, listing.area_m2);
-  const roi = listing.estimated_roi_percentage != null && listing.estimated_roi_percentage > 0
-    ? listing.estimated_roi_percentage : null;
+  const adaParsel = listing.ada && listing.parsel ? `Ada ${listing.ada} / Parsel ${listing.parsel}` : null;
   const canFly = hasValidCoordinates(listing.latitude, listing.longitude);
   const location = [listing.district, listing.neighborhood].filter(Boolean).join(' · ');
 
@@ -182,9 +181,9 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
               </div>
             )}
           </div>
-          {roi != null && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1 text-xs font-bold text-emerald-300">
-              <TrendingUp className="h-3.5 w-3.5" /> %{roi}
+          {adaParsel && (
+            <span className="inline-flex shrink-0 items-center rounded-full border border-slate-700 bg-slate-800/60 px-2.5 py-1 text-xs font-semibold tabular-nums text-slate-200">
+              {adaParsel}
             </span>
           )}
         </div>
