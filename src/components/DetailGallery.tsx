@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Expand, Play, X } from 'lucide-react';
 
 // İlan galerisi — ana sitedeki (yavuzyigitgayrimenkul.com) DetailGallery ile aynı düzen:
-// tam genişlik, parmakla kaydırılır; telefonda dik (3:4), tablette 16:9, masaüstünde 440px.
+// tam genişlik, parmakla kaydırılır. Fotoğraflar her ekranda dik (3:4) gösterilir; geniş ekranda
+// dik fotoğraf ortada, iki yanı aynı fotoğrafın bulanık hâli. Alt kısım aşağı doğru bulanıklaşır.
 // Video varsa ilk sırada, kapak fotoğrafı üstünde "Videoyu oynat" düğmesiyle.
 // Fotoğrafa basınca tam ekran açılır.
 
@@ -73,7 +74,7 @@ export default function DetailGallery({ title, photos, video }: { title: string;
       <div className="relative overflow-hidden rounded-2xl bg-slate-900">
         <div ref={trackRef} className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label={`${title} fotoğrafları`}>
           {slides.map((s, i) => (
-            <div key={s.type === 'video' ? 'video' : s.src} className="relative aspect-[3/4] w-full shrink-0 snap-center md:aspect-[16/9] lg:aspect-auto lg:h-[440px]">
+            <div key={s.type === 'video' ? 'video' : s.src} className="relative aspect-[3/4] w-full shrink-0 snap-center overflow-hidden md:aspect-auto md:h-[560px]">
               {s.type === 'video' ? (
                 playing ? (
                   embed ? (
@@ -84,8 +85,10 @@ export default function DetailGallery({ title, photos, video }: { title: string;
                 ) : (
                   <>
                     {poster ? (
-                      <button type="button" className="block h-full w-full cursor-zoom-in" aria-label="Fotoğrafı tam ekran aç" onClick={() => setLightbox(0)}>
-                        <img src={poster} alt={alt(0)} width={1200} height={900} fetchPriority="high" className="h-full w-full object-cover" />
+                      <button type="button" className="relative flex h-full w-full cursor-zoom-in justify-center" aria-label="Fotoğrafı tam ekran aç" onClick={() => setLightbox(0)}>
+                        <img src={poster} alt="" aria-hidden className="absolute inset-0 hidden h-full w-full scale-110 object-cover opacity-60 blur-2xl md:block" />
+                        <img src={poster} alt={alt(0)} width={900} height={1200} fetchPriority="high" className="relative h-full w-full object-cover md:aspect-[3/4] md:w-auto" />
+                        <span className="photo-fade" />
                       </button>
                     ) : (
                       <div className="h-full w-full bg-black" />
@@ -100,17 +103,19 @@ export default function DetailGallery({ title, photos, video }: { title: string;
                   </>
                 )
               ) : (
-                <button type="button" className="block h-full w-full cursor-zoom-in" aria-label="Fotoğrafı tam ekran aç" onClick={() => setLightbox(s.photoIndex)}>
+                <button type="button" className="relative flex h-full w-full cursor-zoom-in justify-center" aria-label="Fotoğrafı tam ekran aç" onClick={() => setLightbox(s.photoIndex)}>
+                  <img src={s.src} alt="" aria-hidden loading="lazy" className="absolute inset-0 hidden h-full w-full scale-110 object-cover opacity-60 blur-2xl md:block" />
                   <img
                     src={s.src}
                     alt={alt(s.photoIndex)}
-                    width={1200}
-                    height={900}
+                    width={900}
+                    height={1200}
                     loading={i === 0 ? 'eager' : 'lazy'}
                     decoding="async"
                     {...(i === 0 ? { fetchPriority: 'high' as const } : {})}
-                    className="h-full w-full object-cover"
+                    className="relative h-full w-full object-cover md:aspect-[3/4] md:w-auto"
                   />
+                  <span className="photo-fade" />
                 </button>
               )}
             </div>
@@ -155,7 +160,7 @@ export default function DetailGallery({ title, photos, video }: { title: string;
               type="button"
               onClick={() => goTo(i)}
               aria-label={s.type === 'video' ? 'Video' : `${s.photoIndex + 1}. fotoğraf`}
-              className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 ${i === active ? 'border-amber-400' : 'border-transparent opacity-80 hover:opacity-100'}`}
+              className={`relative h-20 w-[60px] shrink-0 overflow-hidden rounded-lg border-2 ${i === active ? 'border-amber-400' : 'border-transparent opacity-80 hover:opacity-100'}`}
             >
               {s.type === 'video' ? (
                 <>

@@ -281,7 +281,7 @@ export default function HomePage() {
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="overflow-hidden rounded-[22px] border border-white/[0.07] bg-slate-900 p-2">
-                  <div className="skeleton aspect-[4/3] w-full rounded-2xl" />
+                  <div className="skeleton aspect-[3/4] w-full rounded-2xl" />
                   <div className="space-y-2.5 px-2.5 pb-1.5 pt-3">
                     <div className="skeleton h-6 w-1/2 rounded" />
                     <div className="skeleton h-4 w-3/4 rounded" />
@@ -462,11 +462,11 @@ function HeroVisual({ listings, loading }: { listings: Listing[]; loading: boole
   const [imgError, setImgError] = useState(false);
 
   if (loading) {
-    return <div className="skeleton aspect-[4/5] w-full rounded-3xl" />;
+    return <div className="skeleton aspect-[3/4] w-full rounded-3xl" />;
   }
   if (!pick?.cover_image || imgError) {
     return (
-      <div className="grid aspect-[4/5] w-full place-items-center rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-800">
+      <div className="grid aspect-[3/4] w-full place-items-center rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-800">
         <Building2 className="h-10 w-10 text-amber-400/50" />
       </div>
     );
@@ -474,10 +474,11 @@ function HeroVisual({ listings, loading }: { listings: Listing[]; loading: boole
   return (
     <button
       onClick={() => navigate({ name: 'listing', id: listingKey(pick) })}
-      className="group relative block aspect-[4/5] w-full overflow-hidden rounded-3xl border border-white/[0.08] text-left shadow-2xl"
+      className="group relative block aspect-[3/4] w-full overflow-hidden rounded-3xl border border-white/[0.08] text-left shadow-2xl"
     >
       <img src={optimizedImage(pick.cover_image, 828)} alt={pick.title} onError={() => setImgError(true)} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
-      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/10 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
+      <div className="photo-fade" />
       <div className="absolute inset-x-5 bottom-5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950">
           <Sparkles className="h-3 w-3" /> Öne çıkan

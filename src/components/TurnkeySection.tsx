@@ -126,7 +126,7 @@ export default function TurnkeySection({
                   onClick={() => navigate({ name: 'listing', id: listingKey(l) })}
                   className="group flex w-64 shrink-0 snap-start gap-3 rounded-2xl border border-white/[0.07] bg-slate-950/50 p-2 text-left transition hover:border-amber-400/40 sm:w-auto"
                 >
-                  <span className="h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-slate-800">
+                  <span className="h-20 w-[60px] shrink-0 overflow-hidden rounded-xl bg-slate-800">
                     {l.cover_image && <img src={optimizedImage(l.cover_image, 640)} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />}
                   </span>
                   <span className="min-w-0 py-0.5">

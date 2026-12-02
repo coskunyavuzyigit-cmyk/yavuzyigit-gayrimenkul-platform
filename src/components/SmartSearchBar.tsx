@@ -196,7 +196,7 @@ function ResultRow({ rank, scored }: { rank: number; scored: ScoredListing }) {
 
       {/* Thumbnail */}
       {listing.cover_image && (
-        <div className="hidden h-14 w-20 shrink-0 overflow-hidden rounded-lg sm:block">
+        <div className="hidden h-16 w-12 shrink-0 overflow-hidden rounded-lg sm:block">
           <img src={listing.cover_image} alt={listing.title} className="h-full w-full object-cover" loading="lazy" />
         </div>
       )}

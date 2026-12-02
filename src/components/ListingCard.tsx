@@ -101,7 +101,8 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
           )}
         </div>
         {/* Fiyatlı kartın alt şeridindeki yazı kapanmasın: karartma ve alt etiketler yalnız düz fotoğrafta. */}
-        {!showCard && <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/10 to-slate-950/30" />}
+        {!showCard && <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-slate-950/30" />}
+        {!showCard && <div className="photo-fade" />}
 
         {/* badges */}
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">

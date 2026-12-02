@@ -35,6 +35,41 @@ const YONLENDIR: Record<string, string> = {
 // Tarayıcının okuyabildiği ana site kapıları (ana site CORS başlığı vermez; bu yüzden aynı adresten geçer).
 const ANA_KAPILAR = new Set(['ilan-listesi', 'parsel', 'videolar']);
 
+// Uygulamanın bildiği sayfa adresleri. Bunların dışındaki uzantısız adresler (ör. /eski-sayfa)
+// ana sayfanın kopyası olarak 200 dönmesin diye 404 + noindex ile verilir (arama motoru "yumuşak 404" görmez).
+const UYGULAMA_SAYFALARI = new Set(['/', '/index.html', '/videolar', '/drone', '/admin',
+  '/kampanya/kocaali-arsa', '/kampanya/arsa-anahtar-teslim-ev', '/kampanya/karasu-villa']);
+const NOINDEX_SAYFALAR = new Set(['/admin']);
+
+// Her yanıta eklenen güvenlik başlıkları. CSP yalnız betik/görsel kaynaklarını kısıtlamayan
+// güvenli kısımları içerir (harita, video ve ana site görselleri bozulmasın).
+const GUVENLIK: Record<string, string> = {
+  'strict-transport-security': 'max-age=31536000; includeSubDomains',
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'SAMEORIGIN',
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(self), payment=(), usb=(), interest-cohort=()',
+  'cross-origin-opener-policy': 'same-origin-allow-popups',
+  'content-security-policy': "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self' https://wa.me https://api.whatsapp.com; upgrade-insecure-requests",
+};
+
+function guvenli(res: Response, ekle: Record<string, string> = {}): Response {
+  // Yönlendirme ve değiştirilemez başlıklı yanıtlar kopyalanarak düzenlenir.
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries({ ...GUVENLIK, ...ekle })) out.headers.set(k, v);
+  return out;
+}
+
+async function bilinmeyenSayfa(request: Request, env: Env, url: URL): Promise<Response> {
+  const kabuk = await env.ASSETS.fetch(new Request(new URL('/index.html', url.origin), { headers: { accept: 'text/html' } }));
+  if (!kabuk.ok) return kabuk;
+  const html = (await kabuk.text()).replace(/<meta\s+name="robots"[^>]*>/i, '<meta name="robots" content="noindex, follow" />');
+  return new Response(request.method === 'HEAD' ? null : html, {
+    status: 404,
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, s-maxage=300' },
+  });
+}
+
 async function anaKapi(url: URL, kapi: string): Promise<Response> {
   const r = await fetch(`${ANA}${kapi}${url.search}`, {
     headers: { accept: 'application/json', 'user-agent': 'karasukocaali.com' },
@@ -52,35 +87,46 @@ async function anaKapi(url: URL, kapi: string): Promise<Response> {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const yol = url.pathname;
-
-    // www → çıplak alan adı (tek adres, arama motoru için).
-    if (url.hostname === 'www.karasukocaali.com') {
-      url.hostname = 'karasukocaali.com';
-      return Response.redirect(url.toString(), 301);
-    }
-    if (YONLENDIR[yol]) return Response.redirect(new URL(YONLENDIR[yol], url.origin).toString(), 301);
-
-    if (yol.startsWith('/api/ana/')) {
-      const kapi = yol.slice('/api/ana/'.length);
-      if (request.method !== 'GET' || !ANA_KAPILAR.has(kapi)) return new Response('bulunamadı', { status: 404 });
-      return anaKapi(url, kapi);
-    }
-    if (yol === '/api/drone-ai') return droneAi(request, env);
-    if (yol === '/sitemap.xml') return sitemap();
-    if (yol.startsWith('/ilan/')) return ilan(request, env);
-    if (regionByPath(yol)) return bolge(request, env);
-    if (yol.startsWith('/i/')) {
-      const u = new URL(url); u.searchParams.set('kod', decodeURIComponent(yol.slice(3)));
-      return kisa(new Request(u.toString(), request));
-    }
-    if (yol.startsWith('/v/')) {
-      const u = new URL(url); u.searchParams.set('vkod', decodeURIComponent(yol.slice(3)));
-      return kisa(new Request(u.toString(), request));
-    }
-    if (yol === '/videolar' && url.searchParams.has('v')) return video(request, env);
-
-    // Geri kalan her şey: hazır uygulama (bilinmeyen adres → index.html, uygulama kendi yönlendirir).
-    return env.ASSETS.fetch(request);
+    const res = await yonlendir(request, env, url);
+    const ek: Record<string, string> = NOINDEX_SAYFALAR.has(url.pathname.replace(/\/+$/, '')) ? { 'x-robots-tag': 'noindex, nofollow' } : {};
+    if (url.pathname.startsWith('/api/')) ek['x-robots-tag'] = 'noindex';
+    return guvenli(res, ek);
   },
 };
+
+async function yonlendir(request: Request, env: Env, url: URL): Promise<Response> {
+  const yol = url.pathname;
+
+  // www → çıplak alan adı (tek adres, arama motoru için).
+  if (url.hostname === 'www.karasukocaali.com') {
+    url.hostname = 'karasukocaali.com';
+    return Response.redirect(url.toString(), 301);
+  }
+  if (YONLENDIR[yol]) return Response.redirect(new URL(YONLENDIR[yol], url.origin).toString(), 301);
+
+  if (yol.startsWith('/api/ana/')) {
+    const kapi = yol.slice('/api/ana/'.length);
+    if (request.method !== 'GET' || !ANA_KAPILAR.has(kapi)) return new Response('bulunamadı', { status: 404 });
+    return anaKapi(url, kapi);
+  }
+  if (yol === '/api/drone-ai') return droneAi(request, env);
+  if (yol === '/sitemap.xml') return sitemap();
+  if (yol.startsWith('/ilan/')) return ilan(request, env);
+  if (regionByPath(yol)) return bolge(request, env);
+  if (yol.startsWith('/i/')) {
+    const u = new URL(url); u.searchParams.set('kod', decodeURIComponent(yol.slice(3)));
+    return kisa(new Request(u.toString(), request));
+  }
+  if (yol.startsWith('/v/')) {
+    const u = new URL(url); u.searchParams.set('vkod', decodeURIComponent(yol.slice(3)));
+    return kisa(new Request(u.toString(), request));
+  }
+  if (yol === '/videolar' && url.searchParams.has('v')) return video(request, env);
+
+  // Uzantısız ve uygulamanın tanımadığı adres → 404 (noindex). Dosyalar ve bilinen sayfalar → hazır uygulama.
+  const temiz = yol.replace(/\/+$/, '') || '/';
+  if (!/\.[a-z0-9]{2,5}$/i.test(temiz) && !UYGULAMA_SAYFALARI.has(temiz) && !temiz.startsWith('/admin/') && temiz !== '/home') {
+    return bilinmeyenSayfa(request, env, url);
+  }
+  return env.ASSETS.fetch(request);
+}

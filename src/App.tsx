@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { useRoute } from '@/lib/router';
+import { lazy, Suspense, useEffect } from 'react';
+import { routePath, useRoute } from '@/lib/router';
 import HomePage from '@/pages/HomePage';
 import MainPanelNotice from '@/pages/MainPanelNotice';
 import { InAppBrowserPrompt } from '@/components/MapOverlays';
@@ -18,6 +18,12 @@ const PageFallback = () => (
 
 export default function App() {
   const route = useRoute();
+
+  // Sayfa içinde gezinirken canonical adres de güncellensin (ilk açılışta sunucu zaten doğru yazar).
+  useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (link) link.href = `https://karasukocaali.com${routePath(route)}`;
+  }, [route]);
 
   return (
     <>
