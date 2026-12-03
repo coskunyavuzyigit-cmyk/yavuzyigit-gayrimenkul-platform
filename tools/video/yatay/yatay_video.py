@@ -424,22 +424,60 @@ def sesleri_bul(sahneler, klasor):
         else:
             eksik.append(s)
     log(f"ses arşivinden {len(sesler)} cümle, eksik {len(eksik)}")
-    if eksik:
-        try:
-            from ses_nova import sesle
-            sesler.update(sesle([{"no": s["no"], "soz": s["soz"]} for s in eksik], klasor, "yatay"))
-        except SystemExit as e:
-            json.dump([s["soz"] for s in eksik], open(os.path.join(klasor, "eksik_sesler.json"), "w"), ensure_ascii=False, indent=1)
-            log("EKSİK SESLER (Manus'ta seslendirip yatay/ses_bol.py ile arşive ekleyin):")
-            for s in eksik:
-                log("  -", s["soz"])
-            raise SystemExit(f"Otomatik ses alınamadı ({e}); {len(eksik)} cümle arşivde yok.")
+    if eksik:   # arsive_uydur sonrası olmamalı; otomatik ses (nova/Edge) YOK
+        raise SystemExit(f"{len(eksik)} cümle arşivde yok: " + " | ".join(s["soz"] for s in eksik))
     return sesler
+
+
+def arsive_uydur(sahneler, row):
+    """SES YALNIZ MANUS ARŞİVİNDEN (Coşkun Bey'in kuralı; otomatik ses yok). Arşivde sesi olmayan sahnenin sözü,
+    aynı konuyu söyleyen kayıtlı kalıp cümleyle değiştirilir (m², deniz, imar, ruhsat, tapu, altyapı, fiyat);
+    karşılığı yoksa sahne çıkarılır. Kart yazıları (başlık/alt) ilan verisinden olduğu gibi kalır.
+    Döner: (sahneler, söylenemeyen_cümleler) — söylenemeyenler panele bildirilir (Manus listesi)."""
+    import cumle_bankasi as cb, kalip_plan
+    arsivde = cb.arsivde
+    havuz = []
+    for c in cb.ilan_cumleleri(row):
+        if arsivde(c): havuz.append(c)
+        else: havuz += [x for x in cb.arsiv_karsiligi(c, row) if x not in havuz]
+    kancalar = [c for c in cb.kanca_cumleleri(row) if arsivde(c)]
+    konular = [("lira", r"^Fiyatı|^Satış fiyatı"), ("metrekare", r"metrekare"), ("deniz", r"^Denize|Denize uzaklığı"),
+               ("imar", r"imar"), ("ruhsat", r"ruhsat"), ("tapu", r"tapu"), ("altyap", r"elektrik|su mevcut|Altyapı")]
+    kullanilan, out, eksik = set(), [], []
+    for s in sahneler:
+        if arsivde(s["soz"]):
+            out.append(s); kullanilan.add(s["soz"]); continue
+        yeni = None
+        if s["tip"] == "giris":
+            yeni = next((c for c in kancalar + havuz if c not in kullanilan), None)
+        elif s["tip"] == "kapanis":
+            evli = bool(row.get("alt_tur")) or row.get("category") in ("ev", "arsa-ev")
+            yeni = kalip_plan.KAPANIS_EV if evli else kalip_plan.KAPANIS_ARSA
+            if not arsivde(yeni): yeni = None
+        else:
+            metin = (s["soz"] + " " + str(s.get("baslik") or "")).lower()
+            for anahtar, desen in konular:
+                if anahtar in metin or (anahtar == "metrekare" and "m²" in metin):
+                    yeni = next((c for c in havuz if c not in kullanilan and re.search(desen, c, re.I)), None)
+                    break
+        eksik.append(s["soz"])
+        if yeni:
+            s = dict(s, soz=yeni); out.append(s); kullanilan.add(yeni)
+            log(f"arşivdeki kayıtla: {yeni}")
+        else:
+            log(f"arşivde sesi yok, sahne çıkarıldı: {s['soz'][:70]}")
+    for i, s in enumerate(out): s["no"] = i + 1
+    return out, eksik
 
 
 def uret(row, bolge, klasor, sessiz=False):
     os.makedirs(klasor, exist_ok=True); seg = os.path.join(klasor, "seg"); os.makedirs(seg, exist_ok=True)
     sahneler, bilgi = senaryo(row, bolge)
+    if not sessiz:
+        sahneler, eksik = arsive_uydur(sahneler, row)
+        json.dump(eksik, open(os.path.join(klasor, "eksik_sesler.json"), "w"), ensure_ascii=False, indent=1)
+        if len([s for s in sahneler if s["tip"] == "foto"]) < 3 or not any(s["tip"] == "kapanis" for s in sahneler):
+            raise SystemExit(f"Arşivdeki kayıtlarla yeterli sahne kurulamadı ({len(sahneler)} sahne); eksik cümleler panele bildirildi.")
     json.dump(sahneler, open(os.path.join(klasor, "senaryo.json"), "w"), ensure_ascii=False, indent=1)
     # fotoğraflar
     urls = fotolar(row)[:10]; yollar = []
