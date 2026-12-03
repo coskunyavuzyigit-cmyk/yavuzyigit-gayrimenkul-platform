@@ -26,7 +26,7 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ParcelMap from '@/components/ParcelMap';
 import AudioOverviewPlayer from '@/components/AudioOverviewPlayer';
-import { useListing, navigate } from '@/lib/router';
+import { useListing, navigate, listingKey } from '@/lib/router';
 import { useSiteSettings } from '@/lib/siteSettings';
 import { generateListingPdfReport } from '@/lib/pdfReport';
 import {
@@ -45,6 +45,7 @@ import DetailGallery from '@/components/DetailGallery';
 import { INFRA_OPTIONS, INFRA_LABELS, type InfraKey } from '@/lib/descriptionParser';
 import { usePageTitle } from '@/lib/brand';
 import { listingSeoTitle } from '@/lib/seoText';
+import { ANA_SITE } from '@/lib/anaSite';
 
 function ACTIVE_INFRA_BADGES(infra: Listing['infrastructure']): { key: InfraKey; label: string }[] {
   if (!infra) return [];
@@ -158,6 +159,12 @@ export default function ListingDetailPage({ id }: { id: string }) {
               </div>
               <h1 className="heading-1 mt-3 !text-xl sm:!text-3xl md:!text-4xl">{listing.title}</h1>
               <SpecChips listing={listing} className="mt-2.5" />
+              <a
+                href={`${ANA_SITE}/ilanlar/${encodeURIComponent(listingKey(listing))}`}
+                className="mt-2 inline-flex text-xs font-semibold text-amber-400 hover:text-amber-300"
+              >
+                Bu ilan ana sitemizde: yavuzyigitgayrimenkul.com →
+              </a>
               <div className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-400">
                 <span className="flex items-center gap-1.5">
                   <Maximize className="h-4 w-4 text-amber-500" />

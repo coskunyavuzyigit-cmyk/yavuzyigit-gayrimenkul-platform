@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { routePath, useRoute } from '@/lib/router';
+import { kanonik } from '@/lib/anaSite';
 import HomePage from '@/pages/HomePage';
 import MainPanelNotice from '@/pages/MainPanelNotice';
 import { InAppBrowserPrompt } from '@/components/MapOverlays';
@@ -20,9 +21,10 @@ export default function App() {
   const route = useRoute();
 
   // Sayfa içinde gezinirken canonical adres de güncellensin (ilk açılışta sunucu zaten doğru yazar).
+  // İlan, bölge ve ana sayfanın asıl adresi ana sitededir (src/lib/anaSite.ts).
   useEffect(() => {
     const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (link) link.href = `https://karasukocaali.com${routePath(route)}`;
+    if (link) link.href = kanonik(routePath(route));
   }, [route]);
 
   return (

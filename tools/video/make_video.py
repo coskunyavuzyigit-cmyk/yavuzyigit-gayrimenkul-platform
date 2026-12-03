@@ -251,9 +251,12 @@ def cta_background(img):
     return Image.blend(bg, Image.new("RGB", (W, H), (8, 12, 20)), 0.55)
 
 # ---------- ses ----------
-TTS_URL = os.environ.get("TTS_URL", "https://yavuzyigit.app.n8n.cloud/webhook/ses-ornek-q7k3m9x2v4")
+# OpenAI sesi yalnız TTS_URL verilirse kullanılır; varsayılan ses edge-tts.
+TTS_URL = os.environ.get("TTS_URL", "")
 
 def tts_openai(text, voice, path):
+    if not TTS_URL:
+        sys.exit("OpenAI sesi için TTS_URL tanımlı değil; edge-tts sesi seçin.")
     q = urllib.parse.urlencode({"voice": voice, "text": text})
     last = None
     for _ in range(3):

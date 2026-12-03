@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Son kontrol: bitmiş videoyu Yönetmen'e (n8n "Video Kontrol" webhook'u, görsel yapay zekâ) denetletir.
+"""Son kontrol: bitmiş videoyu Yönetmen'in kontrol akışına (yonetmen_cagir, görsel yapay zekâ) denetletir.
 
 Videodan kapak + her ~2,5 sn'de bir kare alır; senaryo (söz + ekran yazıları) ve Whisper'ın duyduğu metinle birlikte
 gönderir. Dönen sonuç <video>-kontrol.json olarak kaydedilir; yüksek önemli sorun varsa çıkış kodu 5'tir.
@@ -7,7 +7,7 @@ Kullanım: video_kontrol.py video.mp4 is.json [--ses video-ses.json]
 """
 import argparse, base64, json, os, subprocess, sys, tempfile, urllib.request
 
-ADRES = os.environ.get("VIDEO_KONTROL_URL", "https://yavuzyigit.app.n8n.cloud/webhook/video-kontrol-k8p3")
+ADRES = os.environ.get("VIDEO_KONTROL_URL", "")  # verilirse bu adres kullanılır; yoksa yonetmen_cagir
 
 
 def sure(yol):
@@ -63,7 +63,7 @@ def main():
     try:
         if os.environ.get("VIDEO_KONTROL_URL"):
             sonuc = json.load(urllib.request.urlopen(istek, timeout=240))
-        else:  # n8n yerine (Kasım 2026): Yönetmen kontrol akışı GitHub'da, OpenAI sitenin kapısından
+        else:  # Yönetmen kontrol akışı GitHub'da, OpenAI sitenin kapısından
             sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
             import yonetmen_cagir
             sonuc = yonetmen_cagir.cagir("kontrol", json.loads(govde.decode()), 600)

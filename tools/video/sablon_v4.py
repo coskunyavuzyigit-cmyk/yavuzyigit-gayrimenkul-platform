@@ -2,7 +2,7 @@
 """YAVUZYİĞİT ilan videosu — Şablon v4 (ücretsiz, tam kalite 1080x1920).
 
 Her kare Python (Pillow) ile çizilir, ffmpeg ile MP4'e dönüştürülür.
-Girdi: iş dosyası (JSON) — n8n'deki "Senaryo Hazırla" çıktısı + her sahnenin ses dosyası.
+Girdi: iş dosyası (JSON) — senaryo çıktısı + her sahnenin ses dosyası.
 
 {
   "ilan_id": "...", "link": "https://...",

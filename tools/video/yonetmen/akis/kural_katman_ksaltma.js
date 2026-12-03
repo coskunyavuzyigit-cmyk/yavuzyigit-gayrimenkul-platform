@@ -1,6 +1,6 @@
 // KURAL KATMANI (17 Kasım 2026, Coşkun Bey onayı): yapay zekâya gitmeden hemen önce çalışır.
 // 1) Eski istemlerde kalan ve kurallar tablosuyla çelişen satırları ayıklar / düzeltir.
-// 2) n8n "yonetmen_kurallari" tablosundaki güncel kuralları (bu role ait olanlar) istemin sonuna ekler.
+// 2) "yonetmen_kurallari" tablosundaki güncel kuralları (bu role ait olanlar) istemin sonuna ekler.
 // Kural değiştirmek için koda değil tabloya satır eklenir (aynı kural_no'nun en yeni tarihlisi geçerli).
 const ROL = 'kisaltma';
 const j = $input.first().json;

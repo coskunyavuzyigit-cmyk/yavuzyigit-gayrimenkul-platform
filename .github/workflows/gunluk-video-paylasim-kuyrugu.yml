@@ -1,5 +1,5 @@
 name: gunluk-video-paylasim-kuyrugu
-# Günlük paylaşım kuyruğu (n8n "Paylaşım Kuyruğu"nun yerine, Kasım 2026).
+# Günlük paylaşım kuyruğu.
 # Günde 2 kez ana sitenin /api/public/paylasim-kuyrugu kapısını çağırır; site son 7 günde Instagram'da
 # paylaşılmamış ilanın en yeni onaylı videosunu Instagram Reels + Facebook'ta paylaşır.
 # (Ad "gunluk-video" ile başlamalı: kapı yalnız bu adlı iş akışlarının kimlik belgesini kabul ediyor.)

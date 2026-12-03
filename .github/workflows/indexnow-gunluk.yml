@@ -1,5 +1,5 @@
 name: indexnow-gunluk
-# Her sabah ana sitenin adreslerini IndexNow'a (Bing, Yandex…) bildirir (n8n "IndexNow" akışının yerine, Kasım 2026).
+# Her sabah ana sitenin adreslerini IndexNow'a (Bing, Yandex…) bildirir.
 # Kapı anahtarsızdır ve kendi site haritasını gönderir; 10 dakikada birden sık çalışmaz.
 on:
   schedule:

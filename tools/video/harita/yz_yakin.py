@@ -1,22 +1,21 @@
 """3B açılışın yakın planı: parsel çevresindeki karolar yapay zekâ ile netleştirilir (aynı açı, aynı yerleşim).
 
-karolar.py'nin ürettiği z19 karoları (Real-ESRGAN) birleştirilir, n8n "Video Açılışı Yapay Zekâ Yakın Plan"
-akışına gönderilir (OpenAI gpt-image, sahibin hesabı; video hattında anahtar yok), dönen görüntü aynı piksellere
+karolar.py'nin ürettiği z19 karoları (Real-ESRGAN) birleştirilir, YZ_YAKIN_URL'deki görüntü servisine gönderilir (OpenAI gpt-image, sahibin hesabı; video hattında anahtar yok), dönen görüntü aynı piksellere
 geri yazılır (z19 + z20, kenarlarda yumuşak geçiş). Görüntünün haritadaki yeri karolardan bilindiği için hizalama
 gerekmez.
 
 Güvenlik: yapay zekâ yerleşimi oynattıysa (yol/ev kenarları orijinalle örtüşmüyorsa) sonuç REDDEDİLİR ve karolara
-dokunulmaz; n8n yanıt vermezse de öyle. Video hiçbir durumda bozulmaz.
+dokunulmaz; servis tanımlı değilse ya da yanıt vermezse de öyle. Video hiçbir durumda bozulmaz.
 
 Kullanım: python yz_yakin.py karo_klasoru [rapor.json]
-Ortam: YZ_YAKIN_URL (varsayılan n8n webhook), YZ_YAKIN_ESIK (yapı benzerliği eşiği, varsayılan 0.30),
+Ortam: YZ_YAKIN_URL (yoksa adım atlanır), YZ_YAKIN_ESIK (yapı benzerliği eşiği, varsayılan 0.30),
        YZ_YAKIN_ONIZLEME (klasör verilirse önce/sonra görüntüleri oraya yazılır; deneme için)
 """
 import base64, json, math, os, sys, urllib.request
 import cv2
 import numpy as np
 
-URL = os.environ.get("YZ_YAKIN_URL", "https://yavuzyigit.app.n8n.cloud/webhook/video-yakin-yz-m4t8q2")
+URL = os.environ.get("YZ_YAKIN_URL", "")  # tanımlı değilse yakın plan netleştirmesi atlanır
 ESIK = float(os.environ.get("YZ_YAKIN_ESIK", "0.30"))
 Z = 19
 
@@ -46,6 +45,7 @@ def main():
     rapor_yol = sys.argv[2] if len(sys.argv) > 2 else None
     rapor = {"kullanildi": False}
     try:
+        if not URL: raise RuntimeError("YZ_YAKIN_URL tanımlı değil")
         b = json.load(open(os.path.join(klasor, "bilgi.json")))["bounds"]   # [w, s, e, n]
         x0, y0 = karo(b[0] + 1e-9, b[3] - 1e-9, Z); x1, y1 = karo(b[2] - 1e-9, b[1] + 1e-9, Z)
         nx, ny = x1 - x0 + 1, y1 - y0 + 1

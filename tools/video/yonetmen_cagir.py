@@ -1,4 +1,4 @@
-"""n8n Yönetmen webhook'larının yerine: tools/video/yonetmen/calistir.mjs (Node) çalıştırılır.
+"""Yönetmen akışı: tools/video/yonetmen/calistir.mjs (Node) çalıştırılır.
 Veri ve OpenAI sitenin kapısından (GitHub OIDC). Kullanım: yonetmen_cagir.cagir("plan"|"drone"|"kontrol", istek) -> dict
 """
 import json, os, subprocess, tempfile

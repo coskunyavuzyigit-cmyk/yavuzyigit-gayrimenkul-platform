@@ -7,6 +7,8 @@
 import { anaIlanBul } from '../worker/ana';
 import type { Env } from '../worker/index';
 
+import { ANA_SITE } from '../src/lib/anaSite';
+
 const SITE = 'https://karasukocaali.com';
 const BRAND = 'Karasu Mertyapı';
 const HIDDEN = ['passive', 'sold', 'draft'];
@@ -124,18 +126,20 @@ export default async function handler(request: Request, env: Env): Promise<Respo
 
   const t = texts(row);
   const slug = str(row.slug) || str(row.id);
-  const canonical = `${SITE}/ilan/${encodeURIComponent(slug)}`;
+  const adres = `${SITE}/ilan/${encodeURIComponent(slug)}`;
   // Old address (id or previous slug) → permanent redirect to the current slug.
   if (key && key !== slug.replace(/[^A-Za-z0-9_\-çğıöşüÇĞİÖŞÜ]/g, '').slice(0, 200)) {
-    return Response.redirect(canonical, 301);
+    return Response.redirect(adres, 301);
   }
+  // Asıl adres ana sitedeki ilan sayfasıdır (src/lib/anaSite.ts).
+  const canonical = `${ANA_SITE}/ilanlar/${encodeURIComponent(slug)}`;
   const image = firstImage(row);
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(t.title)}</title>`);
   html = html.replace(/<meta\s+name="description"[\s\S]*?\/>/i, `<meta name="description" content="${esc(t.description)}" />`);
   html = html.replace(/<link rel="canonical"[^>]*>/i, `<link rel="canonical" href="${esc(canonical)}" />`);
   html = setMeta(html, 'property', 'og:type', 'product');
-  html = setMeta(html, 'property', 'og:url', canonical);
+  html = setMeta(html, 'property', 'og:url', adres); // paylaşım önizlemesi bu sitenin adresinde
   // WhatsApp önizlemesi: kısa yazı (1 satır başlık + 1 satır yer) ki dik fotoğraf büyük görünsün.
   const shareTitle = [t.area > 0 ? `${m2(t.area)} ${t.type}` : '', t.price > 0 ? tl(t.price) : ''].filter(Boolean).join(' · ') || t.title;
   const sharePlace = [t.n, t.d].filter(Boolean).join(', ') || BRAND;
@@ -175,7 +179,7 @@ export default async function handler(request: Request, env: Env): Promise<Respo
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: BRAND, item: `${SITE}/` },
+      { '@type': 'ListItem', position: 1, name: 'YAVUZYİĞİT Gayrimenkul', item: `${ANA_SITE}/` },
       { '@type': 'ListItem', position: 2, name: t.title.replace(` | ${BRAND}`, ''), item: canonical },
     ],
   };
