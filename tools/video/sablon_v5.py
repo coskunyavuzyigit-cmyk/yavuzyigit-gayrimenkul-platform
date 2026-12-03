@@ -6,7 +6,7 @@ kutusu, kırmızı konum iğnesi + yer adı, el yazısı notlar (ok, kendini çi
 tapu parseli varsa uydu uçuşu: sarı çizgi kendini çizer → yeşil dolgu → beton duvar
 → arazinin üstüne yatık m² yazısı. Altyazı yok; bilgi ekranda not olarak görünür.
 
-İş dosyası v4 ile aynı (n8n "Senaryo" + sahne sesleri).
+İş dosyası v4 ile aynı (senaryo + sahne sesleri).
 Kullanım: sablon_v5.py --is is.json --cikis video.mp4 [--muzik m.mp3] [--hizli]
 """
 import argparse, json, math, os, subprocess, sys, tempfile

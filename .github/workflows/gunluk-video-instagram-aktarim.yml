@@ -1,5 +1,5 @@
 name: gunluk-video-instagram-aktarim
-# Günlük Instagram aktarımı (n8n "Instagram → site taslak" akışının yerine, Kasım 2026).
+# Günlük Instagram aktarımı.
 # Her gün ana sitenin /api/public/instagram-cek kapısını çağırır; site Instagram işletme hesabının son gönderilerini
 # kendisi okur, yeni ilan gönderilerini panelde İlanlar → "Sosyal medyadan gelen taslaklar"a taslak olarak ekler.
 # (Ad "gunluk-video" ile başlamalı: kapı yalnız bu adlı iş akışlarının kimlik belgesini kabul ediyor.)

@@ -9,6 +9,7 @@
 //   /api/ana/*        → ana sitenin anahtarsız kapıları (ilan listesi, parsel, videolar), aynı adresten
 //   /api/drone-ai     → isteğe bağlı yapay zekâ drone görseli (api/drone-ai.ts)
 // İlan verisi ana siteyle aynı yerden gelir (worker/ana.ts); Supabase'e gidilmez.
+import { BU_SITE, kanonik } from '../src/lib/anaSite';
 import ilan from '../api/ilan';
 import bolge from '../api/bolge';
 import { regionByPath } from '../src/content/regions';
@@ -128,5 +129,18 @@ async function yonlendir(request: Request, env: Env, url: URL): Promise<Response
   if (!/\.[a-z0-9]{2,5}$/i.test(temiz) && !UYGULAMA_SAYFALARI.has(temiz) && !temiz.startsWith('/admin/') && temiz !== '/home') {
     return bilinmeyenSayfa(request, env, url);
   }
+  if (UYGULAMA_SAYFALARI.has(temiz) && temiz !== '/index.html') return uygulamaSayfasi(request, env, temiz);
   return env.ASSETS.fetch(request);
+}
+
+/** Hazır uygulama sayfası; canonical, sayfanın asıl adresine çevrilir (ana sayfa → ana site, kampanya → kendisi). */
+async function uygulamaSayfasi(request: Request, env: Env, yol: string): Promise<Response> {
+  const res = await env.ASSETS.fetch(request);
+  if (!(res.headers.get('content-type') ?? '').includes('text/html')) return res;
+  const href = kanonik(yol);
+  return new HTMLRewriter()
+    .on('link[rel="canonical"]', { element: (e) => { e.setAttribute('href', href); } })
+    // Paylaşım önizlemesi sayfanın kendi adresinde kalır.
+    .on('meta[property="og:url"]', { element: (e) => { e.setAttribute('content', `${BU_SITE}${yol === '/' ? '/' : yol}`); } })
+    .transform(res);
 }

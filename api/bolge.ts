@@ -7,7 +7,7 @@ import { anaIlanlar } from '../worker/ana';
 import type { Env } from '../worker/index';
 import { REGIONS, regionByPath, regionFaq, type Region } from '../src/content/regions';
 
-const SITE = 'https://karasukocaali.com';
+import { ANA_SITE, BU_SITE } from '../src/lib/anaSite';
 const BRAND = 'Karasu Mertyapı';
 const HIDDEN = ['passive', 'sold', 'draft'];
 const MAX_LINKS = 30;
@@ -67,6 +67,7 @@ ${r.paragraphs.map((p) => `<p>${esc(p)}</p>`).join('\n')}
 <h3>Bölgenin öne çıkanları</h3>
 <ul>${r.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>
 <p><strong>Kimler için uygun?</strong> ${esc(r.suitableFor)}</p>
+<p><a href="${ANA_SITE}/${r.slug}" style="color:#fbbf24">${esc(r.district)} ilanlarının tamamı ve rehberler: yavuzyigitgayrimenkul.com</a></p>
 <p><small>Bu yazı genel bir bölge rehberidir, yatırım tavsiyesi değildir. Parselin imar bilgisini belediyeden teyit edin.</small></p>
 <h2>${esc(r.district)} satılık arsa ilanları</h2>
 ${links.length ? `<ul>${links.map((l) => `<li><a href="${esc(l.href)}" style="color:#fbbf24">${esc(l.text)}</a></li>`).join('')}</ul>` : '<p>Güncel ilanlar sayfa açılınca yüklenir.</p>'}
@@ -88,13 +89,14 @@ export default async function handler(request: Request, env: Env): Promise<Respo
   if (!shellRes.ok) return env.ASSETS.fetch(request);
   let html = await shellRes.text();
 
-  const canonical = `${SITE}${region.path}`;
+  // Asıl adres ana sitedeki bölge sayfasıdır (src/lib/anaSite.ts).
+  const canonical = `${ANA_SITE}/${region.slug}`;
   const title = `${region.seoTitle} | ${BRAND}`;
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${esc(title)}</title>`);
   html = html.replace(/<meta\s+name="description"[\s\S]*?\/>/i, `<meta name="description" content="${esc(region.seoDescription)}" />`);
   html = html.replace(/<link rel="canonical"[^>]*>/i, `<link rel="canonical" href="${esc(canonical)}" />`);
   html = setMeta(html, 'property', 'og:type', 'website');
-  html = setMeta(html, 'property', 'og:url', canonical);
+  html = setMeta(html, 'property', 'og:url', `${BU_SITE}${region.path}`); // paylaşım önizlemesi bu sitenin adresinde
   html = setMeta(html, 'property', 'og:title', region.seoTitle);
   html = setMeta(html, 'property', 'og:description', region.seoDescription);
   html = setMeta(html, 'name', 'twitter:title', region.seoTitle);
@@ -109,7 +111,7 @@ export default async function handler(request: Request, env: Env): Promise<Respo
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
-      { '@type': 'ListItem', position: 1, name: BRAND, item: `${SITE}/` },
+      { '@type': 'ListItem', position: 1, name: 'YAVUZYİĞİT Gayrimenkul', item: `${ANA_SITE}/` },
       { '@type': 'ListItem', position: 2, name: `${region.district} satılık arsa`, item: canonical },
     ],
   };

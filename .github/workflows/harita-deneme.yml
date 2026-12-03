@@ -1,5 +1,5 @@
 name: harita-acilis-deneme
-# Yalnız elle çalışır. Bir ilanın yakın plan karolarını yapay zekâ ile netleştirir (harita/yz_yakin.py, n8n → OpenAI):
+# Yalnız elle çalışır. Bir ilanın yakın plan karolarını yapay zekâ ile netleştirir (harita/yz_yakin.py; YZ_YAKIN_URL gerekir):
 # önce/sonra görüntüleri + yapay zekâlı 3B açılış videosu ve son karesi deneme dalına yazılır.
 # Arşive, panele ya da sosyal medyaya HİÇBİR ŞEY gitmez (ad "gunluk-video" ile başlamaz → gunluk-yukle kabul etmez).
 on:

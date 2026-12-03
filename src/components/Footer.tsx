@@ -113,7 +113,12 @@ export default function Footer() {
       <div className="border-t border-slate-800/80">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-5 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
           <span>© {new Date().getFullYear()} {BRAND_NAME}. Tüm hakları saklıdır.</span>
-          <span>Sakarya • Türkiye</span>
+          <span>
+            Ana sitemiz:{' '}
+            <a href="https://yavuzyigitgayrimenkul.com/" className="font-semibold text-amber-400 hover:text-amber-300">
+              yavuzyigitgayrimenkul.com
+            </a>
+          </span>
         </div>
       </div>
     </footer>

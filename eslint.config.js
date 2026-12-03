@@ -5,8 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  // n8n Code düğümü parçacıkları modül değildir (üst düzey return); lint dışında tutulur.
-  { ignores: ['dist', 'tools/video/yonetmen_n8n/**'] },
+  // Yönetmen akış parçacıkları modül değildir (üst düzey return; calistir.mjs sarar); lint dışında tutulur.
+  { ignores: ['dist', 'tools/video/yonetmen/akis/**'] },
   {
     extends: [js.configs.recommended, ...tseslint.configs.recommended],
     files: ['**/*.{ts,tsx}'],

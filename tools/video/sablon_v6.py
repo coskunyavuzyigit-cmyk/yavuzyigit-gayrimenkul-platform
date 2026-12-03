@@ -2,7 +2,7 @@
 """YAVUZYİĞİT ilan videosu — Şablon v6 ("Yapay Zekâ Yönetmen" planıyla, 1080x1920).
 
 Akış (her ilan için aynı):
-  1. Plan (n8n "Video Yönetmen"): sahneler, fotoğraf seçimi ve iyileştirme işlemleri, drone bölümü
+  1. Plan (Yönetmen, tools/video/yonetmen): sahneler, fotoğraf seçimi ve iyileştirme işlemleri, drone bölümü
   2. Sesler (Manus, sahne başına bir mp3) -> sahne süreleri sesten hesaplanır (tam senkron)
   3. Harita açılışı: MapLibre + Esri uydu (Real-ESRGAN netleştirilmiş yakın karolar) + AWS yükselti,
      kırmızı parsel sınırı (harita/render.mjs). Panelden "uydudan drone fotoğrafı" eklendiyse (is.json "uydu_yakin")
@@ -553,8 +553,8 @@ def main():
             net_arg = ["esr_tiles_is"]
         except Exception as e:
             print("netleştirilmiş karolar atlandı:", e); net_arg = []
-        # Yapay zekâ ile yakın plan (YZ_YAKIN=1): parsel çevresindeki karolar n8n → OpenAI ile aynı açıda netleştirilir.
-        # Yerleşim değişmişse ya da n8n yanıt vermezse karolara dokunulmaz (harita/yz_yakin.py).
+        # Yapay zekâ ile yakın plan (YZ_YAKIN=1): parsel çevresindeki karolar yapay zekâ ile aynı açıda netleştirilir.
+        # Yerleşim değişmişse ya da servis yanıt vermezse karolara dokunulmaz (harita/yz_yakin.py).
         yz_acilis = False
         if net_arg and not onbellek and os.environ.get("YZ_YAKIN") == "1":
             try:

@@ -8,7 +8,6 @@ V = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, V)
 import foto  # noqa
 
-N8N = "https://yavuzyigit.app.n8n.cloud/webhook/"
 d, ad = sys.argv[1], sys.argv[2]
 os.chdir(d)
 ilan = json.load(open("ilan.json")); ilan = ilan[0] if isinstance(ilan, list) else ilan
@@ -68,7 +67,7 @@ if not os.path.exists("zeka.json"):
 
 # 3b) Panel → "Uydudan drone fotoğrafı" → "İlana ekle" ile gelen görseller (dosya adı .../uydu-drone-<zaman>.jpg).
 # Uydu görüntüsünden renk/ışık/netlik ile dönüştürülmüştür (yeni bir şey çizilmez), gerçek drone çekimi DEĞİLDİR.
-# Yönetmen'e "tur" alanıyla söylenir (n8n bu alanı zaten iletiyor; canlı n8n akışına dokunmak gerekmez) ve
+# Yönetmen'e "tur" alanıyla söylenir ve
 # görsel/afiş sanılıp elenmesin diye kullanılabilir işaretlenir.
 UYDU_DRONE_TUR = ("uydudan drone fotoğrafı (uydu görüntüsünden dönüştürülmüş yukarıdan bakış, gerçek drone çekimi değil; "
                   "harita/uydu açılışının hemen ardından parseli yakından gösteren arsa sahnesi olarak kullan, "
@@ -126,7 +125,7 @@ for _deneme in range(3):
             y = reklam_plan.yap(ilan, fotolar, reklam_plan.senaryo_oku(REKLAM_KODU))
         elif os.environ.get("PLAN_MODU", "kalip") == "yonetmen":
             log("Yönetmen isteği gönderiliyor", f"(deneme {_deneme + 1})")
-            import yonetmen_cagir  # n8n yerine (Kasım 2026): aynı akış GitHub'da, OpenAI sitenin kapısından
+            import yonetmen_cagir  # Yönetmen akışı GitHub'da, OpenAI sitenin kapısından
             y = yonetmen_cagir.cagir("plan", istek)
         else:  # varsayılan: kalıp plan (yapay zekâsız, ücretsiz; sözler cümle bankasından)
             import kalip_plan

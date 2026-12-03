@@ -1,6 +1,5 @@
 name: gunluk-video-v4
-# Günlük ilan videosu — n8n'siz (Kasım 2026).
-# Eskiden n8n bir iş paketi hazırlıyor, bu akış onu bekliyordu; n8n kapatıldı.
+# Günlük ilan videosu — iş paketi bu akışın içinde hazırlanır.
 # Artık: günde 2 kez, henüz videosu olmayan ilk ilanı seçer (ana sitenin sırasıyla: öne çıkanlar önce)
 # ve Yönetmen akışını (gunluk-video-yonetmen.yml) o ilanla çalıştırır. Video sitelerde "onay bekliyor"a düşer.
 # Videosu olup olmadığı arşivdeki dosyaya bakılarak anlaşılır (arsiv/<iş kimliği>.mp4); aynı ilana iki kez video yapılmaz.

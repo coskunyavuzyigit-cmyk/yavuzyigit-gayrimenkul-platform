@@ -1,6 +1,6 @@
 
 const h = $('Yönetmen İstemi').first().json;
-// OpenAI yanıtı dosya olarak alınır ve UTF-8 çözülür (n8n'in karakter tahmini emoji içeren Türkçe metni bozuyordu)
+// OpenAI yanıtı dosya olarak alınır ve UTF-8 çözülür (karakter tahmini emoji içeren Türkçe metni bozabiliyor)
 const _buf = await this.helpers.getBinaryDataBuffer(0, 'data');
 const cevap = JSON.parse(_buf.toString('utf8'));
 const c = cevap;

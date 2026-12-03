@@ -14,7 +14,6 @@ import json, os, re, subprocess, sys, time, urllib.request
 V = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, V)
 import drone, drone_kurgu  # noqa: E402
 
-N8N = os.environ.get("N8N_WEBHOOK", "https://yavuzyigit.app.n8n.cloud/webhook/")
 log = lambda *a: print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 
@@ -106,7 +105,7 @@ def main():
                  "kareler": kareler}
         for deneme in range(3):
             log("Drone Yönetmen isteği gönderiliyor", f"(deneme {deneme + 1})")
-            import yonetmen_cagir  # n8n yerine (Kasım 2026): aynı akış GitHub'da, OpenAI sitenin kapısından
+            import yonetmen_cagir  # Yönetmen akışı GitHub'da, OpenAI sitenin kapısından
             y = yonetmen_cagir.cagir("drone", istek)
             hatalar = soz_hatalari(y["plan"], b)
             if not hatalar: break

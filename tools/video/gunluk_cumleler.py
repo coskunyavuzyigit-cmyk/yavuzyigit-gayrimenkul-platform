@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Günlük ilan videosunun (n8n "İlan Seç ve Talimat Hazırla") üreteceği seslendirme cümlelerini önceden çıkarır.
+"""Günlük ilan videosunun üreteceği seslendirme cümlelerini önceden çıkarır.
 
 Cümleler ilan verisinden kalıpla üretildiği için hangi ilana hangi cümlenin geleceği bellidir.
 Bu araç yayındaki bütün ilanlar için o cümleleri hesaplar; böylece sesleri önceden (tek Manus görevinde)
 hazırlayıp ses_arsiv'e koyabiliriz ve günlük video hiç kredi harcamadan çalışır.
 
-ÖNEMLİ: Buradaki kalıplar n8n'deki "İlan Seç ve Talimat Hazırla" düğümüyle birebir aynı olmalı.
+ÖNEMLİ: Buradaki kalıplar günlük video iş paketindeki cümlelerle birebir aynı olmalı.
 Düğümdeki cümle kalıbı değişirse burası da değişmeli (yoksa arşiv ıskalar, Manus'a yeniden gider).
 
 Kullanım:
@@ -140,7 +140,7 @@ if __name__ == "__main__":
         for s in eksik: print(" -", s)
 
 
-# --- günlük video iş paketi (n8n "İlan Seç ve Talimat Hazırla" düğümünün karşılığı) -------------
+# --- günlük video iş paketi -------------
 KANCA_DOGA = [
     {"soz": "Şehrin kalabalığından uzak, doğayla iç içe yaşamak isteyenlere müjde!", "ekran": "Doğayla iç içe bir hayat"},
     {"soz": "Kendi bahçenizde huzurlu bir yaşam hayal ediyor musunuz?", "ekran": "Kendi bahçen, kendi huzurun"},

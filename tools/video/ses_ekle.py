@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Manus'ta elle seslendirilen cümleleri ses arşivine (ses_arsiv/) ekler.
 
-n8n kapandığı için (Kasım 2026) Manus'a otomatik görev gidemiyor. Video işi eksik cümleleri listeler
+Manus'a otomatik görev gönderilmez. Video işi eksik cümleleri listeler
 (eksik_sesler.json, iş özeti); Coşkun Bey bunları Manus'ta seslendirtir, dosyalar buraya eklenir ve
 aynı iş kimliğiyle video yeniden çalıştırılır (plan korunur, sesler arşivden gelir).
 
@@ -14,7 +14,7 @@ import argparse, json, os, sys
 
 V = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, V)
 import ses_manus  # noqa: E402
-from ses_doldur import arsive_koy  # noqa: E402
+from ses_manus import arsive_koy  # noqa: E402
 
 
 def main():

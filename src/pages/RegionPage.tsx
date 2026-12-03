@@ -8,6 +8,7 @@ import { useSiteSettings } from '@/lib/siteSettings';
 import { usePageTitle } from '@/lib/brand';
 import { pricePerM2, whatsappUrl } from '@/lib/format';
 import { REGIONS, regionBySlug, regionFaq, type RegionSlug } from '@/content/regions';
+import { ANA_SITE } from '@/lib/anaSite';
 
 // En az bu kadar fiyatlı ilan yoksa ortanca ₺/m² gösterilmez (tek ilan "bölge fiyatı" gibi görünmesin).
 const MIN_FOR_MEDIAN = 4;
@@ -109,6 +110,12 @@ export default function RegionPage({ slug }: { slug: RegionSlug }) {
               <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-[0.15em] text-slate-400"><Users className="h-4 w-4" /> Kimler için uygun?</h3>
               <p className="mt-2 text-sm text-slate-300">{region.suitableFor}</p>
             </div>
+            <a
+              href={`${ANA_SITE}/${region.slug}`}
+              className="flex items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-900/60 p-3 text-sm font-semibold text-amber-400 hover:border-amber-500/40"
+            >
+              {region.district} ilanlarının tamamı ve rehberler ana sitemizde <ArrowRight className="h-4 w-4 shrink-0" />
+            </a>
             <p className="flex gap-2 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-xs leading-relaxed text-amber-200/90">
               <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
               Bu yazı genel bir bölge rehberidir, yatırım tavsiyesi değildir. Parselin imar bilgisini belediyeden teyit edin.
