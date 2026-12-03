@@ -1,10 +1,11 @@
 // /sitemap.xml — built on every request (cached briefly) from the main site's
 // visible listing list (Cloudflare copy), so a listing published in the panel is listed automatically.
 import { anaIlanlar } from '../worker/ana';
+import { REGIONS } from '../src/content/regions';
 
 const SITE = 'https://karasukocaali.com';
 const HIDDEN = ['passive', 'sold', 'draft'];
-const STATIC_PAGES = ['/', '/kampanya/kocaali-arsa', '/kampanya/arsa-anahtar-teslim-ev', '/kampanya/karasu-villa'];
+const STATIC_PAGES = ['/', ...REGIONS.map((r) => r.path), '/kampanya/kocaali-arsa', '/kampanya/arsa-anahtar-teslim-ev', '/kampanya/karasu-villa'];
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c] ?? c);
 
@@ -19,7 +20,7 @@ export default async function handler(): Promise<Response> {
 
   const today = new Date().toISOString().slice(0, 10);
   const urls = [
-    ...STATIC_PAGES.map((p) => ({ loc: `${SITE}${p === '/' ? '/' : p}`, lastmod: today, priority: p === '/' ? '1.0' : '0.6' })),
+    ...STATIC_PAGES.map((p) => ({ loc: `${SITE}${p === '/' ? '/' : p}`, lastmod: today, priority: p === '/' ? '1.0' : REGIONS.some((r) => r.path === p) ? '0.9' : '0.6' })),
     ...rows
       .filter((r) => !HIDDEN.includes(r.status ?? 'published'))
       .map((r) => ({

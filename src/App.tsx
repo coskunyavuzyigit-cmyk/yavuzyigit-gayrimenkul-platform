@@ -1,5 +1,5 @@
-import { lazy, Suspense } from 'react';
-import { useRoute } from '@/lib/router';
+import { lazy, Suspense, useEffect } from 'react';
+import { routePath, useRoute } from '@/lib/router';
 import HomePage from '@/pages/HomePage';
 import MainPanelNotice from '@/pages/MainPanelNotice';
 import { InAppBrowserPrompt } from '@/components/MapOverlays';
@@ -10,6 +10,7 @@ const ListingDetailPage = lazy(() => import('@/pages/ListingDetailPage'));
 const CampaignLandingPage = lazy(() => import('@/pages/CampaignLandingPage'));
 const VideosPage = lazy(() => import('@/pages/VideosPage'));
 const DroneStudioPage = lazy(() => import('@/pages/DroneStudioPage'));
+const RegionPage = lazy(() => import('@/pages/RegionPage'));
 
 const PageFallback = () => (
   <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">Yükleniyor…</div>
@@ -17,6 +18,12 @@ const PageFallback = () => (
 
 export default function App() {
   const route = useRoute();
+
+  // Sayfa içinde gezinirken canonical adres de güncellensin (ilk açılışta sunucu zaten doğru yazar).
+  useEffect(() => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (link) link.href = `https://karasukocaali.com${routePath(route)}`;
+  }, [route]);
 
   return (
     <>
@@ -31,6 +38,8 @@ export default function App() {
         <DroneStudioPage />
       ) : route.name === 'campaign' ? (
         <CampaignLandingPage slug={route.slug} />
+      ) : route.name === 'region' ? (
+        <RegionPage slug={route.slug} />
       ) : route.name === 'admin' ? (
         <MainPanelNotice />
       ) : (

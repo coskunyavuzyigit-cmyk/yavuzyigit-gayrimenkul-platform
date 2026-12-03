@@ -47,11 +47,6 @@ export function normalizeZoningCoefficient(value: number | null | undefined): nu
   return n;
 }
 
-export function roiPercentage(netProfit: number, totalCost: number): number {
-  if (!totalCost || totalCost <= 0) return 0;
-  return (netProfit / totalCost) * 100;
-}
-
 // Haversine distance in km
 export function distanceKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371;

@@ -14,7 +14,6 @@ import {
   Building2,
   Zap,
   Film,
-  TrendingUp,
   Wallet,
   CheckCircle2,
   XCircle,
@@ -27,7 +26,6 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import ParcelMap from '@/components/ParcelMap';
 import AudioOverviewPlayer from '@/components/AudioOverviewPlayer';
-import RoiCalculator from '@/components/RoiCalculator';
 import { useListing, navigate } from '@/lib/router';
 import { useSiteSettings } from '@/lib/siteSettings';
 import { generateListingPdfReport } from '@/lib/pdfReport';
@@ -169,12 +167,6 @@ export default function ListingDetailPage({ id }: { id: string }) {
                   <Layers className="h-3.5 w-3.5" />
                   {formatTRY(ppm2)}/m² Birim Fiyat
                 </span>
-                {listing.estimated_roi_percentage != null && Number(listing.estimated_roi_percentage) > 0 && (
-                  <span className="flex items-center gap-1.5 text-emerald-400">
-                    <TrendingUp className="h-4 w-4" />
-                    %{listing.estimated_roi_percentage} Tahmini getiri
-                  </span>
-                )}
               </div>
             </div>
             <div className="flex flex-col items-start gap-3 lg:items-end">
@@ -305,21 +297,6 @@ export default function ListingDetailPage({ id }: { id: string }) {
         </section>
       )}
 
-      {/* ROI SIMULATOR */}
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
-        <div className="mb-6">
-          <span className="section-eyebrow">YATIRIM SİMÜLATÖRÜ</span>
-          <h2 className="heading-2 mt-2">Canlı ROI & Yatırım Simülatörü</h2>
-          <p className="mt-2 text-sm text-slate-400">
-            Bu ilana özel alış fiyatı, yapı alanı (en fazla 250 m²), birim maliyet ve hedef satış değerlerini ayarlayarak net kâr ve ROI hesaplayın.
-          </p>
-          <p className="mt-1 text-xs text-amber-300/70">
-            Tahmini simülasyon: Hesap resmi ekspertiz veya garanti edilmiş yatırım getirisi değildir. Doğrulanmamış imar/maliyet değerleri kesin veri gibi kullanılmaz.
-          </p>
-        </div>
-        <RoiCalculator defaultPrice={Number(listing.price) || 10_000_000} />
-      </section>
-
       <Footer />
 
       {/* STICKY MOBILE CTA */}
@@ -388,12 +365,6 @@ function ImarTab({ listing }: { listing: Listing }) {
       <InfoRow icon={<Ruler className="h-4 w-4" />} label="Gabari" value={listing.gabari ?? '-'} />
       <InfoRow icon={<Maximize className="h-4 w-4" />} label="Alan" value={formatM2(listing.area_m2)} />
       <InfoRow icon={<FileText className="h-4 w-4" />} label="Tapu Tipi" value={listing.ada && listing.parsel ? 'Müstakil Parsel' : 'Belirtilmemiş'} />
-      <InfoRow
-        icon={<TrendingUp className="h-4 w-4" />}
-        label="Tahmini Kâr Artışı"
-        value={listing.estimated_roi_percentage != null && Number(listing.estimated_roi_percentage) > 0 ? `%${listing.estimated_roi_percentage}` : 'Belirtilmemiş'}
-        accent
-      />
     </div>
   );
 }
@@ -436,8 +407,6 @@ function SwotTab({ listing }: { listing: Listing }) {
     if (infra.single_parcel) arr.push('Müstakil parsel — tek tapu');
     if (infra.soil_study) arr.push('Zemin etüdü yapılmış');
     if (listing.zoning_status) arr.push(`${listing.zoning_status} imar durumu`);
-    if (listing.estimated_roi_percentage && Number(listing.estimated_roi_percentage) > 15)
-      arr.push(`Yüksek tahmini ROI (%${listing.estimated_roi_percentage})`);
     if (arr.length === 0) arr.push('Stratejik konum');
     return arr;
   }, [listing]);
@@ -477,7 +446,7 @@ function SwotTab({ listing }: { listing: Listing }) {
         </div>
         <p className="mt-3 text-sm leading-relaxed text-slate-300">
           {listing.title}, {listing.district} bölgesinde {formatM2(listing.area_m2)} alanıyla
-          {' '}{listing.zoning_status ?? 'imar bilgisi belirtilmemiş'} statüsünde sunulmaktadır. {listing.estimated_roi_percentage != null && Number(listing.estimated_roi_percentage) > 0 ? `Tahmini getiri %${listing.estimated_roi_percentage} olarak girilmiştir.` : 'Getiri bilgisi girilmemiştir.'} Detaylı fizibilite için ekibimizle iletişime geçin.
+          {' '}{listing.zoning_status ?? 'imar bilgisi belirtilmemiş'} statüsünde sunulmaktadır. Detaylı fizibilite için ekibimizle iletişime geçin.
         </p>
       </div>
     </div>

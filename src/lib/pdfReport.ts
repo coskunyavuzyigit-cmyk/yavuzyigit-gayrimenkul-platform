@@ -75,9 +75,6 @@ export async function generateListingPdfReport(l: Listing, settings?: SiteSettin
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.text(`${formatM2(l.area_m2)} • m² Fiyat: ${formatTRY(ppm2)}`, margin + 16, y + 58);
-  if (l.estimated_roi_percentage != null && Number(l.estimated_roi_percentage) > 0) {
-    doc.text(`Tahmini Yıllık Getiri: %${l.estimated_roi_percentage}`, margin + 380, y + 58);
-  }
   y += 90;
 
   // ---- Section: Tapu & İmar ----
@@ -108,23 +105,17 @@ export async function generateListingPdfReport(l: Listing, settings?: SiteSettin
   y = dataTable(doc, infraRows, margin, y, contentW);
   y += 16;
 
-  // ---- Section: Yatırım Özeti ----
+  // ---- Section: Fiyat Özeti ----
   if (y > pageH - 200) {
     doc.addPage();
     y = margin;
   }
-  sectionTitle(doc, 'YATIRIM ÖZETİ', margin, y);
+  sectionTitle(doc, 'FİYAT ÖZETİ', margin, y);
   y += 22;
-  const totalCost = l.price;
-  const roiRaw = l.estimated_roi_percentage;
-  const hasRoi = roiRaw != null && Number(roiRaw) > 0;
-  const roi = hasRoi ? Number(roiRaw) : 0;
-  const estAnnualProfit = (totalCost * roi) / 100;
   const investRows: Array<[string, string]> = [
     ['Toplam Alış Fiyatı', formatTRY(l.price)],
     ['m² Birim Fiyat', formatTRY(ppm2)],
-    ['Tahmini Yıllık Getiri', hasRoi ? `%${roi}` : 'Belirtilmemiş'],
-    ['Tahmini Yıllık Kâr', hasRoi ? formatTRY(estAnnualProfit) : 'Belirtilmemiş'],
+    ['Ada / Parsel', `${l.ada ?? '-'} / ${l.parsel ?? '-'}`],
   ];
   y = dataTable(doc, investRows, margin, y, contentW);
   y += 16;

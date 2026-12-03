@@ -23,6 +23,7 @@ import { pricePerM2, whatsappUrl, hasValidCoordinates } from '@/lib/format';
 import type { ScoredListing } from '@/lib/smartSearch';
 import { usePageTitle } from '@/lib/brand';
 import { CATEGORY_LABELS } from '@/lib/mainSource';
+import { REGIONS } from '@/content/regions';
 
 type SortKey = 'recommended' | 'newest' | 'price_asc' | 'price_desc' | 'ppm2_asc' | 'area_desc';
 type View = 'list' | 'map';
@@ -280,7 +281,7 @@ export default function HomePage() {
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="overflow-hidden rounded-[22px] border border-white/[0.07] bg-slate-900 p-2">
-                  <div className="skeleton aspect-[4/3] w-full rounded-2xl" />
+                  <div className="skeleton aspect-[3/4] w-full rounded-2xl" />
                   <div className="space-y-2.5 px-2.5 pb-1.5 pt-3">
                     <div className="skeleton h-6 w-1/2 rounded" />
                     <div className="skeleton h-4 w-3/4 rounded" />
@@ -327,6 +328,38 @@ export default function HomePage() {
         whatsappPhone={settings.whatsapp_phone}
         onShowCalculator={() => document.getElementById('hesaplayici')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
       />
+
+      {/* ── Bölge rehberi (SEO sayfalarına bağlantı) ─────────────── */}
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-5 max-w-2xl">
+          <span className="section-eyebrow">BÖLGE REHBERİ</span>
+          <h2 className="heading-2 mt-2">Karasu, Kocaali ve Kaynarca'yı tanıyın</h2>
+          <p className="mt-1.5 text-sm text-slate-400">Her ilçenin öne çıkan yanlarını, arsa türlerini ve güncel ilanlarını tek sayfada okuyun.</p>
+        </div>
+        <div className="grid gap-4 md:grid-cols-3">
+          {REGIONS.map((r) => {
+            const count = listings.filter((l) => l.district.toLocaleLowerCase('tr') === r.district.toLocaleLowerCase('tr')).length;
+            return (
+              <a
+                key={r.slug}
+                href={r.path}
+                onClick={(e) => {
+                  if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+                  e.preventDefault();
+                  navigate({ name: 'region', slug: r.slug });
+                }}
+                className="glass-card group flex flex-col gap-2 p-5 transition-colors hover:border-amber-500/40"
+              >
+                <span className="text-lg font-bold text-white">{r.district} satılık arsa</span>
+                <span className="text-sm leading-relaxed text-slate-400">{r.summary}</span>
+                <span className="mt-auto pt-2 text-sm font-semibold text-amber-400 group-hover:text-amber-300">
+                  {count > 0 ? `${count} ilan · ` : ''}Bölge rehberini oku →
+                </span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
 
       {/* ── "We'll find it for you" ──────────────────────────────── */}
       <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -429,11 +462,11 @@ function HeroVisual({ listings, loading }: { listings: Listing[]; loading: boole
   const [imgError, setImgError] = useState(false);
 
   if (loading) {
-    return <div className="skeleton aspect-[4/5] w-full rounded-3xl" />;
+    return <div className="skeleton aspect-[3/4] w-full rounded-3xl" />;
   }
   if (!pick?.cover_image || imgError) {
     return (
-      <div className="grid aspect-[4/5] w-full place-items-center rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-800">
+      <div className="grid aspect-[3/4] w-full place-items-center rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 to-slate-800">
         <Building2 className="h-10 w-10 text-amber-400/50" />
       </div>
     );
@@ -441,10 +474,11 @@ function HeroVisual({ listings, loading }: { listings: Listing[]; loading: boole
   return (
     <button
       onClick={() => navigate({ name: 'listing', id: listingKey(pick) })}
-      className="group relative block aspect-[4/5] w-full overflow-hidden rounded-3xl border border-white/[0.08] text-left shadow-2xl"
+      className="group relative block aspect-[3/4] w-full overflow-hidden rounded-3xl border border-white/[0.08] text-left shadow-2xl"
     >
       <img src={optimizedImage(pick.cover_image, 828)} alt={pick.title} onError={() => setImgError(true)} className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.04]" />
-      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/10 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent" />
+      <div className="photo-fade" />
       <div className="absolute inset-x-5 bottom-5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950">
           <Sparkles className="h-3 w-3" /> Öne çıkan

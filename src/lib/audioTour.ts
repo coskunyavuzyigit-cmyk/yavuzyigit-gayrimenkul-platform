@@ -283,11 +283,6 @@ export function generateTtsNarration(l: {
     parts.push(`gabari ${l.gabari}`);
   }
 
-  // Investment angle
-  if (l.estimated_roi_percentage && l.estimated_roi_percentage > 0) {
-    parts.push(`Tahmini yıllık yatırım getirisi %${l.estimated_roi_percentage} seviyesindedir.`);
-  }
-
   // Price
   if (l.price > 0) {
     const priceStr = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 0 }).format(l.price);

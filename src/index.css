@@ -24,6 +24,18 @@ body {
 }
 
 @layer components {
+  /* İlan fotoğraflarının alt kısmı: aşağı doğru artan bulanıklık + hafif karartma (yazı okunur kalır). */
+  .photo-fade {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 42%;
+    pointer-events: none;
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 45%, #000 100%);
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.6) 45%, #000 100%);
+    background: linear-gradient(to bottom, transparent 0%, rgba(2, 6, 23, 0.55) 100%);
+  }
   .glass-card {
     @apply rounded-2xl border border-slate-800 bg-slate-900/60 backdrop-blur-xl shadow-xl;
   }
