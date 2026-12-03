@@ -1,0 +1,69 @@
+name: gunluk-video-tur
+# (Ad "gunluk-video" ile başlamalı: panelin kapıları yalnız bu adlı iş akışlarının kimlik belgesini kabul ediyor.)
+# 360° SANAL TUR: panelde telefonla çekilen odaların karelerini tek eşdikdörtgen panoramaya diker
+# (tools/tur/tur_motor.py: sensör yönü + görüntü eşleştirme, pozlama dengesi, iç mekân aydınlatma — ücretsiz,
+# yapay zekâ yok), panoramayı R2'ye yükler ve sonucu panele bildirir (hazır / yeniden çek + sebep).
+# Başlatan: panel (GITHUB_DISPATCH_TOKEN varsa oda bitince hemen), yoksa gunluk-video-drone-bekci ya da elle.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: gunluk-video-tur
+  cancel-in-progress: false
+jobs:
+  dik:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Araçlar
+        run: pip install -q numpy opencv-python-headless pillow
+      - name: Bekleyen odaları birleştir ve yükle
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, sys, urllib.request
+          SITE = "https://yavuzyigitgayrimenkul.com"
+          UA = "yavuzyigit-video"
+          def jeton():
+              u, t = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"], os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+              return json.load(urllib.request.urlopen(urllib.request.Request(u + "&audience=gunluk-yukle", headers={"Authorization": "bearer " + t}), timeout=30))["value"]
+          def iste(yol, veri=None, tur="application/octet-stream"):
+              r = urllib.request.Request(SITE + yol, data=veri, method="POST" if veri is not None else "GET",
+                                         headers={"Authorization": "Bearer " + jeton(), "User-Agent": UA, "content-type": tur})
+              return urllib.request.urlopen(r, timeout=120).read()
+          isler = json.loads(iste("/api/public/tur-isleri"))["odalar"]
+          print("Bekleyen oda:", len(isler))
+          hata_var = False
+          for o in isler:
+              oid = o["oda_id"]; k = os.path.join(os.environ["RUNNER_TEMP"], oid); os.makedirs(k, exist_ok=True)
+              print(f"::group::{o.get('ad')} ({oid}) — {len(o['kareler'])} kare")
+              try:
+                  iste("/api/public/gunluk-yukle?dosya=tur-sonuc&is=" + oid, json.dumps({"oda_id": oid, "durum": "isleniyor"}).encode(), "application/json")
+                  liste = []
+                  for x in o["kareler"]:
+                      ad = f"k{int(x['i']):02d}.jpg"
+                      open(os.path.join(k, ad), "wb").write(iste(f"/api/public/tur-isleri?kare={oid}/{int(x['i'])}"))
+                      liste.append({"dosya": ad, "yaw": x.get("yaw", 0), "pitch": x.get("pitch", 0), "roll": x.get("roll", 0)})
+                  json.dump({"kareler": liste, "hfov": o.get("hfov")}, open(os.path.join(k, "kareler.json"), "w"))
+                  subprocess.run([sys.executable, "tools/tur/tur_motor.py", os.path.join(k, "kareler.json"), os.path.join(k, "cikti")], check=True)
+                  s = json.load(open(os.path.join(k, "cikti", "sonuc.json")))
+                  if s["yeniden_cek"]:
+                      sonuc = {"oda_id": oid, "durum": "yeniden_cek", "sebep": "; ".join(s["yeniden_cek"]), "hfov": s["hfov"]}
+                  else:
+                      for dosya, tur_ in (("panorama.jpg", "tur-panorama"), ("kucuk.jpg", "tur-kucuk"), ("panorama_tam.jpg", "tur-tam")):
+                          iste(f"/api/public/gunluk-yukle?dosya={tur_}&is={oid}", open(os.path.join(k, "cikti", dosya), "rb").read(), "image/jpeg")
+                      sonuc = {"oda_id": oid, "durum": "hazir", "pano_data": s["panoData"], "hfov": s["hfov"]}
+              except Exception as e:
+                  hata_var = True
+                  sonuc = {"oda_id": oid, "durum": "hata", "sebep": str(e)[:300]}
+              print(json.dumps(sonuc, ensure_ascii=False))
+              try: iste("/api/public/gunluk-yukle?dosya=tur-sonuc&is=" + oid, json.dumps(sonuc).encode(), "application/json")
+              except Exception as e: print("sonuç bildirilemedi:", e); hata_var = True
+              print("::endgroup::")
+          sys.exit(1 if hata_var else 0)
+          PY
