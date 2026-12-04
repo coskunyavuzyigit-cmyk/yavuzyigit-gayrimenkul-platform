@@ -101,7 +101,7 @@ def _gri(x): return cv2.cvtColor(np.clip(x, 0, 255).astype(np.uint8), cv2.COLOR_
 
 def _cift_olc(A, wa, B, wb):
     """İki yerleşik kare arasındaki kayma (dx, dy piksel) ve örtüşme hatası — faz korelasyonu, örtüşme kutusunda."""
-    m = (wa > 0.02) & (wb > 0.02)
+    m = (wa > 1e-5) & (wb > 1e-5)          # geçerli örtüşme (kenar ağırlığı düşük olsa da; tavan turu kenarda örtüşür)
     if m.sum() < 400: return 0.0, 0.0, None
     ys, xs = np.where(m)
     y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
@@ -138,16 +138,16 @@ def hizala(kareler, hfov, W=1024, tur=2):
     return yaw, pit, hata_top
 
 
-def fov_bul(kareler, adaylar=(42, 48, 54, 60, 66, 74, 84, 96, 108)):
-    """Telefonun kamera görüş açısı bilinmez (tarayıcı EXIF vermez): her aday için hizalama hatası ölçülür."""
-    sonuc = []
-    for a in adaylar:
-        _, _, h = hizala(kareler, a, W=768, tur=1)
-        sonuc.append((h, a))
-    sonuc.sort()
+def fov_bul(kareler, adaylar=(42, 48, 54, 60, 66, 74, 84, 96, 108), ust=None):
+    """Telefonun kamera görüş açısı bilinmez (tarayıcı EXIF vermez): her aday için hizalama hatası ölçülür.
+    Tavan turu (ust) varsa onun hatası da eklenir: iki halka birlikte yanlış açıda oturamaz (tahmin güçlenir)."""
+    def hata(a):
+        h = hizala(kareler, a, W=768, tur=1)[2]
+        if ust: h += hizala(ust, a, W=768, tur=1)[2]
+        return h
+    sonuc = sorted((hata(a), a) for a in adaylar)
     en = sonuc[0][1]
-    # en iyinin çevresinde ince arama
-    ince = [(hizala(kareler, a, W=768, tur=1)[2], a) for a in np.arange(en - 4, en + 4.1, 2)]
+    ince = [(hata(a), a) for a in np.arange(en - 4, en + 4.1, 2)]      # en iyinin çevresinde ince arama
     return float(min(ince)[1]), sonuc
 
 
@@ -159,30 +159,59 @@ def birlestir(kareler_tam, hfov=None, W=4096, log=print):
     for k in kareler_tam:
         h, w = k["img"].shape[:2]; s = 640 / max(h, w)
         kucuk.append({**k, "img": cv2.resize(k["img"], (int(w * s), int(h * s)), interpolation=cv2.INTER_AREA)})
+    # HALKALAR: ana tur (göz hizası) + isteğe bağlı "tavan turu" (telefon ~45° yukarı). Pitch'e göre ayrılır.
+    ust_mu = [k["pitch"] >= 22 for k in kucuk]
+    ana = [i for i, u in enumerate(ust_mu) if not u]; ust = [i for i, u in enumerate(ust_mu) if u]
+    if len(ana) < 6: ana, ust = list(range(len(kucuk))), []          # tek halka gibi davran
+    if len(ust) < 6: ust = []                                         # tavan turu yarımsa kullanılmaz
     if not hfov:
-        hfov, denemeler = fov_bul(kucuk)
+        hfov, denemeler = fov_bul([kucuk[i] for i in ana], ust=[kucuk[i] for i in ust] or None)
         log(f"görüş açısı tahmini: {hfov:.0f}°")
     # yana yatma (roll) işareti tarayıcıdan tarayıcıya değişebilir: iki işaret denenir, iyi oturan seçilir
-    if any(abs(k["roll"]) > 0.8 for k in kucuk):
-        ters = [{**k, "roll": -k["roll"]} for k in kucuk]
-        if hizala(ters, hfov, W=768, tur=1)[2] < hizala(kucuk, hfov, W=768, tur=1)[2]:
+    if any(abs(kucuk[i]["roll"]) > 0.8 for i in ana):
+        ak = [kucuk[i] for i in ana]
+        ters = [{**k, "roll": -k["roll"]} for k in ak]
+        if hizala(ters, hfov, W=768, tur=1)[2] < 0.9 * hizala(ak, hfov, W=768, tur=1)[2]:   # yalnız belirgin iyileşmede
             log("roll işareti ters çevrildi")
-            kucuk = ters; kareler_tam = [{**k, "roll": -k["roll"]} for k in kareler_tam]
-    yaw, pit, hata = hizala(kucuk, hfov, W=1024, tur=3)
-    log(f"hizalama hatası: {hata:.1f}")
+            kucuk = [{**k, "roll": -k["roll"]} for k in kucuk]; kareler_tam = [{**k, "roll": -k["roll"]} for k in kareler_tam]
+    n = len(kucuk)
+    yaw = np.array([k["yaw"] for k in kucuk], float); pit = np.array([k["pitch"] for k in kucuk], float)
+    y_a, p_a, hata = hizala([kucuk[i] for i in ana], hfov, W=1024, tur=3)
+    yaw[ana] = y_a; pit[ana] = p_a
+    log(f"hizalama hatası: {hata:.1f}" + (f" (ana tur {len(ana)} kare, tavan turu {len(ust)} kare)" if ust else ""))
+    if ust:
+        y_u, p_u, h_u = hizala([kucuk[i] for i in ust], hfov, W=1024, tur=2)
+        yaw[ust] = y_u; pit[ust] = p_u
+        # tavan turunu ana tura oturt: her üst kare en yakın açılı ana kareyle örtüşür; ortanca kayma uygulanır
+        Wk = 1024; Hk = Wk // 2; dxs, dys = [], []
+        for i in ust:
+            j = min(ana, key=lambda a: abs(((yaw[a] - yaw[i] + 180) % 360) - 180))
+            A_ = kareyi_yerlestir(kucuk[j]["img"], yaw[j], pit[j], kucuk[j]["roll"], hfov, Wk, Hk)
+            B_ = kareyi_yerlestir(kucuk[i]["img"], yaw[i], pit[i], kucuk[i]["roll"], hfov, Wk, Hk)
+            dx, dy, h_ = _cift_olc(*A_, *B_)
+            if h_ is not None: dxs.append(dx * 360 / Wk); dys.append(-dy * 180 / Hk)
+        if len(dxs) >= 3:
+            yaw[ust] += float(np.clip(np.median(dxs), -15, 15)); pit[ust] += float(np.clip(np.median(dys), -10, 10))
+            log(f"tavan turu oturtuldu ({len(dxs)} çift): yaw {np.median(dxs):+.1f}°, pitch {np.median(dys):+.1f}°")
+        else:
+            log("tavan turu ana tura oturtulamadı (örtüşme az); yalnız ana tur kullanılıyor"); ust = []
+    kullan = sorted(ana + ust)
     H = W // 2
-    yer = [kareyi_yerlestir(k["img"].astype(np.float32), yaw[i], pit[i], k["roll"], hfov, W, H) for i, k in enumerate(kareler_tam)]
-    # kazanç dengeleme (otomatik pozlama farkı): örtüşmelerde ortalama parlaklıklar eşitlenir
-    n = len(yer); A, b = [], []
-    for i in range(n):
-        j = (i + 1) % n
+    yer = {i: kareyi_yerlestir(kareler_tam[i]["img"].astype(np.float32), yaw[i], pit[i], kareler_tam[i]["roll"], hfov, W, H) for i in kullan}
+    # kazanç dengeleme (otomatik pozlama farkı): örtüşen her çiftte ortalama parlaklıklar eşitlenir
+    idx = {i: k for k, i in enumerate(kullan)}; m_ = len(kullan); A, b = [], []
+    ciftler = [(ana[k], ana[(k + 1) % len(ana)]) for k in range(len(ana))] + \
+              ([(ust[k], ust[(k + 1) % len(ust)]) for k in range(len(ust))] if ust else []) + \
+              [(i, min(ana, key=lambda a: abs(((yaw[a] - yaw[i] + 180) % 360) - 180))) for i in ust]
+    for i, j in ciftler:
         m = (yer[i][1] > 0.05) & (yer[j][1] > 0.05)
         if m.sum() > 500:
             li, lj = yer[i][0][m].mean(), yer[j][0][m].mean()
-            r = np.zeros(n); r[i] = li; r[j] = -lj; A.append(r); b.append(0)
-    for i in range(n):
-        r = np.zeros(n); r[i] = 0.15 * 128; A.append(r); b.append(0.15 * 128)   # kazancı 1'e yakın tut
-    g = np.clip(np.linalg.lstsq(np.array(A), np.array(b, float), rcond=None)[0], 0.6, 1.6) if A else np.ones(n)
+            r = np.zeros(m_); r[idx[i]] = li; r[idx[j]] = -lj; A.append(r); b.append(0)
+    for k in range(m_):
+        r = np.zeros(m_); r[k] = 0.15 * 128; A.append(r); b.append(0.15 * 128)   # kazancı 1'e yakın tut
+    g = np.clip(np.linalg.lstsq(np.array(A), np.array(b, float), rcond=None)[0], 0.6, 1.6) if A else np.ones(m_)
+    yer = [yer[i] for i in kullan]
     top = np.zeros((H, W, 3), np.float32); wt = np.zeros((H, W), np.float32)
     for (im, w_), gi in zip(yer, g):
         top += im * gi * w_[..., None]; wt += w_
@@ -192,7 +221,7 @@ def birlestir(kareler_tam, hfov=None, W=4096, log=print):
     satir = np.where(kapsama.mean(1) > 0.97)[0]                 # neredeyse tam kapsanan satırlar
     bant = (int(satir.min()), int(satir.max()) + 1) if len(satir) else (0, 0)
     bilgi = {"hfov": round(float(hfov), 1), "hata": round(float(hata), 2), "kazanc": [round(float(x), 3) for x in g],
-             "yaw": [round(float(x), 2) for x in yaw], "pitch": [round(float(x), 2) for x in pit],
+             "yaw": [round(float(x), 2) for x in yaw], "pitch": [round(float(x), 2) for x in pit], "tavan_turu": len(ust),
              "bant": bant, "bant_derece": [round(90 - bant[0] / H * 180, 1), round(90 - bant[1] / H * 180, 1)],
              "halka_kapali": bool(kapsama[(bant[0] + bant[1]) // 2].all()) if bant[1] > bant[0] else False}
     return eq, kapsama, bilgi
