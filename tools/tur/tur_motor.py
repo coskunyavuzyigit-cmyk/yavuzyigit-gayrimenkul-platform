@@ -54,7 +54,7 @@ def kareyi_yerlestir(img, yaw, pitch, roll, hfov, W, H):
     vfov = 2 * math.degrees(math.atan((h / 2) / f))
     yari = math.hypot(hfov, vfov) / 2 + 2                      # kapsanan açısal yarıçap (pay ile)
     lat0, lat1 = max(-90, pitch - yari), min(90, pitch + yari)
-    y0 = int(max(0, (90 - lat1) / 180 * H)); y1 = int(min(H, (90 - lat0) / 180 * H) + 1)
+    y0 = int(max(0, (90 - lat1) / 180 * H)); y1 = min(H, int((90 - lat0) / 180 * H) + 1)   # +1 payı H'yi aşmasın
     # sütun aralığı: yaw ± (yarı / cos(lat)) — kutuplara yakınsa hepsi
     if lat1 > 80 or lat0 < -80:
         araliklar = [(0, W)]
