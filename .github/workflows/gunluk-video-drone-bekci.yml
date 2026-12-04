@@ -32,7 +32,7 @@ jobs:
              || [ -n "$(gh run list --repo "$GITHUB_REPOSITORY" --workflow gunluk-video-drone.yml --status queued --json databaseId -q '.[0].databaseId')" ]; then
             echo "Drone hattı zaten çalışıyor ($N iş bekliyor)"; exit 0
           fi
-          gh workflow run gunluk-video-drone.yml --repo "$GITHUB_REPOSITORY" && echo "drone işi başlatıldı ($N)"
+          gh workflow run gunluk-video-drone.yml --ref main --repo "$GITHUB_REPOSITORY" && echo "drone işi başlatıldı ($N)"
       - name: Bekleyen inşaat süreci işi var mı?
         env:
           GH_TOKEN: ${{ github.token }}
@@ -46,7 +46,7 @@ jobs:
               echo "İnşaat hattı zaten çalışıyor ($N iş bekliyor)"; exit 0
             fi
           done
-          gh workflow run gunluk-video-insaat.yml --repo "$GITHUB_REPOSITORY" && echo "inşaat işi başlatıldı ($N)"
+          gh workflow run gunluk-video-insaat.yml --ref main --repo "$GITHUB_REPOSITORY" && echo "inşaat işi başlatıldı ($N)"
       - name: Panelden yüklenmiş Manus MP3'ü var mı?
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,7 +61,7 @@ jobs:
               echo "Ses arşivi hattı zaten çalışıyor"; exit 0
             fi
           done
-          gh workflow run gunluk-video-ses-arsiv.yml --repo "$GITHUB_REPOSITORY" && echo "ses arşivi hattı başlatıldı ($N)"
+          gh workflow run gunluk-video-ses-arsiv.yml --ref main --repo "$GITHUB_REPOSITORY" && echo "ses arşivi hattı başlatıldı ($N)"
       - name: Bekleyen 360° tur odası var mı?
         env:
           GH_TOKEN: ${{ github.token }}
@@ -76,4 +76,4 @@ jobs:
               echo "Tur hattı zaten çalışıyor"; exit 0
             fi
           done
-          gh workflow run gunluk-video-tur.yml --repo "$GITHUB_REPOSITORY" && echo "tur hattı başlatıldı ($N oda)"
+          gh workflow run gunluk-video-tur.yml --ref main --repo "$GITHUB_REPOSITORY" && echo "tur hattı başlatıldı ($N oda)"
