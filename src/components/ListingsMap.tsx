@@ -19,13 +19,18 @@ interface ListingsMapProps {
   focusListing?: Listing | null;
   className?: string;
   height?: string;
+  /** Bu ilanın işareti büyütülüp öne alınır (liste kartının üstüne gelince). */
+  highlightId?: string | null;
+  /** true: işarete basınca açılır pencere yerine doğrudan ilan açılır. */
+  clickOpens?: boolean;
 }
 
-export default function ListingsMap({ listings, onSelect, focusListing, className = '', height = '520px' }: ListingsMapProps) {
+export default function ListingsMap({ listings, onSelect, focusListing, className = '', height = '520px', highlightId = null, clickOpens = false }: ListingsMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<LeafletNS | null>(null);
   const layerRef = useRef<LeafletNS | null>(null);
   const leafletRef = useRef<LeafletNS | null>(null);
+  const markersRef = useRef(new Map<string, LeafletNS>());
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
   const focusRef = useRef(focusListing);
@@ -114,9 +119,10 @@ export default function ListingsMap({ listings, onSelect, focusListing, classNam
         : L.layerGroup();
       layerRef.current = group;
 
+      markersRef.current.clear();
       const icon = L.divIcon({
         className: '',
-        html: '<span style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9999px;background:#d4af5a;color:#14120d;font-weight:800;font-size:12px;border:2px solid #14120d;box-shadow:0 2px 6px rgba(0,0,0,.4)">₺</span>',
+        html: '<span style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:9999px;background:#d4af5a;color:#14120d;font-weight:800;font-size:12px;border:2px solid #14120d;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .15s">₺</span>',
         iconSize: [28, 28],
         iconAnchor: [14, 14],
       });
@@ -138,7 +144,11 @@ export default function ListingsMap({ listings, onSelect, focusListing, classNam
         link.style.cssText = 'margin-top:6px;font-size:12px;font-weight:700;color:#8a6a1f;background:none;border:0;padding:0;cursor:pointer';
         link.addEventListener('click', () => onSelectRef.current?.(l));
         popup.appendChild(link);
-        group.addLayer(L.marker(pos, { icon, title: l.title, alt: l.title }).bindPopup(popup));
+        const marker = L.marker(pos, { icon, title: l.title, alt: l.title });
+        if (clickOpens) marker.on('click', () => onSelectRef.current?.(l));
+        else marker.bindPopup(popup);
+        markersRef.current.set(l.id, marker);
+        group.addLayer(marker);
       }
       group.addTo(map);
 
@@ -152,7 +162,26 @@ export default function ListingsMap({ listings, onSelect, focusListing, classNam
     return () => {
       cancelled = true;
     };
-  }, [ready, listings]);
+  }, [ready, listings, clickOpens]);
+
+  // Liste kartının üstüne gelinen ilanın işaretini vurgula (kümede gizliyse dokunulmaz).
+  useEffect(() => {
+    if (!ready || !highlightId) return;
+    const el = markersRef.current.get(highlightId)?.getElement?.() as HTMLElement | undefined;
+    const span = el?.firstElementChild as HTMLElement | null | undefined;
+    if (!el || !span) return;
+    const prevZ = el.style.zIndex;
+    el.style.zIndex = '10000';
+    span.style.transform = 'scale(1.45)';
+    span.style.background = '#f59e0b';
+    span.style.boxShadow = '0 0 0 4px rgba(245,158,11,.35), 0 2px 6px rgba(0,0,0,.4)';
+    return () => {
+      el.style.zIndex = prevZ;
+      span.style.transform = '';
+      span.style.background = '#d4af5a';
+      span.style.boxShadow = '0 2px 6px rgba(0,0,0,.4)';
+    };
+  }, [ready, highlightId, listings]);
 
   // Fly to a listing chosen elsewhere on the page.
   useEffect(() => {

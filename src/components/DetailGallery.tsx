@@ -143,24 +143,17 @@ export default function DetailGallery({ title, photos, video }: { title: string;
             <Expand className="h-4 w-4 text-amber-400" />
           </button>
         )}
-        {total > 1 && total <= 12 && !videoOynuyor && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-center gap-1.5 md:hidden" aria-hidden>
-            {slides.map((_, i) => (
-              <span key={i} className={`h-1.5 rounded-full transition-all ${i === active ? 'w-5 bg-amber-400' : 'w-1.5 bg-white/70'}`} />
-            ))}
-          </div>
-        )}
       </div>
 
       {total > 1 && (
-        <div className="mt-3 hidden gap-2 overflow-x-auto pb-1 md:flex">
+        <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none] md:mt-3 md:gap-2" aria-label="Küçük resimler">
           {slides.map((s, i) => (
             <button
               key={s.type === 'video' ? 'video' : s.src}
               type="button"
               onClick={() => goTo(i)}
               aria-label={s.type === 'video' ? 'Video' : `${s.photoIndex + 1}. fotoğraf`}
-              className={`relative h-20 w-[60px] shrink-0 overflow-hidden rounded-lg border-2 ${i === active ? 'border-amber-400' : 'border-transparent opacity-80 hover:opacity-100'}`}
+              className={`relative h-14 w-[42px] shrink-0 overflow-hidden rounded-lg border-2 md:h-20 md:w-[60px] ${i === active ? 'border-amber-400' : 'border-transparent opacity-80 hover:opacity-100'}`}
             >
               {s.type === 'video' ? (
                 <>

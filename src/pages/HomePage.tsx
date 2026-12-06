@@ -2,7 +2,8 @@ import { optimizedImage } from '@/lib/img';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Building2, Phone, Sparkles, LayoutGrid, Map as MapIcon, SlidersHorizontal, X,
-  ArrowUpDown, ShieldCheck, MapPin, ChevronDown, ArrowRight, Search,
+  ArrowUpDown, ShieldCheck, MapPin, ChevronDown, ArrowRight, Search, Heart,
+  PlayCircle, Calculator, MessageCircle,
 } from 'lucide-react';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -16,6 +17,8 @@ import SmartSearchBar from '@/components/SmartSearchBar';
 import TurnkeySection from '@/components/TurnkeySection';
 import CampaignHero from '@/components/CampaignHero';
 import ReelsStrip from '@/components/ReelsStrip';
+import CompareTray from '@/components/CompareTray';
+import { useFavorites } from '@/lib/shortlist';
 import { useSiteSettings } from '@/lib/siteSettings';
 import { useListings, navigate, listingKey } from '@/lib/router';
 import type { Listing } from '@/lib/supabase';
@@ -38,6 +41,35 @@ const SORTS: { key: SortKey; label: string }[] = [
 ];
 
 const PAGE_SIZE = 12;
+
+// Hızlı arama kısayolları: yalnız en az bir ilanla eşleşenler gösterilir (sayısıyla).
+const lower = (v: string | null | undefined) => (v ?? '').toLocaleLowerCase('tr');
+const seaMeters = (l: Listing): number | null => {
+  const m = lower(l.sea_distance).match(/(\d+(?:[.,]\d+)?)\s*(km|kilometre|metre|mt|m)\b/);
+  if (!m) return null;
+  const n = Number(m[1].replace(',', '.'));
+  return Number.isFinite(n) ? (m[2] === 'km' || m[2] === 'kilometre' ? n * 1000 : n) : null;
+};
+const QUICK: { key: string; label: string; test: (l: Listing) => boolean }[] = [
+  { key: 'deniz', label: 'Deniz manzaralı', test: (l) => l.sea_view === true || /deniz\s*manzar|denizi\s*gören/.test(lower(`${l.title} ${l.description}`)) },
+  { key: 'yakin', label: 'Denize 1 km içinde', test: (l) => { const m = seaMeters(l); return m != null && m <= 1000; } },
+  { key: '3m', label: '3 milyon ₺ altı', test: (l) => l.price > 0 && l.price < 3_000_000 },
+  { key: 'imarli', label: 'İmarlı', test: (l) => (l.kaks_emsal != null && Number(l.kaks_emsal) > 0) || /imarl|konut imar|villa imar/.test(lower(l.zoning_status)) },
+  { key: 'ev', label: 'Arsa + ev', test: (l) => l.category === 'arsa-ev' || l.category === 'ev' },
+  { key: 'video', label: 'Videolu', test: (l) => (l.gallery_videos?.length ?? 0) > 0 },
+];
+
+function useWide(query = '(min-width: 1024px)') {
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(query).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(query);
+    const on = () => setWide(mq.matches);
+    mq.addEventListener('change', on);
+    return () => mq.removeEventListener('change', on);
+  }, [query]);
+  return wide;
+}
 
 function sortListings(list: Listing[], key: SortKey): Listing[] {
   const arr = [...list];
@@ -73,6 +105,11 @@ export default function HomePage() {
   const [showFilters, setShowFilters] = useState(false);
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [focusListing, setFocusListing] = useState<Listing | null>(null);
+  const [quick, setQuick] = useState<string>('');
+  const [onlyFavs, setOnlyFavs] = useState(false);
+  const [hoverId, setHoverId] = useState<string | null>(null);
+  const favs = useFavorites();
+  const wide = useWide();
   const resultsRef = useRef<HTMLDivElement | null>(null);
 
   // District chips: only districts that actually have listings, busiest first.
@@ -82,27 +119,39 @@ export default function HomePage() {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [listings]);
 
+  const quickCounts = useMemo(
+    () => QUICK.map((q) => ({ ...q, count: listings.filter(q.test).length })).filter((q) => q.count > 0),
+    [listings],
+  );
+
   const results = useMemo(() => {
-    const filtered = listings.filter((l) => matchesFilters(l, filters));
+    const quickTest = QUICK.find((q) => q.key === quick)?.test;
+    const filtered = listings.filter((l) => matchesFilters(l, filters)
+      && (!quickTest || quickTest(l))
+      && (!onlyFavs || favs.includes(l.id)));
     if (searchResults === null) return sortListings(filtered, sort);
     // Free-text search: keep its relevance order unless the user picks a sort.
     const ids = new Set(filtered.map((l) => l.id));
     const matched = searchResults.map((r) => r.listing).filter((l) => ids.has(l.id));
     return sort === 'recommended' ? matched : sortListings(matched, sort);
-  }, [listings, filters, searchResults, sort]);
+  }, [listings, filters, searchResults, sort, quick, onlyFavs, favs]);
 
   // Start from the first page whenever the result set changes.
-  useEffect(() => { setVisible(PAGE_SIZE); }, [filters, searchResults, sort]);
+  useEffect(() => { setVisible(PAGE_SIZE); }, [filters, searchResults, sort, quick, onlyFavs]);
 
   // Map view only makes sense when at least one listing has coordinates.
   const hasMappable = useMemo(() => listings.some((l) => hasValidCoordinates(l.latitude, l.longitude)), [listings]);
   useEffect(() => { if (!hasMappable && view === 'map') setView('list'); }, [hasMappable, view]);
 
   const extraCount = extraFilterCount(filters);
-  const hasAnyFilter = !!filters.district || extraCount > 0 || searchResults !== null;
+  // Geniş ekranda liste görünümünde harita yanda durur.
+  const splitMap = wide && hasMappable && view === 'list';
+  const hasAnyFilter = !!filters.district || extraCount > 0 || searchResults !== null || !!quick || onlyFavs;
 
   const resetAll = () => {
     setFilters(defaultFilters);
+    setQuick('');
+    setOnlyFavs(false);
     setSearchResults(null);
     setSearchResetKey((k) => k + 1);
     setSort('recommended');
@@ -128,6 +177,9 @@ export default function HomePage() {
   if (priceLbl) activePills.push({ key: 'p', label: priceLbl, clear: () => setFilters((f) => ({ ...f, priceMin: 0, priceMax: 0 })) });
   const areaLbl = bandLabel(AREA_BANDS, filters.areaMin, filters.areaMax);
   if (areaLbl) activePills.push({ key: 'a', label: areaLbl, clear: () => setFilters((f) => ({ ...f, areaMin: 0, areaMax: 0 })) });
+  const quickLbl = QUICK.find((q) => q.key === quick)?.label;
+  if (quickLbl) activePills.push({ key: 'q', label: quickLbl, clear: () => setQuick('') });
+  if (onlyFavs) activePills.push({ key: 'f', label: 'Favorilerim', clear: () => setOnlyFavs(false) });
   if (searchResults !== null) activePills.push({ key: 's', label: 'Akıllı arama', clear: () => { setSearchResults(null); setSearchResetKey((k) => k + 1); } });
 
   const waHref = whatsappUrl('Merhaba, web sitenizden ulaşıyorum. Arsa portföyünüz hakkında bilgi almak istiyorum.', settings.whatsapp_phone);
@@ -146,13 +198,13 @@ export default function HomePage() {
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(800px_380px_at_75%_-10%,rgba(245,158,11,0.12),transparent),radial-gradient(500px_300px_at_0%_20%,rgba(16,185,129,0.07),transparent)]" />
         <div className="mx-auto max-w-7xl px-4 pb-4 pt-6 sm:px-6 sm:pt-8 lg:px-8 lg:pb-6 lg:pt-10">
           <div className="grid gap-8 lg:grid-cols-[1.25fr_0.75fr] lg:items-center lg:gap-12">
-            <div className="animate-float-in">
+            <div className="min-w-0 animate-float-in">
               <span className="badge border-amber-500/40 bg-amber-500/10 text-amber-400">
                 <Sparkles className="h-3 w-3" /> Sakarya • Arsa & Arazi
               </span>
-              <h2 className="mt-3 text-[28px] font-extrabold leading-[1.1] tracking-tight text-white sm:text-4xl lg:text-5xl">
+              <h1 className="mt-3 text-[28px] font-extrabold leading-[1.1] tracking-tight text-white sm:text-4xl lg:text-5xl">
                 Sakarya'da <span className="text-gradient-gold">doğru arsayı</span> bulun.
-              </h2>
+              </h1>
               <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base">
                 Karasu, Kocaali ve çevresinde doğrulanmış arsa ilanları; imar, ada/parsel ve konum bilgisiyle tek yerde.
               </p>
@@ -160,6 +212,28 @@ export default function HomePage() {
               <div className="mt-5">
                 <SmartSearchBar listings={listings} onResults={setSearchResults} resetKey={searchResetKey} />
               </div>
+
+              {/* hızlı arama kısayolları */}
+              {quickCounts.length > 0 && (
+                <div className="-mx-4 mt-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+                  <div className="flex w-max gap-2 sm:w-auto sm:flex-wrap" aria-label="Hızlı arama">
+                    {quickCounts.map((q) => (
+                      <button
+                        key={q.key}
+                        type="button"
+                        aria-pressed={quick === q.key}
+                        onClick={() => { setQuick((v) => (v === q.key ? '' : q.key)); requestAnimationFrame(scrollToResults); }}
+                        className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition ${
+                          quick === q.key
+                            ? 'border-sky-300 bg-sky-300 text-slate-950'
+                            : 'border-sky-400/30 bg-sky-400/10 text-sky-100 hover:border-sky-300/60'}`}
+                      >
+                        <Search className="h-3 w-3" /> {q.label} <span className="opacity-70">{q.count}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* quick district chips */}
               {districts.length > 0 && (
@@ -209,6 +283,19 @@ export default function HomePage() {
               </div>
               {!loading && filters.district && <div className="truncate text-[11px] text-slate-400">{filters.district} bölgesinde</div>}
             </div>
+
+            <button
+              onClick={() => setOnlyFavs((v) => !v)}
+              aria-pressed={onlyFavs}
+              aria-label="Favorilerim"
+              title="Favorilerim"
+              className={`inline-flex h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition ${
+                onlyFavs ? 'border-rose-400/60 bg-rose-500/15 text-rose-200' : 'border-slate-700 bg-slate-800/60 text-slate-200 hover:border-slate-600'}`}
+            >
+              <Heart className={`h-4 w-4 ${onlyFavs || favs.length > 0 ? 'fill-rose-500 text-rose-500' : ''}`} />
+              <span className="hidden sm:inline">Favoriler</span>
+              {favs.length > 0 && <span className="tabular-nums">{favs.length}</span>}
+            </button>
 
             <button
               onClick={() => setShowFilters((v) => !v)}
@@ -266,6 +353,11 @@ export default function HomePage() {
         </div>
 
         <div className="py-6">
+          {onlyFavs && favs.length === 0 && (
+            <div className="glass-card mb-6 flex items-center gap-3 p-4 text-sm text-slate-300">
+              <Heart className="h-5 w-5 shrink-0 text-rose-400" /> Henüz favori ilanınız yok. İlan kartındaki kalbe basarak ekleyin.
+            </div>
+          )}
           {error && (
             <div className="glass-card mb-6 border-red-500/40 p-5 text-sm text-red-300">İlanlar yüklenemedi: {error}</div>
           )}
@@ -304,10 +396,33 @@ export default function HomePage() {
             </div>
           ) : (
             <>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                {results.slice(0, visible).map((l) => (
-                  <ListingCard key={l.id} listing={l} onFlyTo={handleFlyFromCard} whatsappPhone={settings.whatsapp_phone} />
-                ))}
+              <div className={splitMap ? 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(340px,38%)]' : ''}>
+                <div className={`grid gap-5 sm:grid-cols-2 ${splitMap ? '' : 'lg:grid-cols-3'}`}>
+                  {results.slice(0, visible).map((l) => (
+                    <ListingCard
+                      key={l.id}
+                      listing={l}
+                      onFlyTo={handleFlyFromCard}
+                      whatsappPhone={settings.whatsapp_phone}
+                      onHover={splitMap ? setHoverId : undefined}
+                      highlighted={splitMap && hoverId === l.id}
+                    />
+                  ))}
+                </div>
+                {splitMap && (
+                  <div className="hidden lg:block">
+                    <div className="sticky top-[132px]">
+                      <ListingsMap
+                        listings={results}
+                        onSelect={(l) => navigate({ name: 'listing', id: listingKey(l) })}
+                        highlightId={hoverId}
+                        clickOpens
+                        height="calc(100vh - 160px)"
+                      />
+                      <p className="mt-2 text-[11px] text-slate-500">İlanın üstüne gelin, haritada yeri parlasın. İşarete basınca ilan açılır.</p>
+                    </div>
+                  </div>
+                )}
               </div>
               {visible < results.length && (
                 <div className="mt-8 flex flex-col items-center gap-2">
@@ -414,13 +529,26 @@ export default function HomePage() {
 
       <Footer />
 
-      {/* ── Mobile contact bar ───────────────────────────────────── */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-slate-950/90 px-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] pt-2.5 backdrop-blur-xl md:hidden">
-        <div className="mx-auto flex max-w-md gap-2">
-          <a href={`tel:${settings.phone_tel}`} className="btn-ghost flex-1 !py-2.5 !text-sm"><Phone className="h-4 w-4" /> Ara</a>
-          <a href={waHref} target="_blank" rel="noreferrer" className="btn-whatsapp flex-[1.4] !py-2.5 !text-sm">WhatsApp</a>
-        </div>
+      <CompareTray listings={listings} />
+
+      {/* ── Telefon: alt sekme çubuğu + Ara / WhatsApp ───────────── */}
+      <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-3 z-40 flex flex-col gap-2 md:hidden">
+        <a href={`tel:${settings.phone_tel}`} aria-label="Ara" className="grid h-12 w-12 place-items-center rounded-full border border-white/15 bg-slate-900/95 text-white shadow-xl backdrop-blur">
+          <Phone className="h-5 w-5" />
+        </a>
+        <a href={waHref} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="grid h-12 w-12 place-items-center rounded-full bg-[#25D366] text-slate-950 shadow-xl">
+          <MessageCircle className="h-6 w-6" />
+        </a>
       </div>
+      <nav aria-label="Hızlı geçiş" className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.08] bg-slate-950/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+        <div className="mx-auto grid max-w-md grid-cols-5">
+          <TabBtn label="İlanlar" active={!onlyFavs && view === 'list'} onClick={() => { setOnlyFavs(false); setView('list'); scrollToResults(); }}><LayoutGrid className="h-5 w-5" /></TabBtn>
+          {hasMappable && <TabBtn label="Harita" active={view === 'map'} onClick={() => { setView('map'); scrollToResults(); }}><MapIcon className="h-5 w-5" /></TabBtn>}
+          <TabBtn label="Videolar" onClick={() => navigate({ name: 'videolar' })}><PlayCircle className="h-5 w-5" /></TabBtn>
+          <TabBtn label="Hesapla" onClick={() => document.getElementById('hesaplayici')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}><Calculator className="h-5 w-5" /></TabBtn>
+          <TabBtn label="Favoriler" active={onlyFavs} badge={favs.length} onClick={() => { setOnlyFavs(true); setView('list'); scrollToResults(); }}><Heart className="h-5 w-5" /></TabBtn>
+        </div>
+      </nav>
     </div>
   );
 }
@@ -436,6 +564,23 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
           : 'border-slate-700 bg-slate-900/70 text-slate-200 hover:border-amber-400/50 hover:text-white'}`}
     >
       {children}
+    </button>
+  );
+}
+
+function TabBtn({ label, active = false, badge = 0, onClick, children }: { label: string; active?: boolean; badge?: number; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={`relative flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${active ? 'text-amber-400' : 'text-slate-400'}`}
+    >
+      {children}
+      {label}
+      {badge > 0 && (
+        <span className="absolute left-1/2 top-1 ml-2 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[10px] text-white">{badge}</span>
+      )}
     </button>
   );
 }

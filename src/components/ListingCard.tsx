@@ -1,7 +1,7 @@
 import { optimizedImage, optimizedSrcSet } from '@/lib/img';
 import {
   MapPin, Plane, Share2, Check, Images, PlayCircle,
-  ArrowUpRight, Building2, Sparkles, Loader2,
+  ArrowUpRight, Building2, Sparkles, Loader2, Heart, Scale,
 } from 'lucide-react';
 import { useState } from 'react';
 import type { Listing } from '@/lib/supabase';
@@ -9,17 +9,23 @@ import {
   formatTRY, pricePerM2, hasValidCoordinates,
   whatsappUrl, listingWhatsAppMessage, DEFAULT_WHATSAPP_PHONE,
 } from '@/lib/format';
+import { useFavorites, useCompare, toggleFavorite, toggleCompare, COMPARE_MAX } from '@/lib/shortlist';
 import { navigate, listingKey } from '@/lib/router';
 import { shareListing } from '@/lib/ogShare';
 import { useShowcaseImage } from '@/lib/showcaseImage';
 import { CATEGORY_LABELS } from '@/lib/mainSource';
 import SpecChips from '@/components/SpecChips';
+import { zoningFacts } from '@/lib/listingSpecs';
 
 interface ListingCardProps {
   listing: Listing;
   onFlyTo?: (l: Listing) => void;
   whatsappPhone?: string;
+  /** Liste + harita görünümünde kartın üstüne gelince haritadaki işareti vurgular. */
+  onHover?: (id: string | null) => void;
+  highlighted?: boolean;
 }
+
 
 const NEW_LISTING_DAYS = 14;
 
@@ -43,7 +49,13 @@ function GeneratedCover({ listing }: { listing: Listing }) {
   );
 }
 
-export default function ListingCard({ listing, onFlyTo, whatsappPhone }: ListingCardProps) {
+export default function ListingCard({ listing, onFlyTo, whatsappPhone, onHover, highlighted }: ListingCardProps) {
+  const favs = useFavorites();
+  const cmp = useCompare();
+  const isFav = favs.includes(listing.id);
+  const inCmp = cmp.includes(listing.id);
+  const cmpFull = !inCmp && cmp.length >= COMPARE_MAX;
+  const imar = zoningFacts(listing);
   const [shareState, setShareState] = useState<'idle' | 'copied' | 'shared' | 'failed'>('idle');
   const [imgError, setImgError] = useState(false);
 
@@ -80,7 +92,9 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
       aria-label={`${listing.title} — ${formatTRY(listing.price)}`}
       onClick={openDetail}
       onKeyDown={(e) => { if (e.key === 'Enter') openDetail(); }}
-      className="group relative flex cursor-pointer flex-col overflow-hidden rounded-[22px] border border-white/[0.07] bg-gradient-to-b from-slate-900 to-slate-950 p-2 shadow-[0_24px_48px_-28px_rgba(0,0,0,0.9)] transition duration-300 hover:-translate-y-1 hover:border-amber-400/35 hover:shadow-[0_28px_56px_-28px_rgba(245,158,11,0.35)] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+      onMouseEnter={onHover ? () => onHover(listing.id) : undefined}
+      onMouseLeave={onHover ? () => onHover(null) : undefined}
+      className={`group relative ${highlighted ? '!border-amber-400/70 ' : ''} flex cursor-pointer flex-col overflow-hidden rounded-[22px] border border-white/[0.07] bg-gradient-to-b from-slate-900 to-slate-950 p-2 shadow-[0_24px_48px_-28px_rgba(0,0,0,0.9)] transition duration-300 hover:-translate-y-1 hover:border-amber-400/35 hover:shadow-[0_28px_56px_-28px_rgba(245,158,11,0.35)] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70`}
     >
       {/* ── Photo ─────────────────────────────────────────────── */}
       <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-slate-800">
@@ -129,6 +143,16 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
 
         {/* quick actions */}
         <div className="absolute right-3 top-3 flex gap-2" onClick={stop}>
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); toggleFavorite(listing.id); }}
+            className={iconBtn}
+            aria-pressed={isFav}
+            aria-label={isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+            title={isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'}
+          >
+            <Heart className={`h-4 w-4 ${isFav ? 'fill-rose-500 text-rose-500' : ''}`} />
+          </button>
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onFlyTo?.(listing); }}
@@ -196,6 +220,12 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
 
         <SpecChips listing={listing} max={8} rows={2} className="mt-2" />
 
+        {imar.length > 0 && (
+          <div className="mt-2 text-[11px] font-semibold tabular-nums text-slate-300">
+            <span className="text-slate-500">İmar: </span>{imar.join(' · ')}
+          </div>
+        )}
+
         {/* actions */}
         <div className="mt-auto flex items-center gap-2 pt-3">
           <button
@@ -218,6 +248,18 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone }: Listing
             </svg>
             Sor
           </a>
+          <button
+            type="button"
+            onClick={(e) => { e.stopPropagation(); toggleCompare(listing.id); }}
+            disabled={cmpFull}
+            aria-pressed={inCmp}
+            aria-label={inCmp ? 'Karşılaştırmadan çıkar' : 'Karşılaştırmaya ekle'}
+            title={cmpFull ? `En fazla ${COMPARE_MAX} ilan karşılaştırılır` : inCmp ? 'Karşılaştırmadan çıkar' : 'Karşılaştır'}
+            className={`grid h-[42px] w-[42px] shrink-0 place-items-center rounded-xl border transition disabled:cursor-not-allowed disabled:opacity-40 ${
+              inCmp ? 'border-sky-400 bg-sky-400 text-slate-950' : 'border-slate-700 bg-slate-800/60 text-slate-200 hover:border-sky-400/60'}`}
+          >
+            <Scale className="h-4 w-4" />
+          </button>
         </div>
       </div>
     </article>

@@ -42,6 +42,7 @@ import {
 import type { Listing } from '@/lib/supabase';
 import { shareListing } from '@/lib/ogShare';
 import DetailGallery from '@/components/DetailGallery';
+import RegionPriceBar from '@/components/RegionPriceBar';
 import { INFRA_OPTIONS, INFRA_LABELS, type InfraKey } from '@/lib/descriptionParser';
 import { usePageTitle } from '@/lib/brand';
 import { listingSeoTitle } from '@/lib/seoText';
@@ -216,6 +217,8 @@ export default function ListingDetailPage({ id }: { id: string }) {
           <QuickHighlight icon={<CheckCircle2 className="h-4 w-4" />} label="Ruhsat / Proje" value={ruhsatStatus} />
         </div>
       </section>
+
+      <RegionPriceBar listing={listing} />
 
       {/* DATA CONSISTENCY WARNING */}
       {distanceWarning && (

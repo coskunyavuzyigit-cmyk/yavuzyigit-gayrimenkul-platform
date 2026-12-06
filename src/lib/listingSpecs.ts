@@ -121,3 +121,13 @@ export function listingSpecs(l: Listing): Spec[] {
   }
   return specs;
 }
+
+/** İmar değerleri: yalnız kayıtlı olanlar; yoksa satır hiç gösterilmez. */
+export function zoningFacts(l: Listing): string[] {
+  const out: string[] = [];
+  if (l.kaks_emsal != null && Number(l.kaks_emsal) > 0) out.push(`Emsal ${formatNumber(l.kaks_emsal, 2)}`);
+  if (l.taks != null && Number(l.taks) > 0) out.push(`TAKS ${formatNumber(l.taks, 2)}`);
+  if (l.gabari) out.push(`Gabari ${l.gabari}`);
+  return out;
+}
+
