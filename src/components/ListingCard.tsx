@@ -1,3 +1,4 @@
+import { ilanOlayiGonder } from '@/lib/ilanOlay';
 import { optimizedImage, optimizedSrcSet } from '@/lib/img';
 import {
   MapPin, Plane, Share2, Check, Images, PlayCircle,
@@ -236,10 +237,10 @@ export default function ListingCard({ listing, onFlyTo, whatsappPhone, onHover, 
             İncele <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </button>
           <a
-            href={whatsappUrl(listingWhatsAppMessage(listing.title, listing.ada, listing.parsel), whatsappPhone || DEFAULT_WHATSAPP_PHONE)}
+            href={whatsappUrl(listingWhatsAppMessage(listing), whatsappPhone || DEFAULT_WHATSAPP_PHONE)}
             target="_blank"
             rel="noreferrer"
-            onClick={stop}
+            onClick={(e) => { stop(e); ilanOlayiGonder(listing, 'whatsapp'); }}
             className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#25D366]/40 bg-[#25D366]/10 px-4 py-2.5 text-sm font-semibold text-[#4ade80] transition hover:bg-[#25D366] hover:text-slate-950 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#25D366]/60"
             aria-label="WhatsApp ile sor"
           >

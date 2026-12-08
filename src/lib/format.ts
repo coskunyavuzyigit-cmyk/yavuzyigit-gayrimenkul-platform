@@ -69,9 +69,30 @@ export const DEFAULT_PHONE_TEL = '+905326276194';
 
 export const CONTACT_PERSON = 'Coşkun Yavuzyiğit';
 
-// Builds the standard WhatsApp pre-filled message for a listing inquiry.
-export function listingWhatsAppMessage(title: string, ada?: string | null, parsel?: string | null): string {
-  return `Merhaba, web sitenizde incelediğim ${title} (Ada: ${ada ?? '-'}, Parsel: ${parsel ?? '-'}) ilanınız hakkında detaylı bilgi almak istiyorum.`;
+/** Ana sitedeki ilan numarası (yavuzyigit-prime-estate src/lib/listing-detail.ts listingNumber ile aynı kural). */
+export function listingNumber(id: string): string {
+  const tail = id.split('_').pop() ?? id;
+  if (/^\d+$/.test(tail)) return tail.length > 6 ? tail.slice(-6) : tail;
+  const digits = id.split(/[_-]/).filter((p) => /^\d{3,}$/.test(p)).pop();
+  if (digits) return digits.length > 6 ? digits.slice(-6) : digits;
+  return tail.slice(0, 10).toUpperCase();
+}
+
+const LISTING_SITE = 'https://karasukocaali.com';
+
+/**
+ * Hazır WhatsApp mesajı, ana sitedekiyle aynı biçimde: başlık, ilan no, yer ve fiyat önde, ilan linki
+ * her zaman sonda. Cemre linkten ilanı tanır ve müşteriyi "karasukocaali.com'dan geldi" diye kaydeder.
+ */
+export function listingWhatsAppMessage(l: {
+  id: string; slug?: string | null; title: string; district?: string | null; neighborhood?: string | null; price?: number | null;
+}): string {
+  const link = `${LISTING_SITE}/ilan/${encodeURIComponent(l.slug || l.id)}`;
+  const title = l.title?.trim();
+  if (!title) return `Bu ilan hakkında bilgi almak istiyorum: ${link}`;
+  const place = [l.neighborhood, l.district].map((x) => (x ?? '').trim()).filter(Boolean).join(', ');
+  const meta = [`İlan no: ${listingNumber(l.id)}`, place, l.price && l.price > 0 ? formatTRY(l.price) : ''].filter(Boolean);
+  return `Merhaba, "${title}" (${meta.join(' · ')}) ilanı hakkında bilgi almak istiyorum. Hâlâ satışta mı?\n${link}`;
 }
 
 export const DISTRICTS = ['Karasu', 'Kocaali', 'Kaynarca', 'Ferizli', 'Sapanca', 'Serdivan', 'Adapazarı', 'Erenler'] as const;

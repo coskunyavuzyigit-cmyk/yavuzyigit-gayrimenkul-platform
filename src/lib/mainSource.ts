@@ -132,6 +132,18 @@ function gabariFor(v: unknown): string | null {
   return m ? `${words[m[1]] ?? m[1]} kat` : null;
 }
 
+// Paneldeki yapılandırılmış arsa seçimleri (yol / elektrik / su) → ilan sayfasındaki "Altyapı" sekmesi.
+// Yalnız olumlu seçimler işaretlenir; "yok", "yakında" ya da boş seçim işaret koymaz. Serbest metin
+// okunmaz: "Elektrik yok" gibi bir yazı anahtar kelime aramasında yanlışlıkla "var" sayılırdı.
+export function infrastructureFor(arsa: Record<string, unknown> | null): Listing['infrastructure'] {
+  if (!arsa) return null;
+  const flags: NonNullable<Listing['infrastructure']> = {};
+  if (arsa.yol === 'asfalt' || arsa.yol === 'stabilize') flags.road = true;
+  if (arsa.elektrik === 'var') flags.electricity = true;
+  if (arsa.su === 'sebeke' || arsa.su === 'kuyu') flags.water = true;
+  return Object.keys(flags).length ? flags : null;
+}
+
 export function mapMainRow(row: MainRow): Listing {
   const gallery = imageList(row.images);
   const cover = str(row.image) || gallery[0] || null;
@@ -165,7 +177,7 @@ export function mapMainRow(row: MainRow): Listing {
     health_score: null,
     audio_narration_url: null,
     tts_narration_text: null,
-    infrastructure: null,
+    infrastructure: infrastructureFor(asRecord(row.arsa)),
     status: 'published',
     reserved: str(row.status) === 'reserved',
     sort_order: Number.isFinite(Number(row.sort_order)) ? Number(row.sort_order) : null,

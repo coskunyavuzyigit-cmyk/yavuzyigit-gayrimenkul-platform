@@ -47,6 +47,7 @@ import { INFRA_OPTIONS, INFRA_LABELS, type InfraKey } from '@/lib/descriptionPar
 import { usePageTitle } from '@/lib/brand';
 import { listingSeoTitle } from '@/lib/seoText';
 import { ANA_SITE } from '@/lib/anaSite';
+import { ilanOlayiGonder } from '@/lib/ilanOlay';
 
 function ACTIVE_INFRA_BADGES(infra: Listing['infrastructure']): { key: InfraKey; label: string }[] {
   if (!infra) return [];
@@ -68,6 +69,11 @@ export default function ListingDetailPage({ id }: { id: string }) {
   const [tab, setTab] = useState<Tab>('imar');
   const [showAppt, setShowAppt] = useState(false);
   const [shareState, setShareState] = useState<'idle' | 'shared' | 'copied' | 'failed'>('idle');
+
+  // Görüntülenme ana sitenin panelinde "karasukocaali.com payı" olarak sayılır (src/lib/ilanOlay.ts).
+  useEffect(() => {
+    if (listing) ilanOlayiGonder(listing, 'view');
+  }, [listing]);
 
   if (loading) {
     return (
@@ -105,7 +111,7 @@ export default function ListingDetailPage({ id }: { id: string }) {
   }
 
   const ppm2 = pricePerM2(listing.price, listing.area_m2);
-  const waMessage = listingWhatsAppMessage(listing.title, listing.ada, listing.parsel);
+  const waMessage = listingWhatsAppMessage(listing);
   const waPhone = settings.whatsapp_phone;
 
   const infraSummary = describeInfraSummary(listing);
@@ -182,7 +188,7 @@ export default function ListingDetailPage({ id }: { id: string }) {
                 {formatTRY(listing.price)}
               </div>
               <div className="flex flex-wrap gap-2">
-                <a href={whatsappUrl(waMessage, waPhone)} target="_blank" rel="noreferrer" className="btn-whatsapp !py-2.5 !text-sm">
+                <a href={whatsappUrl(waMessage, waPhone)} target="_blank" rel="noreferrer" onClick={() => ilanOlayiGonder(listing, 'whatsapp')} className="btn-whatsapp !py-2.5 !text-sm">
                   <MessageCircle className="h-4 w-4" />
                   WhatsApp
                 </a>
@@ -320,6 +326,7 @@ export default function ListingDetailPage({ id }: { id: string }) {
             href={whatsappUrl(waMessage, waPhone)}
             target="_blank"
             rel="noreferrer"
+            onClick={() => ilanOlayiGonder(listing, 'whatsapp')}
             className="btn-whatsapp flex-1"
           >
             <MessageCircle className="h-4 w-4" />
@@ -367,11 +374,14 @@ function ImarTab({ listing }: { listing: Listing }) {
         label="KAKS / Emsal (Toplam İnşaat Hakkı)"
         value={(() => { const k = normalizeZoningCoefficient(listing.kaks_emsal); return k != null ? `${formatNumber(k, 2)} — ${describeKaksPlain(listing)}` : 'Belirtilmemiş'; })()}
       />
-      <InfoRow
-        icon={<Layers className="h-4 w-4" />}
-        label="TAKS (Taban Oturumu)"
-        value={(() => { const t = normalizeZoningCoefficient(listing.taks); return t != null ? `${formatNumber(t, 2)} — ${describeTaksPlain(listing)}` : 'Belirtilmemiş'; })()}
-      />
+      {/* Ana sitenin panelinde TAKS alanı yok; değer gelmediyse satır hiç gösterilmez ("Belirtilmemiş" eksik bilgi gibi okunuyordu). */}
+      {normalizeZoningCoefficient(listing.taks) != null && (
+        <InfoRow
+          icon={<Layers className="h-4 w-4" />}
+          label="TAKS (Taban Oturumu)"
+          value={`${formatNumber(normalizeZoningCoefficient(listing.taks) as number, 2)} — ${describeTaksPlain(listing)}`}
+        />
+      )}
       <InfoRow icon={<Ruler className="h-4 w-4" />} label="Gabari" value={listing.gabari ?? '-'} />
       <InfoRow icon={<Maximize className="h-4 w-4" />} label="Alan" value={formatM2(listing.area_m2)} />
       <InfoRow icon={<FileText className="h-4 w-4" />} label="Tapu Tipi" value={listing.ada && listing.parsel ? 'Müstakil Parsel' : 'Belirtilmemiş'} />
@@ -630,7 +640,7 @@ function AppointmentModal({ listing, onClose, whatsappPhone, phoneDisplay, phone
           </form>
         )}
         <div className="mt-4 text-center text-xs text-slate-500">
-          veya arayın: <a href={`tel:${phoneTel}`} className="text-amber-400">{phoneDisplay}</a>
+          veya arayın: <a href={`tel:${phoneTel}`} onClick={() => ilanOlayiGonder(listing, 'call')} className="text-amber-400">{phoneDisplay}</a>
         </div>
       </div>
     </div>

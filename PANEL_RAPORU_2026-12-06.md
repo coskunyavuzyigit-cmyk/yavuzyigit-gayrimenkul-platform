@@ -16,8 +16,8 @@
   Satılan, pasif ve taslak ilanlar iki sitede de gizlidir. Videolar panelden onaylanınca iki sitede de çıkar.
 - **Panel karasukocaali.com'u tanımıyor.** Panelde ikinci siteden hiç iz yok: görüntülenme, WhatsApp tıklaması,
   müşteri kaynağı, yayın kontrolü yalnız ana siteyi sayıyor. İkinci site "kör nokta".
-- **Panelin verdiği bazı bilgiler karasukocaali.com'a ulaşmıyor.** Altyapı (yol, elektrik, su) ve TAKS bu sitede
-  hep "seçilmemiş / belirtilmemiş" görünüyor. Panelde girilmiş olsa bile böyle.
+- **Panelin verdiği bazı bilgiler karasukocaali.com'a ulaşmıyor.** Altyapı (yol, elektrik, su) bu sitede
+  hep "seçilmemiş" görünüyor. Panelde girilmiş olsa bile böyle. TAKS ise hep "Belirtilmemiş" yazıyor.
 - **Birkaç kart boşuna duruyor.** Bunlar ya hiçbir şey yapmıyor ya da artık var olmayan bir şeyi (n8n) anlatıyor.
 - **CSV toplu yükleme riskli.** Bu yol ilanı tüm kontrolleri atlayıp doğrudan "yayında" olarak yazıyor.
 
@@ -55,7 +55,7 @@ Durum kodları: ✅ çalışıyor · ⚠️ yarım çalışıyor · ❌ çalış
 | Vitrin (öne çıkar) ve sıralama | ✅ | ✅ | ✅ İşe yarar | karasukocaali.com da aynı sırayı kullanıyor |
 | Rezerve | ✅ | ✅ | ✅ İşe yarar | |
 | Konut / arsa bilgileri (oda, kat, yol, elektrik, su…) | ✅ | ⚠️ | ⚠️ | Kartlardaki etiketler çıkıyor. Ama ilan sayfasındaki **"Altyapı" sekmesi hep "seçilmemiş"** diyor (bkz. §3) |
-| TAKS / KAKS | ✅ | ⚠️ | ⚠️ | karasukocaali.com'da TAKS hep "Belirtilmemiş". Kodda sabit olarak boş bırakılıyor |
+| TAKS / KAKS | ⚠️ | ⚠️ | ⚠️ | Panelde ayrı bir TAKS alanı yok (imar bilgisi metin olarak giriliyor). karasukocaali.com'da TAKS satırı hep "Belirtilmemiş" yazıyordu |
 | Parsel sınırı (TKGM) | ✅ | ✅ | ✅ İşe yarar | İki site aynı sınırı gösteriyor |
 | Paylaşım kartı (og_image) | ✅ | ✅ | ✅ İşe yarar | |
 | "Son 7 gün görüntülenme" | ⚠️ | ❌ | ⚠️ | **Yalnız ana sitenin ziyaretleri sayılıyor**. karasukocaali.com hiç sayım göndermiyor |
@@ -108,7 +108,8 @@ Durum kodları: ✅ çalışıyor · ⚠️ yarım çalışıyor · ❌ çalış
 3. **Altyapı sekmesi hep boş.** Panelde yol, elektrik ve su seçiliyor. Ama `src/lib/mainSource.ts` bunları
    `infrastructure: null` yapıyor. Bu yüzden ilan sayfasındaki "Altyapı" sekmesi her ilanda "seçilmemiş" diyor.
    Kartlardaki etiketler doğru çıkıyor; yalnız sekme yanlış. Müşteri "altyapısı yok" diye okuyabilir.
-4. **TAKS hep "Belirtilmemiş".** `mainSource.ts` TAKS'ı sabit olarak boş bırakıyor; panelden gelen değer okunmuyor.
+4. **TAKS hep "Belirtilmemiş".** Panelde ayrı bir TAKS alanı yok; `mainSource.ts` de bu yüzden boş bırakıyor.
+   Boş satır müşteriye "bilgi eksik" gibi görünüyor. Değer yoksa satır hiç gösterilmemeli.
 5. **Panelin "Cemre Operasyon" bağlantısı eski olabilir.** karasukocaali.com/admin sayfası bir manus.space adresine
    yönlendiriyor. Cemre artık ana sitenin içinde çalışıyor. Bu adresin hâlâ işe yarayıp yaramadığı doğrulanmalı.
 6. **Hızlı video başlatma anahtarı.** Drone ve inşaat videoları, `GITHUB_DISPATCH_TOKEN` tanımlı değilse
@@ -158,3 +159,20 @@ Durum kodları: ✅ çalışıyor · ⚠️ yarım çalışıyor · ❌ çalış
 | 4 | Yayın doğrulamasına ve Bağlantılar'a karasukocaali.com | ana site | Küçük–orta |
 | 5 | Telefona sıcak müşteri bildirimi, reklam harcaması | ana site | Orta |
 | 6 | Sohbet balonu karasukocaali.com'da, kampanya metinleri panelden | iki depo | Orta |
+
+## 7. Yapılanlar (8 Aralık 2026)
+
+5. bölümdeki ilk 7 öneri yapıldı. Kod iki depoda; canlıya geçmesi için iki sitenin de yayınlanması gerekir.
+
+| # | İş | Durum |
+|---|---|---|
+| 1 | İki site ölçümü: karasukocaali.com görüntülenme / WhatsApp / arama kayıtları ana siteye `channel=karasukocaali` ile yazılıyor; ilan sayfasında "karasukocaali.com payı" satırı | ✅ Kod hazır |
+| 2 | WhatsApp mesajı: başlık, ilan no, yer, fiyat ve sonda `karasukocaali.com/ilan/<slug>` bağlantısı; Cemre bu bağlantıyı tanıyor | ✅ Kod hazır |
+| 3 | Müşteri kartında "karasukocaali.com'dan geldi" (`leads.referral_ref = karasukocaali`) | ✅ Kod hazır |
+| 4 | Yayın doğrulaması: yayına alınca karasukocaali.com'da da açıldığı kontrol ediliyor; açılmazsa sarı uyarı | ✅ Kod hazır |
+| 5 | Bağlantılar'da "karasukocaali.com" satırı: site açılıyor mu, ilan sayısı ana siteyle aynı mı | ✅ Kod hazır |
+| 6 | Altyapı sekmesi panel seçimlerinden doluyor; TAKS satırı değer yoksa gizleniyor | ✅ Kod hazır |
+| 7 | Sıcak müşteri olunca kişisel numaraya WhatsApp bildirimi; Bağlantılar'da durum satırı | ⚠️ Ayar bekliyor: `SICAK_BILDIRIM_NUMARA` (ve 24 saat dışı için onaylı şablon `SICAK_BILDIRIM_SABLON`) |
+
+Canlıya alma sırası: önce ana site (yeni `/api/public/ilan-olay` kapısı), sonra karasukocaali.com.
+

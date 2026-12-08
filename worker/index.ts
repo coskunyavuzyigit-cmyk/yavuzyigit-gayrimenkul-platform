@@ -7,6 +7,7 @@
 //   /sitemap.xml      → site haritası (api/sitemap.ts)
 //   /<ilçe>-satilik-arsa → bölge rehberi, arama motoru için hazır HTML ile (api/bolge.ts)
 //   /api/ana/*        → ana sitenin anahtarsız kapıları (ilan listesi, parsel, videolar), aynı adresten
+//   /api/ana/ilan-olay→ ziyaretçi sayımı (POST), ana sitenin panelinde "karasukocaali.com payı" olarak görünür
 //   /api/drone-ai     → isteğe bağlı yapay zekâ drone görseli (api/drone-ai.ts)
 // İlan verisi ana siteyle aynı yerden gelir (worker/ana.ts); Supabase'e gidilmez.
 import { BU_SITE, kanonik } from '../src/lib/anaSite';
@@ -85,6 +86,34 @@ async function anaKapi(url: URL, kapi: string): Promise<Response> {
   });
 }
 
+// Ziyaretçi sayımı (görüntülenme, WhatsApp, arama) ana sitenin paneline gider: POST /api/public/ilan-olay.
+// Yalnız bilinen alanlar ve küçük gövde iletilir; site adı burada sabitlenir, tarayıcı değiştiremez.
+const OLAY_TURLERI = new Set(['view', 'whatsapp', 'call', 'share']);
+async function ilanOlay(request: Request): Promise<Response> {
+  if (request.method !== 'POST') return new Response('bulunamadı', { status: 404 });
+  let g: Record<string, unknown>;
+  try {
+    const metin = await request.text();
+    if (metin.length > 1000) return new Response(null, { status: 413 });
+    g = JSON.parse(metin) as Record<string, unknown>;
+  } catch {
+    return new Response(null, { status: 400 });
+  }
+  const ilanId = String(g.ilan_id ?? '').slice(0, 200);
+  const tur = String(g.tur ?? '');
+  if (!ilanId || !OLAY_TURLERI.has(tur)) return new Response(null, { status: 400 });
+  try {
+    const r = await fetch(`${ANA}ilan-olay`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'user-agent': 'karasukocaali.com' },
+      body: JSON.stringify({ ilan_id: ilanId, ilan_slug: String(g.ilan_slug ?? '').slice(0, 200), tur, site: 'karasukocaali' }),
+    });
+    return new Response(null, { status: r.ok ? 204 : r.status, headers: { 'cache-control': 'no-store' } });
+  } catch {
+    return new Response(null, { status: 502 });
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -105,6 +134,7 @@ async function yonlendir(request: Request, env: Env, url: URL): Promise<Response
   }
   if (YONLENDIR[yol]) return Response.redirect(new URL(YONLENDIR[yol], url.origin).toString(), 301);
 
+  if (yol === '/api/ana/ilan-olay') return ilanOlay(request);
   if (yol.startsWith('/api/ana/')) {
     const kapi = yol.slice('/api/ana/'.length);
     if (request.method !== 'GET' || !ANA_KAPILAR.has(kapi)) return new Response('bulunamadı', { status: 404 });
