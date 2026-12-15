@@ -1,7 +1,7 @@
 """Tek ilan için uçtan uca video: foto indir -> ölçüm -> görsel zekâ -> Yönetmen -> sesler -> plan -> render -> kontrol.
 Kullanım: python hazirla.py <klasor> <ad>   (klasor/ilan.json hazır olmalı; varsa klasor/analiz/drone_bilgi.json + kareler.json)
 """
-import json, os, subprocess, sys, time, urllib.request
+import json, os, re, subprocess, sys, time, urllib.request
 from PIL import Image
 
 V = os.path.dirname(os.path.abspath(__file__))
@@ -91,6 +91,16 @@ for z in zliste:
         z.update(kaynak="yz_drone", tur=YZ_DRONE_TUR, kullanilamaz=True)
         degisti = True
         log(f"Foto {n}: yapay zekâ görselleştirmesi olarak işaretlendi (gerçek fotoğraf yerine kullanılmaz)")
+# Panel → "Arsaya ev yerleştir" (…/yz-ev-<zaman>.jpg; eski etiketsiz olanlar …/ev-<8 hex>.jpg): arsaya yapay zekâ ile
+# çizilmiş, GERÇEKTE OLMAYAN ev. Görselleştirme sayılır, gerçek fotoğraf yerine kullanılmaz.
+YZ_EV_TUR = "görselleştirme (yapay zekâ ile arsaya yerleştirilmiş temsili ev; gerçekte yok, gerçek çekim değil)"
+YZ_EV = re.compile(r"/(yz-ev-[^/]*|ev-[0-9a-f]{8})\.jpe?g(\?|$)", re.I)
+for z in zliste:
+    n = z.get("no")
+    if isinstance(n, int) and 1 <= n <= len(fotolar) and YZ_EV.search(fotolar[n - 1]) and z.get("kaynak") != "yz_ev":
+        z.update(kaynak="yz_ev", tur=YZ_EV_TUR, kullanilamaz=True)
+        degisti = True
+        log(f"Foto {n}: yapay zekâ ile yerleştirilmiş temsili ev olarak işaretlendi (gerçek fotoğraf yerine kullanılmaz)")
 if degisti:
     json.dump(zj, open("zeka.json", "w"), ensure_ascii=False)
 
