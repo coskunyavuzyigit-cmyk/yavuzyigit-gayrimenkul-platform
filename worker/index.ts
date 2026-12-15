@@ -26,7 +26,7 @@ export interface Env {
   DRONE_AI_MODEL?: string;
 }
 
-// vercel.json'daki kalıcı yönlendirmeler (eski ilan adresleri).
+// Eski ilan adresleri için kalıcı yönlendirmeler (eskiden vercel.json'daydı).
 const YONLENDIR: Record<string, string> = {
   '/ilan/sosyal-medya-satis-odakli-ilan-metni-aydogan-mahallesi-nde-p-ilan_1789895235253':
     '/ilan/kocaali-aydogan-291-m-proje-ruhsatli-imarli-arsa-ilan_1789895235253',
