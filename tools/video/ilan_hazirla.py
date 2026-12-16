@@ -155,6 +155,10 @@ for _deneme in range(3):
     for q in ph: log("PLAN HATASI:", q)
     json.dump(ph, open("onceki_hatalar.json", "w"), ensure_ascii=False)
     os.rename("yanit.json", f"yanit_hatali_{_deneme + 1}.json")
+    # Kalıp/reklam planı ilan verisinden hep aynı çıkar: yeniden denemek aynı hatayı verir (Aralık 2026). Hemen dur;
+    # sesi olmayan cümleler eksik_bildir.py ile panele gider (Video stüdyosu → Eksik Manus sesleri).
+    if plan.get("kalip") or plan.get("reklam"):
+        raise SystemExit("ÖN KONTROL: kalıp plan hatalı (çoğunlukla fiyat/m²/oda cümlesinin Manus sesi arşivde yok), render yapılmadı")
 else:
     raise SystemExit("ÖN KONTROL: plan 3 denemede de hatalı, render yapılmadı")
 log("plan:", n, "sahne;", [s.get("tip") for s in plan["sahneler"]], "drone:", plan.get("drone"))
