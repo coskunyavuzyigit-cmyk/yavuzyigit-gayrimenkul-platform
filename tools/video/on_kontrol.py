@@ -41,6 +41,13 @@ def ilan_denetle(ilan):
     elif len(fotolar) < 6: uy.append(f"Fotoğraf az ({len(fotolar)}); video kısa ve tekrarlı olabilir.")
     if not fiyat: sor.append("Fiyat boş.")
     if not m2: sor.append("Metrekare boş.")
+    # Başlık konut derken kategori "arsa" ise ses "… metrekare arsa" der (Aralık 2026: "3+1 Köşe Villa" arsa girilmişti)
+    bs = sade(ilan.get("title"))
+    if ilan.get("category") == "arsa" and not ilan.get("alt_tur") and (
+            re.search(r"(?<!\d)\d\s*\+\s*\d(?!\d)", str(ilan.get("title") or ""))
+            or ("arsa" not in bs and "parsel" not in bs and re.search(r"\b(villa|müstakil ev|daire|dubleks|tripleks|triblex)\b", bs))):
+        sor.append(f"Başlık konut gibi (\"{str(ilan.get('title') or '').strip()}\") ama kategori arsa ve oda sayısı boş. "
+                   "Ses bu yüzden 'metrekare arsa' der. Kategori ev/villa ve oda sayısı girilmeli.")
     if not (ilan.get("region") and ilan.get("neighborhood")): sor.append("İlçe ya da mahalle boş.")
     bm = re.search(r"(\d[\d.]*)\s*m²", str(ilan.get("title") or ""))
     if bm and m2 and abs(sayi(bm.group(1)) - m2) > max(2, m2 * 0.02) and not (konut and sayi(bm.group(1)) in (sayi(kn.get("brut_m2")), sayi(kn.get("net_m2")), sayi(kn.get("arsa_m2")))):

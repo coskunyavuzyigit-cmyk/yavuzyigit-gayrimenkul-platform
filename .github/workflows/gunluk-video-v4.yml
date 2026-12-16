@@ -4,6 +4,8 @@ name: gunluk-video-v4
 # ve Yönetmen akışını (gunluk-video-yonetmen.yml) o ilanla çalıştırır. Video sitelerde "onay bekliyor"a düşer.
 # Videosu olup olmadığı arşivdeki dosyaya bakılarak anlaşılır (arsiv/<iş kimliği>.mp4); aynı ilana iki kez video yapılmaz.
 # Elle başlatırken ilan_id verilirse doğrudan o ilan işlenir.
+# Aralık 2026: seçimden önce ilan HAZIR MI diye bakılır (tools/video/hazir_mi.py). Fiyat/m²/oda cümlesinin Manus sesi
+# arşivde yoksa ya da ilan bilgisinde soru varsa ilan bu tur atlanır, eksikler panele bildirilir, iş hata vermez.
 # Drone kuyruğu ayrı bekçide: gunluk-video-drone-bekci.yml (30 dakikada bir).
 on:
   schedule:
@@ -26,9 +28,17 @@ jobs:
   sec:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      id-token: write   # ilan bilgisini okumak ve eksik Manus seslerini panele bildirmek için (OIDC; anahtar yok)
     outputs:
       ilan_id: ${{ steps.sec.outputs.ilan_id }}
     steps:
+      # Hazırlık denetimi için yalnız video araçları + ses arşivi (tools/video)
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/video
       - name: Videosu olmayan ilanı seç
         id: sec
         env:
@@ -74,7 +84,19 @@ jobs:
               if dusen: print("Son 3 günde düşen, bu tur atlanan işler:", ", ".join(sorted(dusen)))
           except Exception as e:
               print("düşen ilan listesi okunamadı:", e)
-          atlanan = []
+          import sys
+          sys.path.insert(0, os.path.join(os.environ["GITHUB_WORKSPACE"], "tools", "video"))
+          import hazir_mi, eksik_bildir
+          def ilan_getir(ilan_id):   # video işiyle aynı ilan bilgisi (gunluk-video-yonetmen.yml → "İlan bilgisi")
+              u, t = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"], os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+              j = json.load(urllib.request.urlopen(urllib.request.Request(u + "&audience=gunluk-yukle", headers={"Authorization": "bearer " + t}), timeout=30))["value"]
+              q = urllib.request.Request("https://yavuzyigitgayrimenkul.com/api/public/yonetmen", method="POST",
+                  data=json.dumps({"islem": "ilan", "ilan_id": ilan_id}).encode(),
+                  headers={"Authorization": "Bearer " + j, "Content-Type": "application/json", "User-Agent": "yavuzyigit-video"})
+              rr = json.load(urllib.request.urlopen(q, timeout=60))
+              if not rr: raise RuntimeError("ilan bulunamadı")
+              return rr[0]
+          atlanan, bekleyen = [], []
           for r in rows:
               # 3'ten az fotoğraflı ilan ön kontrolde durur (on_kontrol.py); seçilirse her gün aynı ilanda takılır.
               # Atla, sıradakine geç (Aralık 2026: Demiraçma 400 m² dört gün üst üste bu yüzden durdu).
@@ -86,11 +108,36 @@ jobs:
               if is_id in dusen:
                   continue
               if not var_mi(is_id):
+                  # HAZIR MI? (Aralık 2026) Fiyat/m²/oda cümlesinin Manus sesi arşivde yoksa ya da ilan bilgisinde
+                  # soru varsa video işi zaten düşer. Bu ilan atlanır (kırmızı hata yok, 3 gün bekleme yok), eksik
+                  # cümleler panele bildirilir, sıradaki hazır ilan seçilir. Ses gelince ilan bir sonraki turda seçilir.
+                  try:
+                      d = hazir_mi.denetle(ilan_getir(r["id"]))
+                  except Exception as e:
+                      print("hazırlık denetimi yapılamadı, ilan yine seçildi:", r["id"], e); d = {"hazir": True}
+                  if not d["hazir"]:
+                      bekleyen.append((r, is_id, d))
+                      if d.get("eksik_sesler"):
+                          try: print("panele bildirildi" if eksik_bildir.bildir(d["eksik_sesler"], is_id) else "panele bildirilemedi")
+                          except Exception as e: print("panele bildirilemedi:", e)
+                      continue
                   print("Seçilen:", r["id"], "|", r.get("title"), "| iş:", is_id)
                   out.write(f"ilan_id={r['id']}\n"); break
           else:
-              print(f"{len(rows)} ilanın hepsinin videosu var; bu tur video yapılmadı.")
+              if bekleyen: print(f"Videosu olmayan {len(bekleyen)} ilanın hepsi bekliyor (aşağıda); bu tur video yapılmadı.")
+              else: print(f"{len(rows)} ilanın hepsinin videosu var; bu tur video yapılmadı.")
               out.write("ilan_id=\n")
+          if bekleyen:
+              sat = ["## Video için bekleyen ilanlar (bu tur atlandı, iş hata vermedi)"]
+              for r, is_id, d in bekleyen:
+                  sat.append(f"### {str(r.get('title') or '').strip()} ({r['id']})")
+                  sat += [f"- Soru: {x}" for x in d.get("sorular") or []]
+                  sat += [f"- Plan: {x}" for x in d.get("plan_hatalari") or []]
+                  if d.get("eksik_sesler"):
+                      sat.append("- Manus'ta seslendirilecek cümleler (panelde Video stüdyosu → Eksik Manus sesleri):")
+                      sat += [f"  - {x}" for x in d["eksik_sesler"]]
+              ozet = "\n".join(sat)
+              print(ozet); open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(ozet + "\n")
           if atlanan:
               ozet = "## Fotoğrafı az olduğu için atlanan ilanlar (en az 3 gerekir)\n" + "\n".join("- " + a for a in atlanan)
               print(ozet); open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(ozet + "\n")
