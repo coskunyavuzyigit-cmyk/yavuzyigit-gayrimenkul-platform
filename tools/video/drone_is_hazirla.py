@@ -50,7 +50,8 @@ def main():
     os.makedirs(d, exist_ok=True); os.chdir(d)
     g = json.load(open(girdi))
     b = dict(g.get("bilgi") or {})
-    is_id = g.get("is_id") or ("drone-" + str(g.get("id") or int(time.time())))
+    # Panel is_id'yi boş gönderebiliyor (Cloudflare, Aralık 2026): eski biçim "drone-<tiresiz id>" kullanılır (iş akışıyla aynı).
+    is_id = g.get("is_id") or ("drone-" + (str(g.get("id") or "").replace("-", "") or str(int(time.time()))))
     # MÜLK TÜRÜ (Coşkun Bey: "üzerinde ev varsa satılan ev demektir, arsa değil"): tür seçilmemiş ama başlık/notlar
     # üzerinde ev olduğunu söylüyorsa müstakil ev sayılır (kapanış "EV", kapak ve söz evi anlatır). "Ev yapılabilir" arsa kalır.
     # Panelde ev m² / oda yazıldıysa Yönetmen bunu somut bilgi olarak notlarda görsün

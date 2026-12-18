@@ -3,12 +3,16 @@ name: gunluk-video-drone-bekci
 # Site, işi anında başlatmak için GITHUB_DISPATCH_TOKEN ister; o yoksa iş kuyrukta bekler.
 # Bu bekçi gündüz 30 dakikada bir kuyruğa bakar, iş varsa gunluk-video-drone'u GitHub'ın kendi
 # jetonuyla (GITHUB_TOKEN) başlatır. Bekleyen iş yoksa birkaç saniyede biter.
+# Aralık 2026 (dakika tasarrufu): bu ay ~1.500 GitHub dakikası dolduysa drone / inşaat / tur işleri kendiliğinden
+# başlatılmaz (tools/video/dakika_butcesi.py; ücretsiz 2.000 dk aşılmasın). Drone hattı son 24 saatte hata verdiyse
+# aynı işi yeniden başlatmaz (Kasım–Aralık'ta tek bir takılı iş günde 2-3 kez ~28 dk harcadı).
 on:
   schedule:
     # Türkiye saati 07:00–22:00 (UTC 04–19), yoğun olmayan dakikalarda.
     - cron: "13,43 4-19 * * *"
   workflow_dispatch:
 permissions:
+  contents: read
   actions: write
   id-token: write
 concurrency:
@@ -17,8 +21,11 @@ concurrency:
 jobs:
   bak:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tools/video
       - name: Bekleyen drone işi var mı?
         env:
           GH_TOKEN: ${{ github.token }}
@@ -32,6 +39,13 @@ jobs:
              || [ -n "$(gh run list --repo "$GITHUB_REPOSITORY" --workflow gunluk-video-drone.yml --status queued --json databaseId -q '.[0].databaseId')" ]; then
             echo "Drone hattı zaten çalışıyor ($N iş bekliyor)"; exit 0
           fi
+          # Son drone çalışması 24 saat içinde hata verdiyse aynı işi yeniden deneme (dakika boşa gitmesin).
+          SON=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow gunluk-video-drone.yml --status completed --limit 1 --json conclusion,createdAt \
+                -q '.[0] | select(.conclusion=="failure") | .createdAt')
+          if [ -n "$SON" ] && [ $(( $(date +%s) - $(date -d "$SON" +%s) )) -lt 86400 ]; then
+            echo "Drone hattı $SON tarihinde hata verdi; 24 saat dolmadan yeniden başlatılmıyor ($N iş bekliyor)"; exit 0
+          fi
+          python3 tools/video/dakika_butcesi.py 1500 | tee /tmp/butce.txt; grep -q "→ devam" /tmp/butce.txt || exit 0
           gh workflow run gunluk-video-drone.yml --ref main --repo "$GITHUB_REPOSITORY" && echo "drone işi başlatıldı ($N)"
       - name: Bekleyen inşaat süreci işi var mı?
         env:
@@ -46,6 +60,7 @@ jobs:
               echo "İnşaat hattı zaten çalışıyor ($N iş bekliyor)"; exit 0
             fi
           done
+          python3 tools/video/dakika_butcesi.py 1500 | tee /tmp/butce.txt; grep -q "→ devam" /tmp/butce.txt || exit 0
           gh workflow run gunluk-video-insaat.yml --ref main --repo "$GITHUB_REPOSITORY" && echo "inşaat işi başlatıldı ($N)"
       - name: Panelden yüklenmiş Manus MP3'ü var mı?
         env:
@@ -76,4 +91,5 @@ jobs:
               echo "Tur hattı zaten çalışıyor"; exit 0
             fi
           done
+          python3 tools/video/dakika_butcesi.py 1500 | tee /tmp/butce.txt; grep -q "→ devam" /tmp/butce.txt || exit 0
           gh workflow run gunluk-video-tur.yml --ref main --repo "$GITHUB_REPOSITORY" && echo "tur hattı başlatıldı ($N oda)"

@@ -27,7 +27,32 @@ jobs:
           # İşi işaretleyen çağrı GitHub OIDC jetonu ister (site: kimlikDogrula).
           IS_JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
           curl -sS --fail --max-time 60 -H "Authorization: Bearer $IS_JETON" "https://yavuzyigitgayrimenkul.com/api/public/drone-isleri" -o "$RUNNER_TEMP/isler.json" || { echo "var=0" >> "$GITHUB_OUTPUT"; exit 0; }
-          N=$(python3 -c "import json;print(len(json.load(open('$RUNNER_TEMP/isler.json')).get('isler') or []))")
+          # Videosu zaten arşivde olan işler atlanır (panel işi "bitti" diye işaretleyemezse aynı iş her 3 saatte bir
+          # yeniden gelmesin; Aralık 2026'da tek bir iş böyle günde 2-3 kez ~28 dakika harcadı).
+          N=$(python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          yol = os.environ["RUNNER_TEMP"] + "/isler.json"
+          d = json.load(open(yol)); kalan = []
+          class Dur(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, *a, **k): return None
+          for x in d.get("isler") or []:
+              is_id = x.get("is_id") or "drone-" + str(x.get("id") or "").replace("-", "")
+              u = f"https://yavuzyigitgayrimenkul.com/api/public/medya/gunluk-video/arsiv/{is_id}.mp4"
+              try:
+                  urllib.request.build_opener(Dur).open(urllib.request.Request(u, headers={"User-Agent": "yavuzyigit-video", "Range": "bytes=0-0"}), timeout=30)
+                  var = True
+              except urllib.error.HTTPError as e:
+                  var = e.code in (301, 302, 303, 307, 308)
+              except Exception:
+                  var = False
+              if var:
+                  print(f"{is_id}: videosu zaten arşivde, atlanıyor", file=__import__("sys").stderr)
+              else:
+                  kalan.append(x)
+          d["isler"] = kalan; json.dump(d, open(yol, "w"), ensure_ascii=False)
+          print(len(kalan))
+          PY
+          )
           echo "Bekleyen drone işi: $N"; echo "var=$([ "$N" != "0" ] && echo 1 || echo 0)" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: steps.is.outputs.var == '1'
@@ -94,7 +119,8 @@ jobs:
           PY
           HATA=0
           for G in "$RUNNER_TEMP"/is_*.json; do
-            IS_ID=$(python3 -c "import json;print(json.load(open('$G'))['is_id'])")
+            # Cloudflare'e geçişten sonra panel is_id'yi boş gönderiyor (Aralık 2026): drone_is_hazirla.py ile aynı kimlik kullanılır.
+            IS_ID=$(python3 -c "import json;x=json.load(open('$G'));print(x.get('is_id') or 'drone-' + str(x.get('id') or '').replace('-', ''))")
             K="$RUNNER_TEMP/$IS_ID"
             echo "::group::$IS_ID"
             RC=0; python tools/video/drone_is_hazirla.py "$G" "$K" > "$RUNNER_TEMP/drone.log" 2>&1 || RC=$?; tail -60 "$RUNNER_TEMP/drone.log"

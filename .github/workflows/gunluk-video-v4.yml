@@ -7,6 +7,7 @@ name: gunluk-video-v4
 # Aralık 2026: seçimden önce ilan HAZIR MI diye bakılır (tools/video/hazir_mi.py). Fiyat/m²/oda cümlesinin Manus sesi
 # arşivde yoksa ya da ilan bilgisinde soru varsa ilan bu tur atlanır, eksikler panele bildirilir, iş hata vermez.
 # Drone kuyruğu ayrı bekçide: gunluk-video-drone-bekci.yml (30 dakikada bir).
+# Dakika bütçesi (Aralık 2026): zamanlanmış turlar bu ay ~1.800 GitHub dakikası dolunca atlanır (tools/video/dakika_butcesi.py).
 on:
   schedule:
     # Türkiye saati = UTC+3 → 10:37 ve 17:37 (yoğun olmayan dakika; GitHub :00'da geciktirebiliyor).
@@ -39,11 +40,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: tools/video
+      # Dakika bütçesi: zamanlanmış turda bu ay ~1.800 dakikayı geçtiysek video yapılmaz (ücretsiz 2.000 dk korunur).
+      - name: Dakika bütçesi
+        id: butce
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/video/dakika_butcesi.py 1800
       - name: Videosu olmayan ilanı seç
         id: sec
         env:
           ELLE: ${{ inputs.ilan_id }}
           GH_TOKEN: ${{ github.token }}
+          BUTCE: ${{ steps.butce.outputs.devam }}
         run: |
           python3 - <<'PY'
           import json, os, re, urllib.request, urllib.error
@@ -51,6 +60,8 @@ jobs:
           elle = (os.environ.get("ELLE") or "").strip()
           if elle:
               print("Elle verilen ilan:", elle); out.write(f"ilan_id={elle}\n"); raise SystemExit
+          if os.environ.get("BUTCE") == "0":
+              print("Dakika bütçesi doldu: bu tur video yapılmıyor"); out.write("ilan_id=\n"); raise SystemExit
           UA = {"User-Agent": "yavuzyigit-video", "Accept": "application/json"}
           d = json.load(urllib.request.urlopen(urllib.request.Request(
               "https://yavuzyigitgayrimenkul.com/api/public/ilan-listesi", headers=UA), timeout=60))
