@@ -17,11 +17,35 @@ on:
 permissions:
   contents: read
   id-token: write
+  actions: read
 concurrency:
   group: video-yatay
   cancel-in-progress: false
 jobs:
+  # Dakika bütçesi: zamanlanmış turda bu ay ~1.500 GitHub dakikası dolduysa yatay video atlanır
+  # (günlük ilan videosuna yer kalsın; ücretsiz 2.000 dk aşılmasın). Elle başlatma etkilenmez.
+  butce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      devam: ${{ steps.b.outputs.devam }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'schedule'
+        with:
+          sparse-checkout: tools/video
+      - id: b
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "devam=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          python3 tools/video/dakika_butcesi.py 1500
   uret:
+    needs: butce
+    if: needs.butce.outputs.devam == '1'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
