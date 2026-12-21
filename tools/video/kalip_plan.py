@@ -34,7 +34,7 @@ def _tl(n):
     return f"{int(n):,}".replace(",", ".") + " TL"
 
 
-def yap(ilan, fotolar, zeka=None):
+def yap(ilan, fotolar, zeka=None, kisa=False):
     zliste = (zeka or {}).get("fotograflar") if isinstance(zeka, dict) else (zeka or [])
     odalar = {str(z.get("oda") or "").lower() for z in (zliste or []) if not z.get("kullanilamaz")}
     konut = ilan.get("category") == "ev" or bool(ilan.get("alt_tur"))
@@ -94,6 +94,19 @@ def yap(ilan, fotolar, zeka=None):
     # 5) FİYAT sona doğru, 6) KAPANIŞ (üzerinde ev olan her ilanda "yoruma EV")
     if fiyat: sozler.append(("fiyat", fiyat, {"fiyat": _tl(cb._sayi(ilan.get("price")))}))
     kapanis = KAPANIS_EV if evli else KAPANIS_ARSA
+    if kisa:
+        # v7 (Aralık 2026): ~15-20 sn. Sıra: konum (+m², arsada uydu) → fiyat → en güçlü 2 özellik → denize.
+        # Fiyat ekranda ilk kareden yazılı olduğu için "sizce kaç lira?" kancası ve dolgu cümleleri söylenmez.
+        fy = [x for x in sozler if x[0] == "fiyat"][:1]
+        dn = [x for x in sozler if x[0] == "bilgi"][:1]
+        diger = [x for x in sozler if x[0] not in ("fiyat", "bilgi") and x[1] != yeni_kanca and x[1] not in dolgu]
+        ilk = [x for x in diger if x[1] == konum][:1] or diger[:1]
+        kalan = [x for x in diger if x not in ilk]
+        def _onem(x):   # ruhsat/proje > oda+m² > altyapı > diğer (sıra korunur)
+            c = x[1].lower()
+            return 0 if re.search(r"ruhsat|proje", c) else 1 if re.search(r"artı|metrekare", c) else 2 if re.search(r"elektrik|asfalt|su ", c) else 3
+        kalan = sorted(kalan, key=_onem)
+        sozler = ilk + fy + kalan[:2] + dn
     # en fazla 7 konuşan sahne (≈ 30-40 sn)
     if len(sozler) > 7:
         fy = sozler[-1] if sozler and sozler[-1][0] == "fiyat" else None
@@ -116,8 +129,8 @@ def yap(ilan, fotolar, zeka=None):
                           "Detaylar için yoruma " + ("EV" if evli else "ARSA") + " yazın ya da hemen arayın.",
                           "Yavuzyiğit Gayrimenkul, güvenli yatırımın adresi."])
     plan = {
-        "kalip": True,
-        "hedef_sure_sn": 30,
+        "kalip": True, "kisa": bool(kisa),
+        "hedef_sure_sn": 18 if kisa else 30,
         "sahneler": sahneler,
         "fotograflar": [{"no": i, "icerik": "", "kullan": True, "sinema": 6, "islemler": [], "neden": "kalıp plan"} for i in range(1, len(fotolar) + 1)],
         "drone": {"kullan": False, "baslangic_sn": 0, "bitis_sn": 0, "ikinci_baslangic_sn": None, "ikinci_bitis_sn": None, "neden": "kalıp plan"},
