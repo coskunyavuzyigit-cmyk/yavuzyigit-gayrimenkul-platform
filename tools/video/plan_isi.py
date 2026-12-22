@@ -230,7 +230,7 @@ def main():
             s_["konum_karti"] = True
             if mu.get("ilce") and not re.search(r"[A-Za-zÇĞİÖŞÜçğıöşü]{3,}", re.sub(r"\b(km|m)\b", "", s_["merkez"])):
                 s_["merkez"] = f"{mu['ilce']} merkeze {s_['merkez'].strip()}"
-    job = {"ilan_id": y["ilan_id"], "ilan": {k: ilan.get(k) for k in ("title", "city", "region", "neighborhood", "category", "alt_tur", "konut", "room_count", "area_m2", "price", "sea_distance", "imar_status")},
+    job = {"ilan_id": y["ilan_id"], "ilan": {k: ilan.get(k) for k in ("title", "city", "region", "neighborhood", "category", "alt_tur", "konut", "room_count", "area_m2", "price", "sea_distance", "imar_status", "ada", "parsel")},
            "kapak_foto": fotolar[kapak_no - 1] if kapak_no else None,
            "parsel": (lp or {}).get("geojson"), "galeri": galeri,
            # panel → "Uydudan drone fotoğrafı → İlana ekle": yanında parsel çizgisiz temiz görüntü + parsel maskesi yüklenir

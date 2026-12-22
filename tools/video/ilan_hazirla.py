@@ -113,6 +113,11 @@ if os.environ.get("PLAN_MODU", "kalip") != "yonetmen" and os.path.exists("yanit.
         if _p.get("kalip") or _p.get("reklam"): os.remove("yanit.json")   # senaryo düzeltmesi hemen yansısın
     except Exception: pass
 REKLAM_KODU = (os.environ.get("REKLAM_KODU") or "").strip().upper()
+# VIDEO_FORMAT=yeni (varsayılan, Aralık 2026): kısa kalıp plan + sablon_v7 (arsada uydu açılışı, konutta Hızlı Vitrin).
+# VIDEO_FORMAT=klasik: eski v6 (Yönetmen planı ve reklam kesimleri her zaman v6 ile çizilir).
+YENI_BICIM = (os.environ.get("VIDEO_FORMAT", "yeni").strip().lower() != "klasik"
+              and os.environ.get("PLAN_MODU", "kalip") != "yonetmen" and not REKLAM_KODU
+              and not os.path.exists("analiz/drone_bilgi.json"))   # drone videolu ilan: v6 drone bölümlerini kullanır
 for _deneme in range(3):
     if not os.path.exists("yanit.json"):
         istek = {"ilan_id": ilan["id"], "sadece_plan": True, "foto_olcumleri": json.load(open("olcum.json")), "gorsel_zeka": json.load(open("zeka.json"))}
@@ -140,7 +145,7 @@ for _deneme in range(3):
         else:  # varsayılan: kalıp plan (yapay zekâsız, ücretsiz; sözler cümle bankasından)
             import kalip_plan
             log("kalıp plan hazırlanıyor")
-            y = kalip_plan.yap(ilan, fotolar, json.load(open("zeka.json")))
+            y = kalip_plan.yap(ilan, fotolar, json.load(open("zeka.json")), kisa=YENI_BICIM)
         json.dump(y, open("yanit.json", "w"), ensure_ascii=False, indent=1)
     y = json.load(open("yanit.json"))
     # data: adresli ek fotoğraflar çizimde yerel dosyadan okunur
@@ -185,7 +190,9 @@ kilit = open(os.path.join(os.environ.get("TMPDIR", "/tmp"), "render.lock"), "w")
 ek = ["--drone", "analiz/drone_bilgi.json"] if os.path.exists("analiz/drone_bilgi.json") else []
 sh([sys.executable, f"{V}/plan_isi.py", "--yanit", "yanit.json", "--sesler", "ses.json", "--ilan", "ilan.json", "--cikis", "is.json", "--zeka", "zeka.json", *ek])
 with open("render.log", "w") as f:
-    r = subprocess.run([sys.executable, f"{V}/sablon_v6.py", "--is", "is.json", "--cikis", f"{ad}.mp4"], stdout=f, stderr=subprocess.STDOUT)
+    sablon = "sablon_v7.py" if YENI_BICIM else "sablon_v6.py"
+    log("şablon:", sablon)
+    r = subprocess.run([sys.executable, f"{V}/{sablon}", "--is", "is.json", "--cikis", f"{ad}.mp4"], stdout=f, stderr=subprocess.STDOUT)
 if r.returncode:
     print(open("render.log").read()[-2500:], flush=True)   # hata sebebi (ör. Whisper'ın duymadığı kayıtlı ses) iş kaydında görünsün
     # KENDİ KENDİNE TOPARLAN (Aralık 2026): Whisper bir kaydı duyamadıysa (çıkış 3) video tümden durmasın: o cümleler

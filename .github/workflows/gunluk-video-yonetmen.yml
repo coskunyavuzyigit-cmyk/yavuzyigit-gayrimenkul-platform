@@ -11,6 +11,7 @@ on:
       is_id: { type: string, required: false }
       model: { type: string, required: false, default: "gpt-4.1" }
       reklam_kodu: { type: string, required: false, default: "" }
+      format: { type: string, required: false, default: "yeni" }
   workflow_dispatch:
     inputs:
       ilan_id:
@@ -27,6 +28,10 @@ on:
         description: "Reklam kesimi kodu (K1..K6; boşsa normal video). Senaryo: tools/video/reklam_senaryolari/<KOD>.json"
         required: false
         default: ""
+      format:
+        description: "Video biçimi: yeni (arsada uydu açılışı, konutta Hızlı Vitrin, ~15-20 sn) ya da klasik (eski v6)"
+        required: false
+        default: "yeni"
 permissions:
   contents: read
   id-token: write
@@ -122,6 +127,8 @@ jobs:
         env:
           MODEL: ${{ inputs.model || 'gpt-4.1' }}
           REKLAM_KODU: ${{ inputs.reklam_kodu }}
+          VIDEO_FORMAT: ${{ inputs.format || 'yeni' }}
+          KARO_ONBELLEK: /home/runner/.cache/esri_karo
         run: |
           export TMPDIR="$RUNNER_TEMP"
           set -o pipefail
@@ -173,7 +180,7 @@ jobs:
               uy.insert(0, "Otomatik son kontrol sorun buldu; yayınlamadan önce videoyu izleyin.")
           json.dump({"ilan_id": j.get("ilan_id", ""), "baslik": j.get("youtube_baslik") or (j.get("ilan") or {}).get("title", ""),
                      "aciklama": j.get("aciklama", ""), "hashtagler": j.get("hashtagler") or [], "kapak": True,
-                     "sure_sn": r.get("sure_sn"), "sablon": ("v6-reklam-" + j["reklam"]) if j.get("reklam") else "v6-yonetmen", "uyarilar": uy, "kanca": kanca}, open("kayit.json", "w"), ensure_ascii=False)
+                     "sure_sn": r.get("sure_sn"), "sablon": r.get("sablon") or (("v6-reklam-" + j["reklam"]) if j.get("reklam") else "v6-yonetmen"), "uyarilar": uy, "kanca": kanca}, open("kayit.json", "w"), ensure_ascii=False)
           PY
           JETON=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gunluk-yukle" | python3 -c "import sys,json;print(json.load(sys.stdin)['value'])")
           for P in "arsiv-video video.mp4" "arsiv-kapak kapak.jpg" "arsiv-kayit kayit.json" "arsiv-video45 video-45.mp4"; do
