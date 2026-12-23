@@ -105,6 +105,8 @@ def plan_denetle(ilan, plan, zeka=None):
     for o in ODALAR:
         gecen = [sh.get("no") for sh in sah if o in re.sub(r"fındık bahçe", "", sade(sh.get("soz")))]   # "fındık bahçesi" arazi türü, bahçe özelliği değil
         if len(gecen) > 1: hata.append(f"'{o}' {len(gecen)} sahnede söyleniyor (sahne {', '.join(map(str, gecen))}); her özellik bir kez söylenmeli.")
+    # Coşkun Bey (23 Aralık 2026): yer "bölgesinde" değil "<Mahalle> Mahallesi'nde" söylenir.
+    if "bölgesinde" in soz: hata.append('Seste "bölgesinde" geçiyor; yer "… Mahallesi\'nde" diye söylenmeli.')
     if "her katta" in soz or "her odada" in soz or "tüm odalar" in soz: hata.append('Seste doğrulanamayan kapsam ifadesi var ("her katta/her odada").')
     # ekran etiketi fotoğrafla uyumlu mu
     if isinstance(zeka, dict): zeka = zeka.get("fotograflar") or []

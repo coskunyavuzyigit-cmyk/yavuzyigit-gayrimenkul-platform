@@ -71,6 +71,7 @@ def cumleler(r):
     bolge = str(r.get("region") or "").strip()
     mah = str(r.get("neighborhood") or "").replace("Mahallesi", "").strip()
     yer_soz = (bolge + " " + mah) if mah else bolge
+    yerde = f"{bolge} {mah} Mahallesi'nde" if mah else f"{bolge} ilçesinde"   # "bölgesinde" denmez (Coşkun Bey, 23 Ara 2026)
     kind = "arsa ve ev" if r.get("category") == "arsa-ev" else "arsa"
     m2 = float(r.get("area_m2") or 0)
     fiyat = float(r.get("price") or 0)
@@ -80,8 +81,8 @@ def cumleler(r):
     sahip_b = "Arsa ve evimiz" if r.get("category") == "arsa-ev" else "Arsamız"
     vurgu = "doğayla iç içe, huzurlu bir konumda bulunan" if dg else "yatırım için değerli bir konumda bulunan"
 
-    out = [f"{yer_soz} bölgesinde, {vurgu} {sahip} sizleri bekliyor."]
-    out.append(f"Toplam {sozle(m2)} metrekare büyüklüğündedir." if m2 else f"{yer_soz} bölgesinde satılık {kind}.")
+    out = [f"{yerde}, {vurgu} {sahip} sizleri bekliyor."]
+    out.append(f"Toplam {sozle(m2)} metrekare büyüklüğündedir." if m2 else f"{yerde} satılık {kind}.")
     if imar or deniz:
         p = []
         if imar:
@@ -198,7 +199,7 @@ def paket(r, is_id=None):
     et = "#satılıkev" if r.get("category") == "arsa-ev" else "#satılıkarsa"
     bolge_et = "#" + kucuk(r.get("region") or "sakarya").replace(" ", "")
     etiketler = [bolge_et, "#sakarya", et, "#doğa" if dg else "#yatırım", "#emlak"]
-    satir = [f"{kanca['soz']} {yer}" + (f" bölgesinde {para(m2)} m² {kind}" if m2 else "") + " satılık.", "",
+    satir = [f"{kanca['soz']} {yer}" + ((" Mahallesi'nde" if str(r.get("neighborhood") or "").strip() else "") + f" {para(m2)} m² {kind}" if m2 else "") + " satılık.", "",
              f"📍 {yer}"]
     if m2: satir.append(f"📐 {para(m2)} m²")
     if imar: satir.append(f"📄 İmar: {imar}")

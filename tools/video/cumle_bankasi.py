@@ -77,6 +77,21 @@ def _yer(r):
     return f"{b} {m}".strip()
 
 
+def _mah(r):
+    """Mahalle adı ("Denizköy Mahallesi" -> "Denizköy"); köy ise (ad, "Köyü")."""
+    ham = str(r.get("neighborhood") or "").replace("/", " ").strip()
+    tur = "Köyü" if re.search(r"\s*Köyü\s*$", ham) else "Mahallesi"
+    return _ad(re.sub(r"\s*(Mahallesi|Mah\.?|Köyü)\s*$", "", ham)), tur
+
+
+def _yerde(r):
+    """KURAL (Coşkun Bey, 23 Aralık 2026): yer "bölgesinde" değil "<İlçe> <Mahalle> Mahallesi'nde" söylenir.
+    Mahalle yoksa "<İlçe>'de"."""
+    b = _ad(r.get("region")); m, tur = _mah(r)
+    if m: return f"{b} {m} {tur}'nde".strip()
+    return _ek_de(b) if b else ""
+
+
 def _ek_de(yer):
     """Kocaali Alandere → Kocaali Alandere'de (son ünlüye göre de/da, sert sessizle te/ta)."""
     son = yer[-1:].lower()
@@ -116,15 +131,15 @@ def ilan_cumleleri(r):
     if eski_ev(r):
         # Eski ev: evin odası, banyosu, mutfağı övülmez; yalnız "eski bir ev" denir, arazi öne çıkar.
         if "fındık" in f"{r.get('title')} {r.get('tapu_status')}".lower() and yer and m2:
-            out.append(f"{_ek_de(yer).replace(chr(39), '’')}, {sozle(m2)} metrekare fındık bahçesi.")
+            out.append(f"{_yerde(r)}, {sozle(m2)} metrekare fındık bahçesi.")
         elif yer and m2:
-            out.append(f"{_ek_de(yer)} {sozle(m2)} metrekare arsa.")
+            out.append(f"{_yerde(r)} {sozle(m2)} metrekare arsa.")
         out.append("Bahçe içinde eski bir ev bulunuyor.")
     elif kat == "ev" or r.get("alt_tur"):
         tur = TUR_AD.get(str(r.get("alt_tur") or ""), "müstakil ev")
         oda = str(k.get("oda") or r.get("room_count") or "")
         brut = int(_sayi(k.get("brut_m2")) or m2)
-        if yer: out.append(f"{_ek_de(yer)} satılık {tur}.")
+        if yer: out.append(f"{_yerde(r)} satılık {tur}.")
         if re.fullmatch(r"\d+\+\d+", oda) and brut:
             x, y = oda.split("+")
             out.append(f"{sozle(int(x))} artı {sozle(int(y))}, {sozle(brut)} metrekare yaşam alanı.")
@@ -135,7 +150,7 @@ def ilan_cumleleri(r):
         if arsa_m2: out.append(f"{sozle(arsa_m2)} metrekare arsa içinde.")
     else:
         tur = "arsa içinde müstakil ev" if kat == "arsa-ev" else "arsa"
-        if yer and m2: out.append(f"{_ek_de(yer)} {sozle(m2)} metrekare {tur}.")
+        if yer and m2: out.append(f"{_yerde(r)} {sozle(m2)} metrekare {tur}.")
         imar = str(r.get("imar_status") or a.get("imar") or "").strip()
         mi = re.search(r"(?:y[üu]zde|%)\s*(\d+)", imar, re.I)
         # Tarla / bağ-bahçe "%5 yapılaşma" konut imarı DEĞİLDİR: söylenmez.
@@ -201,13 +216,14 @@ def video_bankasi(r):
     except Exception:
         arsiv = []
     yer = _yer(r).split()[-1:] if _yer(r) else []
-    ilgili = [x for x in arsiv if not re.search(r"\d|milyon|bin lira|metrekare|metre|kilometre", x) or any(w in x for w in yer)]
+    ilgili = [x for x in arsiv if (not re.search(r"\d|milyon|bin lira|metrekare|metre|kilometre", x) or any(w in x for w in yer))
+              and "bölgesinde" not in x]
     return list(dict.fromkeys(liste + ilgili))
 
 
 def arsiv_karsiligi(soz, r):
     """Kalıp cümlenin kaydı yoksa, Manus arşivinde AYNI bilgiyi söyleyen eski biçimli kayıt(lar):
-      "<Yer>'de N metrekare arsa."  -> "<Yer> bölgesinde, … arsamız sizleri bekliyor." + "Toplam N metrekare büyüklüğündedir."
+      "<Yer> Mahallesi'nde N metrekare arsa."  -> "Toplam N metrekare büyüklüğündedir." ("bölgesinde" kayıtları kullanılmaz)
       "Fiyatı N lira."              -> "Satış fiyatı N liradır."
     Hiçbiri kayıtlı değilse []. Uydurma yok: yalnız arşivde birebir duran cümleler döner."""
     try:
@@ -217,11 +233,10 @@ def arsiv_karsiligi(soz, r):
     out = []
     m2 = int(_sayi(r.get("area_m2"))); fiyat = int(_sayi(r.get("price")))
     if m2 and f"{sozle(m2)} metrekare" in soz and not soz.startswith("Toplam"):
-        yer = _yer(r)
-        konum = next((x for x in arsiv if yer and x.startswith(f"{yer} bölgesinde") and arsivde(x)), None)
+        # "<Yer> bölgesinde … sizleri bekliyor." kayıtları artık kullanılmaz (Coşkun Bey, 23 Aralık 2026: "bölgesinde" değil "Mahallesi'nde")
         toplam = f"Toplam {sozle(m2)} metrekare büyüklüğündedir."
         if arsivde(toplam):
-            out = ([konum] if konum else []) + [toplam]
+            out = [toplam]
     elif fiyat and soz.startswith("Fiyatı"):
         x = f"Satış fiyatı {sozle(fiyat)} liradır."
         if arsivde(x): out = [x]
