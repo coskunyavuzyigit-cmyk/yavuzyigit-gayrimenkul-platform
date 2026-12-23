@@ -138,7 +138,9 @@ class Katmanlar:
         if konut:
             oda = str(il.get("room_count") or "").strip()
             tur = {"villa": "Villa", "daire": "Daire"}.get(str(il.get("alt_tur") or "").lower(), "Müstakil Ev")
-            self.alt = " · ".join(x for x in (f"{oda} {tur}".strip(), f"{_bicim(m2)} m² arsa" if m2 else "") if x)
+            # konutta ilanın m²'si yaşam alanıdır (arsa m²'si konut.arsa_m2'de): "m² arsa" yazılmaz
+            arsa_m2 = int(float((il.get("konut") or {}).get("arsa_m2") or 0) or 0) if isinstance(il.get("konut"), dict) else 0
+            self.alt = " · ".join(x for x in (f"{oda} {tur}".strip(), f"{_bicim(m2)} m²" if m2 else "", f"{_bicim(arsa_m2)} m² arsa" if arsa_m2 else "") if x)
         else:
             ap = " · ".join(x for x in (f"Ada {il['ada']}" if il.get("ada") else "", f"Parsel {il['parsel']}" if il.get("parsel") else "") if x)
             self.alt = " · ".join(x for x in (f"{_bicim(m2)} m² arsa" if m2 else "Satılık arsa", ap) if x)

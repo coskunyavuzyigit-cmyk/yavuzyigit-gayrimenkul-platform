@@ -208,9 +208,10 @@ def senaryo(row, bolge):
 
     kanca = (f"Ruhsatı hazır, hemen inşaata başlayabileceğiniz bir {tur} arıyorsanız, doğru yerdesiniz."
              if ruhsat and tur == "arsa" else
-             f"{ilce} bölgesinde satılık bir {tur} arıyorsanız, bu fırsatı kaçırmayın.")
+             f"{ilce} {mah} Mahallesi'nde satılık bir {tur} arıyorsanız, bu fırsatı kaçırmayın." if mah else
+             f"{ilce} ilçesinde satılık bir {tur} arıyorsanız, bu fırsatı kaçırmayın.")   # "bölgesinde" denmez (Coşkun Bey, 23 Ara 2026)
     S.append({"tip": "giris", "soz": kanca, "bolum": f"Satılık {tur}: konum ve metrekare"})
-    S.append({"tip": "foto", "soz": f"{il} {ilce}{', ' + mah + ' Mahallesi' + chr(39) + 'nde' if mah else ' bölgesinde'}, {sayi_soz(m2)} metrekare {'arsa içinde ' if ev_arsa else ''}satılık {tur}.",
+    S.append({"tip": "foto", "soz": f"{il} {ilce}{', ' + mah + ' Mahallesi' + chr(39) + 'nde' if mah else ' ilçesinde'}, {sayi_soz(m2)} metrekare {'arsa içinde ' if ev_arsa else ''}satılık {tur}.",
               "baslik": konum, "alt": f"{il}, {mah + ' Mahallesi' if mah else ilce}"})
     alt_m2 = f"{oda} • " if oda and tur != "arsa" else ""
     S.append({"tip": "foto", "soz": (f"{oda_soz(oda).capitalize()} oda düzeniyle ferah bir yaşam alanı sunuyor." if oda and tur != "arsa"
