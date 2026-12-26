@@ -5,7 +5,7 @@ Kapak hem ayrı resim olarak (Instagram/YouTube kapağı, sitedeki Reels akış�
 videonun ilk anında gösterilir (kapak seçmeyen platformlar ilk kareyi alır).
 Kullanım: python kapak.py foto.jpg cikis.jpg --il Sakarya --ilce Kocaali --mahalle Kozluk --m2 500 --fiyat 2150000 [--tur arsa]
 """
-import argparse, os, sys
+import argparse, os, re, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageOps, ImageEnhance
 
 BURADA = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, BURADA)
@@ -57,9 +57,28 @@ def _hap(kat, merkez_y, metin, f, zemin, yazi, pad_x=46, pad_y=22, egim=-2):
 
 
 KONUT_AD = {"daire": "daire", "villa": "villa", "mustakil_ev": "müstakil ev", "ev": "ev"}
+TR_ALT = str.maketrans("İIÇĞÖŞÜ", "iıçğöşü")
+# "ev seçeneği", "ev yapılabilir" gibi henüz olmayan ev sayılmaz (Kozluk 500 m² + 82 m² ev seçeneği)
+_EV_DEGIL = re.compile(r"\b(ev|vill?a)\s+(seçene|yapıl|projes|projel|yapma|yapımı|izni|ruhsat|imar|arsa|parsel|alan)\w*")
+_EV_VAR = re.compile(r"\b(ev|evi|evli|evler|katlı ev|müstakil ev)\b")
+_VILLA_VAR = re.compile(r"\bvill?a\b")
 
 
-def kapak_yap(foto, il, ilce, mahalle, m2, fiyat, tur="arsa", logo=None, oda=None, rozetler=(), site=None):
+def etiket_yaz(tur, baslik="", ozet=""):
+    """Kapağın üst etiketi ilanın türünden gelir (sabit "SATILIK ARSA" değil).
+    Kural (Coşkun, 26 Aralık 2026): arsa olarak girilmiş ama üstünde ev/villa olan ilan "SATILIK EV" / "SATILIK VİLLA" yazar
+    (Kızılcık 8.500 m²: arsada iki katlı ev ve ahır)."""
+    if tur in KONUT_AD: return "SATILIK " + buyuk(KONUT_AD[tur])
+    if tur == "arsa-ev": return "SATILIK ARSA + EV"
+    if tur and tur != "arsa": return "SATILIK " + buyuk(tur)
+    metin = f"{baslik or ''} {ozet or ''}".translate(TR_ALT).lower()
+    metin = _EV_DEGIL.sub(" ", metin)
+    if _VILLA_VAR.search(metin): return "SATILIK VİLLA"
+    if _EV_VAR.search(metin): return "SATILIK EV"
+    return "SATILIK ARSA"
+
+
+def kapak_yap(foto, il, ilce, mahalle, m2, fiyat, tur="arsa", logo=None, oda=None, rozetler=(), site=None, baslik="", ozet=""):
     """foto: PIL.Image ya da yol. Döner: RGB 1080x1920.
     Konut (tur = daire | villa | mustakil_ev): m² yerine "3+1 · 160 m²", mahallenin altında en fazla 2 yeşil rozet
     (ör. "ÖZEL HAVUZ", "DENİZE 300 M")."""
@@ -80,7 +99,7 @@ def kapak_yap(foto, il, ilce, mahalle, m2, fiyat, tur="arsa", logo=None, oda=Non
     kat = Image.new("RGBA", (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(kat)
 
     # 1) üst etiket: SATILIK ARSA (kırmızı)
-    etiket = "SATILIK " + buyuk(KONUT_AD.get(tur) or {"arsa-ev": "arsa + ev"}.get(tur, tur or "arsa"))
+    etiket = etiket_yaz(tur, baslik, ozet)
     y = 250
     y += _hap(kat, y, etiket, v4.font("Black", 58), KIRMIZI, BEYAZ, 40, 16, -2) // 2 + 30
     # 2) il / ilçe (beyaz)
@@ -121,6 +140,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("foto"); ap.add_argument("cikis")
     for k in ("il", "ilce", "mahalle", "m2", "fiyat"): ap.add_argument("--" + k, required=True)
-    ap.add_argument("--tur", default="arsa")
+    ap.add_argument("--tur", default="arsa"); ap.add_argument("--baslik", default=""); ap.add_argument("--ozet", default="")
     a = ap.parse_args()
-    kapak_yap(a.foto, a.il, a.ilce, a.mahalle, a.m2, a.fiyat, a.tur).save(a.cikis, quality=92)
+    kapak_yap(a.foto, a.il, a.ilce, a.mahalle, a.m2, a.fiyat, a.tur, baslik=a.baslik, ozet=a.ozet).save(a.cikis, quality=92)

@@ -529,7 +529,8 @@ def main():
                                    ilan.get("region"), ilan.get("neighborhood"), konut.get("brut_m2") or ilan.get("area_m2"), ilan.get("price"),
                                    ilan.get("alt_tur") or ilan.get("category") or "arsa",
                                    oda=(konut.get("oda") or ilan.get("room_count") or None) if ilan.get("alt_tur") else None,
-                                   rozetler=rozet[:2] if ilan.get("alt_tur") else ())
+                                   rozetler=rozet[:2] if ilan.get("alt_tur") else (),
+                                   baslik=ilan.get("title") or "", ozet=ilan.get("summary") or "")
     kapak_yolu = os.path.splitext(a.cikis)[0] + "-kapak.jpg"
     kapak_im.save(kapak_yolu, quality=92)
     kapak_rgba = kapak_im.convert("RGBA")
